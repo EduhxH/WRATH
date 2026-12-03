@@ -1,0 +1,16 @@
+fileFormatVersion: 2
+guid: d92d92af4b3a66b41ab097b396c30129
+ScriptedImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 2
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 11500000, guid: 292b88607c3a51d44bb7b093080f1b3c, type: 3}
+  unitScale: 0.03125
+  winding: 0
+  pointFilter: 1
+  fullbrightEmission: 1
+  defaultClip: 
+  palettePath: 

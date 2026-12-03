@@ -1,0 +1,14 @@
+Models, palette and license taken from the LibreQuake project
+https://github.com/lavenderdotpet/LibreQuake (branch main)
+
+  progs/v_shot.mdl   <- lq1/progs/v_shot.mdl   (shotgun)
+  progs/v_nail.mdl   <- lq1/progs/v_nail.mdl   (nailgun)
+  progs/v_rock2.mdl  <- lq1/progs/v_rock2.mdl  (rocket launcher)
+  progs/gib1.mdl, gib2.mdl, gib3.mdl <- lq1/progs/
+  gfx/palette.lmp    <- lq1/gfx/palette.lmp
+  COPYING            <- docs/COPYING
+
+License: BSD 3-Clause (full text in COPYING).
+Copyright (c) 2019-2023 Contributors to the LibreQuake project.
+When you distribute the game, include the copyright notice and the license above in the credits/documentation.
+No LibreQuake QuakeC code (GPL) was used.
