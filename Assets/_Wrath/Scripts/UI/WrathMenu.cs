@@ -5,16 +5,16 @@ using UnityEngine.Events;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using Wrath.Core;
+using Wrath.Enemies;
 using Wrath.Style;
 
 namespace Wrath.UI
 {
     /// <summary>
-    /// Menus do jogo, gerados por código (uGUI) como a HUD:
-    /// - Principal (por cima da arena, com a MenuCamera girando): Jogar/Continuar, Dificuldade, Saves, Configurações, Sair.
-    /// - Dificuldade: 4 níveis (Difficulty).  Saves: 3 slots (SaveSystem).
-    /// - Configurações (GameSettings): Tela, Iluminação, Controles, Áudio, Jogo. Tudo aplica na hora e é salvo.
-    /// - Pausa: Continuar, Configurações, Reiniciar, Menu principal.
+    /// Menus do jogo, gerados por código (uGUI) com o UIKit: painéis de vidro com borda brilhante, letras animadas,
+    /// telas que entram com fade e botões escalonados.
+    /// - Principal (por cima da arena; a MenuCamera gira, segue o mouse e o anjo reage ao botão em foco).
+    /// - Dificuldade, Saves (3 slots), Configurações (Tela, Iluminação, Controles, Áudio, Jogo) e Pausa.
     /// O GameDirector abre/fecha os menus e trata o Esc (Back()).
     /// </summary>
     public class WrathMenu : MonoBehaviour
@@ -27,16 +27,18 @@ namespace Wrath.UI
         GameDirector director;
         Canvas canvas;
         RectTransform root;
-        GameObject mainScreen, difficultyScreen, savesScreen, settingsScreen, pauseScreen, backdrop, pauseDim;
+        GameObject mainScreen, difficultyScreen, savesScreen, settingsScreen, pauseScreen, vignette, pauseDim;
         GameObject current;
+        float screenShownAt;
         readonly Stack<GameObject> history = new Stack<GameObject>();
         readonly Dictionary<GameObject, Selectable> firstItem = new Dictionary<GameObject, Selectable>();
 
         // principal
-        Text playLabel, difficultyLabel, savesLabel, slotSummary;
+        Text playLabel, difficultyValue, savesValue, slotSummary;
         // dificuldade
-        readonly List<Text> difficultyNames = new List<Text>();
+        readonly List<Button> difficultyButtons = new List<Button>();
         // saves
+        readonly Image[] slotCards = new Image[SaveSystem.SlotCount];
         readonly Text[] slotHeaders = new Text[SaveSystem.SlotCount];
         readonly Text[] slotBodies = new Text[SaveSystem.SlotCount];
         readonly Button[] slotDelete = new Button[SaveSystem.SlotCount];
@@ -73,6 +75,7 @@ namespace Wrath.UI
         void OnDestroy()
         {
             if (Instance == this) Instance = null;
+            UIKit.UseMenuCursor(false);
         }
 
         // =====================================================================
@@ -82,9 +85,10 @@ namespace Wrath.UI
         public void OpenMain()
         {
             canvas.enabled = true;
-            backdrop.SetActive(true);
+            vignette.SetActive(true);
             pauseDim.SetActive(false);
             history.Clear();
+            UIKit.UseMenuCursor(true);
             Show(mainScreen, false);
         }
 
@@ -92,9 +96,10 @@ namespace Wrath.UI
         {
             if (!show) { Close(); return; }
             canvas.enabled = true;
-            backdrop.SetActive(false);
+            vignette.SetActive(false);
             pauseDim.SetActive(true);
             history.Clear();
+            UIKit.UseMenuCursor(true);
             Show(pauseScreen, false);
         }
 
@@ -105,6 +110,7 @@ namespace Wrath.UI
             if (current != null) current.SetActive(false);
             current = null;
             canvas.enabled = false;
+            UIKit.UseMenuCursor(false);
             if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
         }
 
@@ -129,7 +135,14 @@ namespace Wrath.UI
             if (current != null) current.SetActive(false);
             current = screen;
             current.SetActive(true);
+            screenShownAt = Time.unscaledTime;
             Refresh();
+
+            // entrada: botões escalonados
+            int i = 0;
+            foreach (var fx in current.GetComponentsInChildren<GlowButtonFx>(true)) fx.PlayEntrance(0.08f + i++ * 0.06f);
+
+            if (screen != mainScreen) MenuCamera.Instance?.React(AngelVisual.Pose.Idle, 0f, 0f);
             if (firstItem.TryGetValue(screen, out var first) && first != null && EventSystem.current != null)
                 EventSystem.current.SetSelectedGameObject(first.gameObject);
         }
@@ -139,18 +152,19 @@ namespace Wrath.UI
             var save = SaveSystem.Active;
             int slot = SaveSystem.ActiveSlot;
             if (playLabel != null) playLabel.text = save.IsNew ? "NEW GAME" : "CONTINUE";
-            if (difficultyLabel != null) difficultyLabel.text = "DIFFICULTY   <color=#ffcc55>" + Difficulty.Name + "</color>";
-            if (savesLabel != null) savesLabel.text = "SAVES   <color=#ffcc55>SLOT " + (slot + 1) + "</color>";
+            if (difficultyValue != null) difficultyValue.text = Difficulty.Name;
+            if (savesValue != null) savesValue.text = "SLOT " + (slot + 1);
             if (slotSummary != null)
                 slotSummary.text = save.IsNew
                     ? "SLOT " + (slot + 1) + "  ·  A NEW PILGRIMAGE"
                     : "SLOT " + (slot + 1) + "  ·  RELICS " + save.CirclesCleared + "/9  ·  BEST " + SaveSystem.FormatTime(save.bestTime) + "  ·  " + SaveSystem.FormatPlayTime(save.playTime) + " PLAYED";
 
-            for (int i = 0; i < difficultyNames.Count; i++)
+            for (int i = 0; i < difficultyButtons.Count; i++)
             {
-                bool sel = i == Difficulty.Level;
-                difficultyNames[i].text = (sel ? "> " : "") + Difficulty.Names[i];
-                difficultyNames[i].color = sel ? UIKit.Blood : Color.white;
+                var fx = UIKit.FxOf(difficultyButtons[i]);
+                if (fx != null) fx.Fixed = i == Difficulty.Level;
+                var mark = difficultyButtons[i].transform.Find("Body/Mark");
+                if (mark != null) mark.gameObject.SetActive(i == Difficulty.Level);
             }
             for (int i = 0; i < SaveSystem.SlotCount; i++) RefreshSlot(i);
             foreach (var s in allSteppers) s.Refresh();
@@ -159,20 +173,32 @@ namespace Wrath.UI
         void Update()
         {
             if (!IsOpen) return;
-            // botão "apagar" desarma sozinho depois de 3 s
             for (int i = 0; i < SaveSystem.SlotCount; i++)
                 if (deleteArmedUntil[i] > 0f && Time.unscaledTime > deleteArmedUntil[i])
                 {
                     deleteArmedUntil[i] = 0f;
                     UIKit.LabelOf(slotDelete[i]).text = "DELETE";
                 }
-            // LB/RB trocam a aba das configurações no gamepad
             var g = UnityEngine.InputSystem.Gamepad.current;
             if (current == settingsScreen && g != null)
             {
                 if (g.leftShoulder.wasPressedThisFrame) SelectTab((currentTab + tabPanels.Count - 1) % tabPanels.Count, true);
                 if (g.rightShoulder.wasPressedThisFrame) SelectTab((currentTab + 1) % tabPanels.Count, true);
             }
+            // fade da tela atual
+            if (current != null)
+            {
+                var cg = current.GetComponent<CanvasGroup>();
+                if (cg != null) cg.alpha = Mathf.Clamp01((Time.unscaledTime - screenShownAt) / 0.25f);
+            }
+            // cartão do slot ativo pulsa
+            for (int i = 0; i < SaveSystem.SlotCount; i++)
+                if (slotCards[i] != null)
+                {
+                    bool active = i == SaveSystem.ActiveSlot;
+                    float p = active ? 0.85f + Mathf.Sin(Time.unscaledTime * 3f) * 0.1f : 0.55f;
+                    slotCards[i].color = active ? new Color(0.55f, 0.08f, 0.06f, p) : new Color(0.2f, 0.03f, 0.04f, 0.75f);
+                }
         }
 
         // =====================================================================
@@ -191,12 +217,10 @@ namespace Wrath.UI
             gameObject.AddComponent<GraphicRaycaster>();
             root = (RectTransform)transform;
 
-            // fundo: degradê escuro à esquerda (menu principal) ou escurecido inteiro (pausa)
-            var grad = UIKit.Image(root, "Backdrop", new Color(0f, 0f, 0f, 1f),
-                UIKit.Rect("Backdrop", root, new Vector2(0f, 0f), new Vector2(0.62f, 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero));
-            grad.sprite = GradientSprite();
-            backdrop = grad.gameObject;
-            pauseDim = UIKit.Image(root, "PauseDim", new Color(0f, 0f, 0f, 0.72f)).gameObject;
+            vignette = UIKit.Image(root, "Vignette", Color.white, null, UIKit.VignetteSprite).gameObject;
+            var dim = UIKit.Image(root, "PauseDim", new Color(0.05f, 0f, 0f, 0.78f));
+            pauseDim = dim.gameObject;
+            var dimVig = UIKit.Image(dim.transform, "Vignette", Color.white, null, UIKit.VignetteSprite);
 
             BuildMain();
             BuildDifficulty();
@@ -204,71 +228,136 @@ namespace Wrath.UI
             BuildSettings();
             BuildPause();
             foreach (var s in new[] { mainScreen, difficultyScreen, savesScreen, settingsScreen, pauseScreen }) s.SetActive(false);
+
+            // sem letras entrando uma a uma nem glitch ao abrir: o texto já aparece pronto
+            // (continuam só os efeitos de foco nos botões e o cintilar suave do título)
+            foreach (var a in GetComponentsInChildren<AnimatedText>(true))
+            {
+                a.reveal = false;
+                a.glitchChance = 0f;
+            }
         }
 
-        GameObject Screen(string name) => UIKit.Stretch(name, root).gameObject;
+        GameObject NewScreen(string name)
+        {
+            var go = UIKit.Stretch(name, root).gameObject;
+            go.AddComponent<CanvasGroup>();
+            return go;
+        }
 
-        static RectTransform TopLeft(Transform parent, string name, float x, float y, float w, float h) =>
-            UIKit.Rect(name, parent, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(x, -y), new Vector2(w, h));
+        Button MenuButton(Transform parent, string text, float x, float y, UnityAction onClick, float w = 440f, float h = 76f, int size = 38) =>
+            UIKit.GlowButton(UIKit.TopLeft(parent, text, x, y, w, h), text, size, onClick);
 
-        Button MenuButton(Transform parent, string text, float x, float y, UnityAction onClick, int size = 48, float w = 720f) =>
-            UIKit.Button(TopLeft(parent, text, x, y, w, 66f), text, size, onClick);
-
+        /// <summary>Título de tela (osso, brilho carmesim, letras entram uma a uma) + subtítulo digitando.</summary>
         void Title(Transform parent, string title, string sub)
         {
-            UIKit.Text(TopLeft(parent, "Title", 120f, 90f, 1200f, 110f), title, 84, TextAnchor.MiddleLeft, UIKit.Gold);
-            if (!string.IsNullOrEmpty(sub))
-                UIKit.Text(TopLeft(parent, "Sub", 124f, 190f, 1200f, 40f), sub, 24, TextAnchor.MiddleLeft, UIKit.Dim);
+            var t = UIKit.Text(UIKit.TopLeft(parent, "Title", 120f, 70f, 1400f, 110f), title, 86, TextAnchor.MiddleLeft, UIKit.Bone, true, true);
+            var a = t.GetComponent<AnimatedText>();
+            a.tracking = 6f;
+            a.revealStagger = 0.05f;
+            if (string.IsNullOrEmpty(sub)) return;
+            var s = UIKit.Text(UIKit.TopLeft(parent, "Sub", 124f, 178f, 1400f, 36f), sub, 22, TextAnchor.MiddleLeft, UIKit.Ash, false, true);
+            var sa = s.GetComponent<AnimatedText>();
+            sa.revealDelay = 0.35f;
+            sa.revealStagger = 0.008f;
+            sa.revealRise = 6f;
+            var line = UIKit.Image(parent, "Line", new Color(UIKit.Crimson.r, UIKit.Crimson.g, UIKit.Crimson.b, 0.55f), UIKit.TopLeft(parent, "Line", 122f, 220f, 900f, 2f));
         }
 
         void BuildMain()
         {
-            mainScreen = Screen("MainScreen");
+            mainScreen = NewScreen("MainScreen");
             var t = mainScreen.transform;
-            UIKit.Text(TopLeft(t, "Logo", 110f, 110f, 1200f, 190f), "WRATH", 190, TextAnchor.MiddleLeft, UIKit.Blood);
-            UIKit.Text(TopLeft(t, "Tagline", 122f, 290f, 1200f, 50f), "ADAPT OR DIE", 44, TextAnchor.MiddleLeft, UIKit.Gold);
 
-            float y = 420f, step = 80f;
-            var play = MenuButton(t, "PLAY", 130f, y, () => director.StartRun());
+            // título à direita, como na referência: letras de fogo que cintilam e às vezes dão um glitch
+            var logo = UIKit.Text(UIKit.TopRight(t, "Logo", 90f, 40f, 1100f, 220f), "WRATH", 210, TextAnchor.MiddleRight, Color.white, true, true);
+            var la = logo.GetComponent<AnimatedText>();
+            la.gradient = true;
+            la.top = new Color(1f, 0.62f, 0.3f);
+            la.bottom = new Color(0.62f, 0.02f, 0.03f);
+            la.flicker = 0.22f;
+            la.glitchChance = 0.12f;
+            la.tracking = 10f;
+            la.revealStagger = 0.11f;
+            la.revealRise = 90f;
+            la.revealDuration = 0.55f;
+            var tag = UIKit.Text(UIKit.TopRight(t, "Tagline", 96f, 255f, 1100f, 50f), "ADAPT  OR  DIE", 40, TextAnchor.MiddleRight, UIKit.Bone, true, true);
+            var ta = tag.GetComponent<AnimatedText>();
+            ta.revealDelay = 0.7f;
+            ta.revealStagger = 0.045f;
+            ta.tracking = 6f;
+            ta.waveAmp = 1.2f;
+            ta.waveSpeed = 2.5f;
+
+            float x = 150f, y = 360f, step = 98f;
+            var play = MenuButton(t, "PLAY", x, y, () => director.StartRun());
             playLabel = UIKit.LabelOf(play);
-            var diff = MenuButton(t, "DIFFICULTY", 130f, y += step, () => Open(difficultyScreen));
-            difficultyLabel = UIKit.LabelOf(diff);
-            var saves = MenuButton(t, "SAVES", 130f, y += step, () => Open(savesScreen));
-            savesLabel = UIKit.LabelOf(saves);
-            var settings = MenuButton(t, "SETTINGS", 130f, y += step, () => { Open(settingsScreen); SelectTab(currentTab, true); });
-            var quit = MenuButton(t, "QUIT", 130f, y += step, () => director.Quit());
+            var diff = MenuButton(t, "DIFFICULTY", x, y += step, () => Open(difficultyScreen));
+            difficultyValue = SideValue(t, x, y);
+            var saves = MenuButton(t, "SAVES", x, y += step, () => Open(savesScreen));
+            savesValue = SideValue(t, x, y);
+            var settings = MenuButton(t, "SETTINGS", x, y += step, () => { Open(settingsScreen); SelectTab(currentTab, true); });
+            var quit = MenuButton(t, "EXIT", x, y += step, () => director.Quit());
             UIKit.ChainVertical(play, diff, saves, settings, quit);
             firstItem[mainScreen] = play;
 
-            slotSummary = UIKit.Text(TopLeft(t, "Slot", 134f, y + 100f, 1100f, 36f), "", 24, TextAnchor.MiddleLeft, UIKit.Dim);
-            UIKit.Text(UIKit.Rect("Hint", t, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(130f, 40f), new Vector2(1200f, 30f)),
-                "MOUSE / ARROWS / GAMEPAD    ENTER SELECT    ESC BACK", 20, TextAnchor.MiddleLeft, UIKit.Faint);
-            UIKit.Text(UIKit.Rect("Version", t, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-50f, 40f), new Vector2(800f, 30f)),
-                "CIRCLE I  ·  LIMBO  ·  DEMO", 20, TextAnchor.MiddleRight, UIKit.Faint);
+            // o anjo reage ao botão em foco
+            React(play, AngelVisual.Pose.Cast, 0.7f, 1.6f);
+            React(diff, AngelVisual.Pose.OverheadWindup, 0f, 1.2f);
+            React(saves, AngelVisual.Pose.Judgement, 1f, 0f);
+            React(settings, AngelVisual.Pose.WingsSpread, 0.3f, 0f);
+            React(quit, AngelVisual.Pose.NovaGather, 0f, 0f);
+
+            slotSummary = UIKit.Text(UIKit.TopLeft(t, "Slot", 154f, y + 112f, 1100f, 32f), "", 22, TextAnchor.MiddleLeft, UIKit.Ash, false, true);
+            var hint = UIKit.Text(UIKit.Rect("Hint", t, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(150f, 40f), new Vector2(1300f, 30f)),
+                "MOUSE / ARROWS / GAMEPAD     ENTER SELECT     ESC BACK     CLICK THE ARENA TO CALL A PILLAR OF LIGHT", 18, TextAnchor.MiddleLeft, UIKit.Faint, false, true);
+            hint.GetComponent<AnimatedText>().revealDelay = 1.2f;
+            UIKit.Text(UIKit.Rect("Version", t, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-60f, 40f), new Vector2(800f, 30f)),
+                "CIRCLE I  ·  LIMBO  ·  DEMO", 18, TextAnchor.MiddleRight, UIKit.Faint, false);
+        }
+
+        Text SideValue(Transform parent, float x, float y)
+        {
+            var v = UIKit.Text(UIKit.TopLeft(parent, "Value", x + 470f, y + 4f, 400f, 68f), "", 26, TextAnchor.MiddleLeft, UIKit.Ember, false, true);
+            var a = v.GetComponent<AnimatedText>();
+            a.revealDelay = 0.5f;
+            a.waveAmp = 0.8f;
+            a.waveSpeed = 2f;
+            return v;
+        }
+
+        static void React(Button b, AngelVisual.Pose pose, float halo, float fire)
+        {
+            var fx = UIKit.FxOf(b);
+            if (fx != null) fx.Focused += () => MenuCamera.Instance?.React(pose, halo, fire);
         }
 
         void BuildDifficulty()
         {
-            difficultyScreen = Screen("DifficultyScreen");
+            difficultyScreen = NewScreen("DifficultyScreen");
             var t = difficultyScreen.transform;
-            Title(t, "DIFFICULTY", "APPLIES FROM THE NEXT FIGHT. SAVES KEEP YOUR HARDEST VICTORY.");
+            Title(t, "DIFFICULTY", "APPLIES FROM THE NEXT FIGHT. SAVES REMEMBER YOUR HARDEST VICTORY.");
             var items = new List<Selectable>();
-            float y = 270f;
+            float y = 250f;
             for (int i = 0; i < Difficulty.Names.Length; i++)
             {
                 int level = i;
-                var b = MenuButton(t, Difficulty.Names[i], 130f, y, () =>
+                var b = UIKit.GlowButton(UIKit.TopLeft(t, Difficulty.Names[i], 130f, y, 900f, 118f), "", 1, () =>
                 {
                     GameSettings.Current.difficulty = level;
                     GameSettings.Save();
                     Refresh();
-                }, 46);
-                difficultyNames.Add(UIKit.LabelOf(b));
-                UIKit.Paragraph(TopLeft(t, "Desc" + i, 134f, y + 58f, 900f, 50f), Difficulty.Descriptions[i], 22, TextAnchor.UpperLeft, UIKit.Dim);
+                });
+                var body = b.transform.Find("Body");
+                var name = UIKit.Text(UIKit.TopLeft(body, "Name", 70f, 14f, 600f, 52f), Difficulty.Names[i], 40, TextAnchor.MiddleLeft, UIKit.Bone, true, true);
+                name.GetComponent<AnimatedText>().revealDelay = 0.1f + i * 0.06f;
+                UIKit.Paragraph(UIKit.TopLeft(body, "Desc", 72f, 66f, 800f, 44f), Difficulty.Descriptions[i], 20, TextAnchor.UpperLeft, UIKit.Ash);
+                var mark = UIKit.Image(body, "Mark", UIKit.Ember, UIKit.Rect("Mark", body, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(36f, 0f), new Vector2(22f, 22f)), UIKit.DiamondSprite);
+                difficultyButtons.Add(b);
                 items.Add(b);
-                y += 140f;
+                y += 138f;
             }
-            var back = MenuButton(t, "BACK", 130f, y + 10f, () => Back(), 40);
+            var back = MenuButton(t, "BACK", 130f, y + 10f, () => Back(), 260f, 64f, 30);
             items.Add(back);
             UIKit.ChainVertical(items.ToArray());
             firstItem[difficultyScreen] = items[0];
@@ -276,28 +365,29 @@ namespace Wrath.UI
 
         void BuildSaves()
         {
-            savesScreen = Screen("SavesScreen");
+            savesScreen = NewScreen("SavesScreen");
             var t = savesScreen.transform;
             Title(t, "SAVES", "PROGRESS: RELICS, BEST TIME, BEST RANK. THE ACTIVE SLOT IS USED WHEN YOU PLAY.");
             var items = new List<Selectable>();
-            float y = 260f;
+            float y = 250f;
             for (int i = 0; i < SaveSystem.SlotCount; i++)
             {
                 int slot = i;
-                var card = UIKit.Image(t, "Slot" + i, UIKit.PanelBg, TopLeft(t, "Slot" + i, 120f, y, 1180f, 190f));
-                var ct = card.transform;
-                slotHeaders[i] = UIKit.Text(TopLeft(ct, "Header", 24f, 16f, 700f, 44f), "", 34, TextAnchor.MiddleLeft, Color.white);
-                slotBodies[i] = UIKit.Text(TopLeft(ct, "Body", 26f, 66f, 880f, 110f), "", 20, TextAnchor.UpperLeft, UIKit.Dim);
+                var cardRt = UIKit.TopLeft(t, "Slot" + i, 120f, y, 1180f, 186f);
+                slotCards[i] = UIKit.Glass(t, "Slot" + i, cardRt, new Color(0.2f, 0.03f, 0.04f, 0.75f));
+                var ct = cardRt;
+                slotHeaders[i] = UIKit.Text(UIKit.TopLeft(ct, "Header", 30f, 16f, 700f, 46f), "", 34, TextAnchor.MiddleLeft, UIKit.Bone, true, true);
+                slotBodies[i] = UIKit.Text(UIKit.TopLeft(ct, "Body", 32f, 68f, 840f, 110f), "", 20, TextAnchor.UpperLeft, UIKit.Ash, false);
                 slotBodies[i].horizontalOverflow = HorizontalWrapMode.Wrap;
-                var use = UIKit.Button(UIKit.Rect("Use", ct, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24f, -30f), new Vector2(230f, 56f)),
-                    "USE SLOT", 32, () => { SaveSystem.ActiveSlot = slot; Refresh(); }, TextAnchor.MiddleRight);
-                slotDelete[i] = UIKit.Button(UIKit.Rect("Delete", ct, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24f, -104f), new Vector2(230f, 56f)),
-                    "DELETE", 28, () => DeleteSlot(slot), TextAnchor.MiddleRight);
+                var use = UIKit.GlowButton(UIKit.Rect("Use", ct, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-28f, -22f), new Vector2(240f, 62f)),
+                    "USE SLOT", 28, () => { SaveSystem.ActiveSlot = slot; Refresh(); });
+                slotDelete[i] = UIKit.GlowButton(UIKit.Rect("Delete", ct, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-28f, -102f), new Vector2(240f, 62f)),
+                    "DELETE", 26, () => DeleteSlot(slot));
                 items.Add(use);
                 items.Add(slotDelete[i]);
-                y += 210f;
+                y += 206f;
             }
-            var back = MenuButton(t, "BACK", 130f, y + 10f, () => Back(), 40);
+            var back = MenuButton(t, "BACK", 130f, y + 10f, () => Back(), 260f, 64f, 30);
             items.Add(back);
             UIKit.ChainVertical(items.ToArray());
             firstItem[savesScreen] = items[0];
@@ -308,7 +398,7 @@ namespace Wrath.UI
             if (slotHeaders[i] == null) return;
             bool active = i == SaveSystem.ActiveSlot;
             var d = SaveSystem.Load(i);
-            slotHeaders[i].text = "SLOT " + (i + 1) + (active ? "   <color=#ffcc55>ACTIVE</color>" : "");
+            slotHeaders[i].text = "SLOT " + (i + 1) + (active ? "   <color=#ff7340>ACTIVE</color>" : "");
             slotDelete[i].interactable = d != null;
             if (d == null || d.IsNew)
             {
@@ -346,7 +436,7 @@ namespace Wrath.UI
 
         void BuildSettings()
         {
-            settingsScreen = Screen("SettingsScreen");
+            settingsScreen = NewScreen("SettingsScreen");
             var t = settingsScreen.transform;
             Title(t, "SETTINGS", "CHANGES APPLY RIGHT AWAY AND ARE SAVED.   LB / RB SWITCH TABS ON A GAMEPAD.");
 
@@ -354,11 +444,10 @@ namespace Wrath.UI
             for (int i = 0; i < tabs.Length; i++)
             {
                 int idx = i;
-                var b = UIKit.Button(TopLeft(t, "Tab" + i, 120f + i * 230f, 250f, 220f, 56f), tabs[i], 30, () => SelectTab(idx, false), TextAnchor.MiddleLeft);
-                tabButtons.Add(b);
+                tabButtons.Add(UIKit.GlowButton(UIKit.TopLeft(t, "Tab" + i, 120f + i * 222f, 246f, 206f, 58f), tabs[i], 26, () => SelectTab(idx, false)));
             }
-            var panelRect = TopLeft(t, "Panel", 110f, 320f, 1060f, 560f);
-            UIKit.Image(t, "PanelBg", UIKit.PanelBg, panelRect);
+            var panelRect = UIKit.TopLeft(t, "Panel", 110f, 330f, 1080f, 540f);
+            UIKit.Glass(t, "Panel", panelRect, UIKit.GlassBg, 0.35f);
 
             tabItems.Add(BuildTab(panelRect, "Screen", BuildScreenRows));
             tabItems.Add(BuildTab(panelRect, "Lighting", BuildLightingRows));
@@ -366,22 +455,21 @@ namespace Wrath.UI
             tabItems.Add(BuildTab(panelRect, "Audio", BuildAudioRows));
             tabItems.Add(BuildTab(panelRect, "Game", BuildGameRows));
 
-            settingsReset = MenuButton(t, "RESET DEFAULTS", 130f, 900f, () => { GameSettings.ResetToDefaults(); Refresh(); }, 34, 400f);
-            settingsBack = MenuButton(t, "BACK", 560f, 900f, () => Back(), 34, 300f);
+            settingsReset = MenuButton(t, "RESET DEFAULTS", 120f, 900f, () => { GameSettings.ResetToDefaults(); Refresh(); }, 360f, 62f, 26);
+            settingsBack = MenuButton(t, "BACK", 500f, 900f, () => Back(), 240f, 62f, 28);
             SelectTab(0, false);
         }
 
         List<Selectable> BuildTab(RectTransform panel, string name, Action<RectTransform, List<Selectable>> rows)
         {
-            var content = UIKit.Stretch(name, panel, 24f);
+            var content = UIKit.Stretch(name, panel, 28f);
             var items = new List<Selectable>();
             rows(content, items);
             float y = 0f;
             foreach (var it in items)
             {
-                var rt = (RectTransform)it.transform;
-                rt.anchoredPosition = new Vector2(0f, -y);
-                y += 62f;
+                ((RectTransform)it.transform).anchoredPosition = new Vector2(0f, -y);
+                y += 64f;
             }
             tabPanels.Add(content.gameObject);
             return items;
@@ -393,15 +481,15 @@ namespace Wrath.UI
             for (int i = 0; i < tabPanels.Count; i++)
             {
                 tabPanels[i].SetActive(i == index);
-                UIKit.LabelOf(tabButtons[i]).color = i == index ? UIKit.Blood : Color.white;
+                var fx = UIKit.FxOf(tabButtons[i]);
+                if (fx != null) fx.Fixed = i == index;
             }
-            // navegação: abas na horizontal, linhas na vertical, depois Reset/Voltar
             var items = new List<Selectable>(tabItems[index]) { settingsReset, settingsBack };
             UIKit.ChainVertical(items.ToArray());
             var first = items[0];
-            var tabFirst = first.navigation;
-            tabFirst.selectOnUp = tabButtons[index];
-            first.navigation = tabFirst;
+            var nav = first.navigation;
+            nav.selectOnUp = tabButtons[index];
+            first.navigation = nav;
             for (int i = 0; i < tabButtons.Count; i++)
                 tabButtons[i].navigation = new Navigation
                 {
@@ -416,12 +504,12 @@ namespace Wrath.UI
             if (focusFirst && EventSystem.current != null) EventSystem.current.SetSelectedGameObject(first.gameObject);
         }
 
-        UIStepper Row(RectTransform parent, List<Selectable> items, string label, Func<string> display, Action<int> step, Func<float> fill = null, bool display_ = false)
+        UIStepper Row(RectTransform parent, List<Selectable> items, string label, Func<string> display, Action<int> step, Func<float> fill = null, bool applyDisplay = false)
         {
             var st = UIKit.Stepper(parent, label, label, display, d =>
             {
                 step(d);
-                GameSettings.Apply(display_);
+                GameSettings.Apply(applyDisplay);
                 GameSettings.Save();
             }, fill);
             items.Add(st);
@@ -442,66 +530,62 @@ namespace Wrath.UI
 
         void BuildScreenRows(RectTransform p, List<Selectable> items)
         {
-            var s = GameSettings.Current;
             var res = GameSettings.Resolutions();
             Func<int> resIndex = () =>
             {
+                var s = GameSettings.Current;
                 var cur = new Vector2Int(s.resolutionWidth > 0 ? s.resolutionWidth : UnityEngine.Screen.width, s.resolutionHeight > 0 ? s.resolutionHeight : UnityEngine.Screen.height);
                 int i = res.IndexOf(cur);
                 return i < 0 ? 0 : i;
             };
             Row(p, items, "RESOLUTION", () => { var r = res[resIndex()]; return r.x + " x " + r.y; },
-                d => { var r = res[(resIndex() + d + res.Count) % res.Count]; s.resolutionWidth = r.x; s.resolutionHeight = r.y; }, null, true);
-            Choice(p, items, "WINDOW MODE", GameSettings.WindowModes, () => s.windowMode, v => s.windowMode = v, true);
-            Toggle(p, items, "V-SYNC", () => s.vSync, v => s.vSync = v);
+                d => { var r = res[(resIndex() + d + res.Count) % res.Count]; GameSettings.Current.resolutionWidth = r.x; GameSettings.Current.resolutionHeight = r.y; }, null, true);
+            Choice(p, items, "WINDOW MODE", GameSettings.WindowModes, () => GameSettings.Current.windowMode, v => GameSettings.Current.windowMode = v, true);
+            Toggle(p, items, "V-SYNC", () => GameSettings.Current.vSync, v => GameSettings.Current.vSync = v);
             var fps = new string[GameSettings.FpsOptions.Length];
             for (int i = 0; i < fps.Length; i++) fps[i] = GameSettings.FpsOptions[i] == 0 ? "UNLIMITED" : GameSettings.FpsOptions[i].ToString();
-            Choice(p, items, "FPS LIMIT", fps, () => Mathf.Max(0, Array.IndexOf(GameSettings.FpsOptions, s.fpsLimit)), v => s.fpsLimit = GameSettings.FpsOptions[v]);
-            Num(p, items, "FIELD OF VIEW", () => s.fov, v => s.fov = v, 80f, 130f, 5f, v => Mathf.RoundToInt(v) + "°");
-            Num(p, items, "RENDER SCALE (PIXELS)", () => s.renderScale, v => s.renderScale = v, 0.25f, 1f, 0.05f, Pct);
-            Toggle(p, items, "SHARP PIXELS", () => s.pixelated, v => s.pixelated = v);
+            Choice(p, items, "FPS LIMIT", fps, () => Mathf.Max(0, Array.IndexOf(GameSettings.FpsOptions, GameSettings.Current.fpsLimit)), v => GameSettings.Current.fpsLimit = GameSettings.FpsOptions[v]);
+            Num(p, items, "FIELD OF VIEW", () => GameSettings.Current.fov, v => GameSettings.Current.fov = v, 80f, 130f, 5f, v => Mathf.RoundToInt(v) + "°");
+            Num(p, items, "RENDER SCALE (PIXELS)", () => GameSettings.Current.renderScale, v => GameSettings.Current.renderScale = v, 0.25f, 1f, 0.05f, Pct);
+            Toggle(p, items, "SHARP PIXELS", () => GameSettings.Current.pixelated, v => GameSettings.Current.pixelated = v);
         }
 
         void BuildLightingRows(RectTransform p, List<Selectable> items)
         {
-            var s = GameSettings.Current;
-            Num(p, items, "BRIGHTNESS", () => s.brightness, v => s.brightness = v, -1f, 1f, 0.1f, v => (v >= 0f ? "+" : "") + v.ToString("0.0"));
-            Num(p, items, "BLOOM", () => s.bloom, v => s.bloom = v, 0f, 2f, 0.1f, Pct);
-            Choice(p, items, "SHADOWS", GameSettings.ShadowModes, () => s.shadows, v => s.shadows = v);
-            Toggle(p, items, "FOG", () => s.fog, v => s.fog = v);
-            Toggle(p, items, "VIGNETTE", () => s.vignette, v => s.vignette = v);
+            Num(p, items, "BRIGHTNESS", () => GameSettings.Current.brightness, v => GameSettings.Current.brightness = v, -1f, 1f, 0.1f, v => (v >= 0f ? "+" : "") + v.ToString("0.0"));
+            Num(p, items, "BLOOM", () => GameSettings.Current.bloom, v => GameSettings.Current.bloom = v, 0f, 2f, 0.1f, Pct);
+            Choice(p, items, "SHADOWS", GameSettings.ShadowModes, () => GameSettings.Current.shadows, v => GameSettings.Current.shadows = v);
+            Toggle(p, items, "FOG", () => GameSettings.Current.fog, v => GameSettings.Current.fog = v);
+            Toggle(p, items, "VIGNETTE", () => GameSettings.Current.vignette, v => GameSettings.Current.vignette = v);
         }
 
         void BuildControlRows(RectTransform p, List<Selectable> items)
         {
-            var s = GameSettings.Current;
-            Num(p, items, "MOUSE SENSITIVITY", () => s.mouseSensitivity, v => s.mouseSensitivity = v, 0.02f, 0.5f, 0.01f, v => (v * 10f).ToString("0.0"));
-            Num(p, items, "GAMEPAD LOOK SPEED", () => s.gamepadSensitivity, v => s.gamepadSensitivity = v, 60f, 480f, 20f, v => Mathf.RoundToInt(v).ToString());
-            Toggle(p, items, "INVERT Y", () => s.invertY, v => s.invertY = v);
-            UIKit.Paragraph(UIKit.Rect("Binds", p, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 10f), new Vector2(-36f, 200f)),
+            Num(p, items, "MOUSE SENSITIVITY", () => GameSettings.Current.mouseSensitivity, v => GameSettings.Current.mouseSensitivity = v, 0.02f, 0.5f, 0.01f, v => (v * 10f).ToString("0.0"));
+            Num(p, items, "GAMEPAD LOOK SPEED", () => GameSettings.Current.gamepadSensitivity, v => GameSettings.Current.gamepadSensitivity = v, 60f, 480f, 20f, v => Mathf.RoundToInt(v).ToString());
+            Toggle(p, items, "INVERT Y", () => GameSettings.Current.invertY, v => GameSettings.Current.invertY = v);
+            UIKit.Paragraph(UIKit.Rect("Binds", p, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 6f), new Vector2(-30f, 200f)),
                 "WASD MOVE   ·   SPACE JUMP / WALL JUMP   ·   SHIFT DASH   ·   CTRL SLIDE / SLAM\n" +
                 "MOUSE1 ATTACK   ·   MOUSE2 HOLD = SWORD THRUST   ·   F PARRY   ·   1-4 / WHEEL WEAPONS\n" +
                 "GAMEPAD: STICKS MOVE / LOOK · A JUMP · LB DASH · B SLIDE · RT ATTACK · LT ALT · RB PARRY · Y WEAPON",
-                20, TextAnchor.LowerLeft, UIKit.Dim);
+                19, TextAnchor.LowerLeft, UIKit.Ash);
         }
 
         void BuildAudioRows(RectTransform p, List<Selectable> items)
         {
-            var s = GameSettings.Current;
-            Num(p, items, "MASTER VOLUME", () => s.masterVolume, v => s.masterVolume = v, 0f, 1f, 0.05f, Pct);
-            Num(p, items, "MUSIC", () => s.musicVolume, v => s.musicVolume = v, 0f, 1f, 0.05f, Pct);
-            Num(p, items, "EFFECTS", () => s.sfxVolume, v => s.sfxVolume = v, 0f, 1f, 0.05f, Pct);
-            UIKit.Paragraph(UIKit.Rect("Note", p, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 10f), new Vector2(-36f, 60f)),
-                "THE GAME IS STILL SILENT: MUSIC AND EFFECT VOLUMES ARE SAVED FOR THE AUDIO SYSTEM.", 20, TextAnchor.LowerLeft, UIKit.Dim);
+            Num(p, items, "MASTER VOLUME", () => GameSettings.Current.masterVolume, v => GameSettings.Current.masterVolume = v, 0f, 1f, 0.05f, Pct);
+            Num(p, items, "MUSIC", () => GameSettings.Current.musicVolume, v => GameSettings.Current.musicVolume = v, 0f, 1f, 0.05f, Pct);
+            Num(p, items, "EFFECTS", () => GameSettings.Current.sfxVolume, v => GameSettings.Current.sfxVolume = v, 0f, 1f, 0.05f, Pct);
+            UIKit.Paragraph(UIKit.Rect("Note", p, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 6f), new Vector2(-30f, 60f)),
+                "THE GAME IS STILL SILENT: MUSIC AND EFFECT VOLUMES ARE SAVED FOR THE AUDIO SYSTEM.", 19, TextAnchor.LowerLeft, UIKit.Ash);
         }
 
         void BuildGameRows(RectTransform p, List<Selectable> items)
         {
-            var s = GameSettings.Current;
-            Choice(p, items, "DIFFICULTY", Difficulty.Names, () => s.difficulty, v => { s.difficulty = v; Refresh(); });
-            Num(p, items, "SCREEN SHAKE", () => s.screenShake, v => s.screenShake = v, 0f, 1.5f, 0.1f, Pct);
-            Num(p, items, "GORE", () => s.gore, v => s.gore = v, 0f, 2f, 0.25f, Pct);
-            Toggle(p, items, "SUBTITLES", () => s.subtitles, v => s.subtitles = v);
+            Choice(p, items, "DIFFICULTY", Difficulty.Names, () => GameSettings.Current.difficulty, v => { GameSettings.Current.difficulty = v; Refresh(); });
+            Num(p, items, "SCREEN SHAKE", () => GameSettings.Current.screenShake, v => GameSettings.Current.screenShake = v, 0f, 1.5f, 0.1f, Pct);
+            Num(p, items, "GORE", () => GameSettings.Current.gore, v => GameSettings.Current.gore = v, 0f, 2f, 0.25f, Pct);
+            Toggle(p, items, "SUBTITLES", () => GameSettings.Current.subtitles, v => GameSettings.Current.subtitles = v);
         }
 
         // ---------------------------------------------------------------------
@@ -510,33 +594,22 @@ namespace Wrath.UI
 
         void BuildPause()
         {
-            pauseScreen = Screen("PauseScreen");
+            pauseScreen = NewScreen("PauseScreen");
             var t = pauseScreen.transform;
-            UIKit.Text(TopLeft(t, "Title", 120f, 160f, 1200f, 130f), "PAUSED", 110, TextAnchor.MiddleLeft, Color.white);
-            float y = 380f, step = 80f;
-            var resume = MenuButton(t, "RESUME", 130f, y, () => director.SetPaused(false));
-            var settings = MenuButton(t, "SETTINGS", 130f, y += step, () => { Open(settingsScreen); SelectTab(currentTab, true); });
-            var restart = MenuButton(t, "RESTART", 130f, y += step, () => director.Restart());
-            var menu = MenuButton(t, "MAIN MENU", 130f, y += step, () => director.ReturnToMenu());
+            var title = UIKit.Text(UIKit.TopLeft(t, "Title", 140f, 170f, 1200f, 140f), "PAUSED", 120, TextAnchor.MiddleLeft, UIKit.Bone, true, true);
+            var ta = title.GetComponent<AnimatedText>();
+            ta.tracking = 8f;
+            ta.flicker = 0.12f;
+            ta.revealStagger = 0.06f;
+            float y = 380f, step = 96f;
+            var resume = MenuButton(t, "RESUME", 150f, y, () => director.SetPaused(false));
+            var settings = MenuButton(t, "SETTINGS", 150f, y += step, () => { Open(settingsScreen); SelectTab(currentTab, true); });
+            var restart = MenuButton(t, "RESTART", 150f, y += step, () => director.Restart());
+            var menu = MenuButton(t, "MAIN MENU", 150f, y += step, () => director.ReturnToMenu());
             UIKit.ChainVertical(resume, settings, restart, menu);
             firstItem[pauseScreen] = resume;
             UIKit.Text(UIKit.Rect("Hint", t, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-60f, 40f), new Vector2(800f, 30f)),
-                "ESC RESUME    R RESTART", 20, TextAnchor.MiddleRight, UIKit.Faint);
-        }
-
-        static Sprite GradientSprite()
-        {
-            const int w = 256;
-            var tex = new Texture2D(w, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "WRATH_MenuGradient" };
-            var px = new Color32[w];
-            for (int x = 0; x < w; x++)
-            {
-                float k = x / (float)(w - 1);
-                px[x] = new Color32(0, 0, 0, (byte)(Mathf.Lerp(0.88f, 0f, Mathf.SmoothStep(0.25f, 1f, k)) * 255));
-            }
-            tex.SetPixels32(px);
-            tex.Apply(false, false);
-            return Sprite.Create(tex, new Rect(0, 0, w, 1), new Vector2(0.5f, 0.5f));
+                "ESC RESUME    R RESTART", 18, TextAnchor.MiddleRight, UIKit.Faint, false);
         }
     }
 }

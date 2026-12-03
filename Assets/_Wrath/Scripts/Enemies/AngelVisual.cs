@@ -39,6 +39,8 @@ namespace Wrath.Enemies
         public Vector3 SwordBase => swordBase != null ? swordBase.position : HandPosition;
         public Vector3 ChestPosition => J(Joint.Spine) != null ? J(Joint.Spine).TransformPoint(0f, 0.45f, 0.3f) : transform.position;
         public Vector3 HaloPosition => halo != null ? halo.position : transform.position + Vector3.up * 1.5f;
+        /// <summary>Se definido, a cabeça olha para este ponto em vez do jogador (ex.: o cursor no menu).</summary>
+        public Vector3? LookAtPoint { get; set; }
 
         enum Joint { Spine, Head, ShR, ElR, HaR, ShL, ElL, HaL, WingR, WingTipR, WingL, WingTipL, HandR = HaR, Count = 12 }
 
@@ -54,7 +56,9 @@ namespace Wrath.Enemies
         Transform root;                                  // AngelBody: flutua e inclina
         readonly Transform[] joints = new Transform[(int)Joint.Count];
         readonly Quaternion[] current = new Quaternion[(int)Joint.Count];
-        Transform halo, haloShard, sword, swordBase, swordTip;
+        Transform halo, haloShard, sword, swordBase, swordTip, cape, tabard;
+        Vector3 lastPos;
+        float capeSwing, capeVel;
         Vector3 shardHome;
         Quaternion rootRot = Quaternion.identity;
         Pose pose = Pose.Idle;
@@ -124,6 +128,9 @@ namespace Wrath.Enemies
             sword = FindDeep(model, "Sword");
             swordBase = FindDeep(model, "SwordBase");
             swordTip = FindDeep(model, "SwordTip");
+            cape = FindDeep(model, "Cape");
+            tabard = FindDeep(model, "Tabard");
+            lastPos = transform.position;
             if (haloShard != null) shardHome = haloShard.localPosition;
 
             foreach (var c in model.GetComponentsInChildren<Collider>(true)) DestroyImmediate(c);
@@ -179,6 +186,7 @@ namespace Wrath.Enemies
             else if (n.Contains("Blade")) { baseTo = new Color(0.6f, 0.15f, 0.4f); emisTo = new Color(0.8f, 0.08f, 1f) * 2f; }
             else if (n.Contains("Fire")) { baseTo = new Color(0.6f, 0.15f, 1f); emisTo = new Color(0.6f, 0.12f, 1f) * 6f; }
             else if (n.Contains("Cloth")) { baseTo = baseC * new Color(0.8f, 0.74f, 0.76f); }
+            else if (n.Contains("Lining")) { baseTo = new Color(0.3f, 0.01f, 0.03f); emisTo = new Color(0.35f, 0f, 0.04f); }
             recolor.Add(new MatState { mat = m, baseFrom = baseC, emisFrom = emis, baseTo = baseTo, emisTo = emisTo });
             if (n.Contains("Glow")) { glowMat = m; glowEmisHoly = emis; glowEmisWrath = emisTo; }
         }
@@ -297,8 +305,26 @@ namespace Wrath.Enemies
             root.localRotation = rootRot * Quaternion.Euler(0f, 0f, corrupted ? Mathf.Sin(t * 7f) * 0.6f : 0f);
 
             UpdateHalo(dt);
+            UpdateCloth(dt);
             UpdateEffects(dt);
             UpdateColors(dt);
+        }
+
+        /// <summary>Capa e tabardo balançam: mola que reage ao movimento (andar para a frente / cair levanta a capa).</summary>
+        void UpdateCloth(float dt)
+        {
+            if (cape == null && tabard == null) return;
+            Vector3 vel = dt > 0.0001f ? (transform.position - lastPos) / dt : Vector3.zero;
+            lastPos = transform.position;
+            Vector3 local = transform.InverseTransformDirection(vel);
+            float target = Mathf.Clamp(local.z * 2.2f, -10f, 55f) + Mathf.Clamp(-local.y * 1.6f, -8f, 30f);
+            if (pose == Pose.Dash) target = Mathf.Max(target, 50f);
+            capeVel += (target - capeSwing) * 40f * dt;
+            capeVel *= Mathf.Exp(-6f * dt);
+            capeSwing += capeVel * dt;
+            float idle = Mathf.Sin(t * 1.6f) * 3f + Mathf.Sin(t * 2.7f) * 1.5f;
+            if (cape != null) cape.localRotation = Quaternion.Euler(6f + capeSwing + idle, 0f, Mathf.Sin(t * 1.1f) * 2.5f);
+            if (tabard != null) tabard.localRotation = Quaternion.Euler(-Mathf.Clamp(capeSwing * 0.15f, 0f, 8f) + Mathf.Sin(t * 1.9f + 1f) * 2.5f, 0f, Mathf.Sin(t * 1.3f) * 2f);
         }
 
         void ApplyJoints(float flap, float lagFlap, float look)
@@ -324,8 +350,9 @@ namespace Wrath.Enemies
         {
             var p = Application.isPlaying ? WrathPlayer.Instance : null;
             var head = J(Joint.Head);
-            if (p == null || head == null || weight <= 0f || head.parent == null) return Quaternion.identity;
-            Vector3 dir = head.parent.InverseTransformDirection(p.EyePosition - head.position);
+            if ((p == null && !LookAtPoint.HasValue) || head == null || weight <= 0f || head.parent == null) return Quaternion.identity;
+            Vector3 target = LookAtPoint ?? p.EyePosition;
+            Vector3 dir = head.parent.InverseTransformDirection(target - head.position);
             float yaw = Mathf.Clamp(Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, -50f, 50f);
             float pitch = Mathf.Clamp(-Mathf.Atan2(dir.y, new Vector2(dir.x, dir.z).magnitude) * Mathf.Rad2Deg, -35f, 35f);
             return Quaternion.Euler(pitch * weight, yaw * weight, 0f);

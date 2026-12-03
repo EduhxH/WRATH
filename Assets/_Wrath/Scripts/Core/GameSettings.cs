@@ -170,7 +170,7 @@ namespace Wrath.Core
 
         static void ApplyLightShadows(int mode)
         {
-            foreach (var l in UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+            foreach (var l in UnityEngine.Object.FindObjectsByType<Light>())
             {
                 if (!OriginalShadows.TryGetValue(l, out var original))
                 {
@@ -190,7 +190,7 @@ namespace Wrath.Core
         static void ApplyPostFx(GameSettings s)
         {
             Volume vol = null;
-            foreach (var v in UnityEngine.Object.FindObjectsByType<Volume>(FindObjectsSortMode.None))
+            foreach (var v in UnityEngine.Object.FindObjectsByType<Volume>())
                 if (v.isGlobal) { vol = v; break; }
             if (vol == null || !Application.isPlaying) return;
             var prof = vol.profile;   // em Play Mode isto é uma cópia: não mexe no asset

@@ -74,6 +74,8 @@ namespace Wrath.Core
         IEnumerator Start()
         {
             GameSettings.Apply(true);
+            HellSky.Install();
+            HellSky.UseSkyOn(PlayerCam());
             if (showMainMenu && !SkipMenuOnce)
             {
                 EnterMainMenu();
@@ -131,6 +133,7 @@ namespace Wrath.Core
         void BeginRun()
         {
             running = true;
+            if (HellSky.Instance != null) HellSky.Instance.SetFrequency(16f, 32f);   // na luta, relâmpagos raros
             startTime = Time.time;
             var save = SaveSystem.Active;
             save.runs++;

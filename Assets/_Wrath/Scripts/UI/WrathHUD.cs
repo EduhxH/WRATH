@@ -24,7 +24,8 @@ namespace Wrath.UI
         static readonly Color Blood = new Color(0.78f, 0.05f, 0.06f);
         static readonly Color HardDmg = new Color(0.25f, 0.25f, 0.27f);
         static readonly Color Stamina = new Color(0.45f, 0.85f, 1f);
-        static readonly Color Gold = new Color(1f, 0.8f, 0.35f);
+        static readonly Color Ember = new Color(1f, 0.45f, 0.22f);
+        static readonly Color Bone = new Color(0.93f, 0.89f, 0.84f);
 
         Font font;
         Canvas canvas;
@@ -46,12 +47,15 @@ namespace Wrath.UI
         Text[] feedLines = new Text[8];
         float rankPunch;
 
-        // chefe
-        CanvasGroup bossGroup;
-        Text bossName;
-        RectTransform bossFill, bossGhost;
-        float bossGhostValue = 1f;
-        EnemyHealth boss;
+        // arma (canto inferior direito, estilo ULTRAKILL)
+        RectTransform weaponPanel, weaponIconRt;
+        RawImage weaponIcon;
+        Texture2D[] weaponIcons;
+        int shownWeapon = -1;
+        float weaponSwapT = 1f;
+
+        // chefe (barra animada com moldura de pixel art)
+        BossBar bossBar;
 
         // centro
         RectTransform crosshair;
@@ -148,6 +152,7 @@ namespace Wrath.UI
             healFlash.sprite = vignetteSprite;
 
             BuildPlayerPanel(root);
+            BuildWeaponPanel(root);
             BuildStylePanel(root);
             BuildBossPanel(root);
             BuildCrosshair(root);
@@ -157,7 +162,7 @@ namespace Wrath.UI
 
         void BuildPlayerPanel(RectTransform root)
         {
-            var panel = Rect("PlayerPanel", root, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(32f, 32f), new Vector2(470f, 176f));
+            var panel = Rect("PlayerPanel", root, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(32f, 32f), new Vector2(470f, 138f));
             Img("Bg", panel, Stretch(), Panel);
             Img("TopLine", panel, R(new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 3f)), Blood);
 
@@ -186,9 +191,74 @@ namespace Wrath.UI
                 relicSlots[i] = Img("Gem", slot, Stretch(), new Color(1f, 1f, 1f, 0.12f));
             }
 
-            weaponText = Txt("Weapon", panel, R(new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 0f), new Vector2(14f, 10f), new Vector2(-14f, 34f)), "SWORD OF EDEN", 24, TextAnchor.MiddleLeft, Gold);
-            slotText = Txt("Slots", panel, R(new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-14f, 10f), new Vector2(160f, 34f)), "1 2 3 4", 20, TextAnchor.MiddleRight, Color.white);
+        }
+
+        /// <summary>Canto inferior direito: silhueta da arma atual (foto do modelo 3D), nome e slots.</summary>
+        void BuildWeaponPanel(RectTransform root)
+        {
+            weaponPanel = Rect("WeaponPanel", root, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-36f, 30f), new Vector2(460f, 250f));
+            var glow = Img("Glow", weaponPanel, R(new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 44f), new Vector2(0f, 200f)), new Color(0.9f, 0.1f, 0.05f, 0.22f));
+            glow.sprite = RadialGlowSprite();
+            weaponIconRt = Rect("Icon", weaponPanel, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 52f), new Vector2(0f, 200f));
+            weaponIcon = weaponIconRt.gameObject.AddComponent<RawImage>();
+            weaponIcon.raycastTarget = false;
+            weaponIcon.color = Bone;
+            weaponIcon.enabled = false;
+            var o1 = weaponIconRt.gameObject.AddComponent<Outline>();
+            o1.effectColor = new Color(0.85f, 0.06f, 0.04f, 0.95f);
+            o1.effectDistance = new Vector2(3f, -3f);
+            var o2 = weaponIconRt.gameObject.AddComponent<Shadow>();
+            o2.effectColor = new Color(0f, 0f, 0f, 0.8f);
+            o2.effectDistance = new Vector2(6f, -6f);
+            weaponText = Txt("Weapon", weaponPanel, R(new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-6f, 14f), new Vector2(-150f, 36f)), "", 26, TextAnchor.MiddleRight, Bone);
+            UIKit.Animate(weaponText).revealStagger = 0.025f;
+            slotText = Txt("Slots", weaponPanel, R(new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(10f, 14f), new Vector2(150f, 36f)), "1 2 3 4", 22, TextAnchor.MiddleLeft, Color.white);
             slotText.supportRichText = true;
+        }
+
+        void UpdateWeapon(float dt)
+        {
+            var p = WrathPlayer.Instance;
+            if (p == null || p.Weapons == null || p.Weapons.Weapons.Count == 0) return;
+            var list = p.Weapons.Weapons;
+            if (weaponIcons == null)
+            {
+                foreach (var w in list) if (w == null || w.model == null) return;   // ainda inicializando
+                weaponIcons = new Texture2D[list.Count];
+                for (int i = 0; i < list.Count; i++) weaponIcons[i] = HudArt.WeaponIcon(list[i]);
+            }
+
+            int cur = p.Weapons.CurrentIndex;
+            if (cur != shownWeapon && cur >= 0 && cur < list.Count)
+            {
+                shownWeapon = cur;
+                weaponSwapT = 0f;
+                var tex = cur < weaponIcons.Length ? weaponIcons[cur] : null;
+                weaponIcon.texture = tex;
+                weaponIcon.enabled = tex != null;
+                weaponText.text = list[cur].displayName;
+                var a = weaponText.GetComponent<AnimatedText>();
+                if (a != null) a.Restart();
+                var sb = new System.Text.StringBuilder();
+                for (int i = 0; i < list.Count; i++)
+                {
+                    if (i > 0) sb.Append("  ");
+                    if (i == cur) sb.Append("<color=#ff7340>").Append(i + 1).Append("</color>");
+                    else sb.Append("<color=#ffffff55>").Append(i + 1).Append("</color>");
+                }
+                slotText.text = sb.ToString();
+            }
+
+            // troca: entra da direita girando, pisca em brasa e assenta; depois balança de leve
+            weaponSwapT = Mathf.Min(1f, weaponSwapT + dt / 0.35f);
+            float e = 1f - Mathf.Pow(1f - weaponSwapT, 3f);
+            float t = Time.unscaledTime;
+            weaponIconRt.anchoredPosition = new Vector2((1f - e) * 160f + Mathf.Sin(t * 1.3f) * 3f, 52f + Mathf.Sin(t * 2.1f) * 2f);
+            weaponIconRt.localRotation = Quaternion.Euler(0f, 0f, (1f - e) * -14f + Mathf.Sin(t * 1.1f) * 0.8f);
+            weaponIconRt.localScale = Vector3.one * (1f + (1f - e) * 0.25f);
+            Color c = Color.Lerp(new Color(1f, 0.55f, 0.3f), Bone, e);
+            c.a = Mathf.Clamp01(e * 1.5f);
+            weaponIcon.color = c;
         }
 
         void BuildStylePanel(RectTransform root)
@@ -210,18 +280,7 @@ namespace Wrath.UI
             styleGroup.alpha = 0f;
         }
 
-        void BuildBossPanel(RectTransform root)
-        {
-            var panel = Rect("BossPanel", root, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -30f), new Vector2(940f, 76f));
-            bossGroup = panel.gameObject.AddComponent<CanvasGroup>();
-            bossName = Txt("Name", panel, R(new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 38f)), "BOSS", 30, TextAnchor.MiddleCenter, Gold);
-            var bar = Rect("Bar", panel, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(0f, 22f));
-            Img("Bg", bar, Stretch(), new Color(0.06f, 0f, 0f, 0.9f));
-            bossGhost = Img("Ghost", bar, Stretch(), new Color(1f, 0.95f, 0.8f, 0.9f)).rectTransform;
-            bossFill = Img("Fill", bar, Stretch(), new Color(0.9f, 0.08f, 0.05f)).rectTransform;
-            Img("PhaseNotch", bar, R(new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(3f, 6f)), Color.white);
-            bossGroup.alpha = 0f;
-        }
+        void BuildBossPanel(RectTransform root) => bossBar = BossBar.Create(root);
 
         void BuildCrosshair(RectTransform root)
         {
@@ -254,25 +313,36 @@ namespace Wrath.UI
             var big = Rect("BigMessage", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 200f), new Vector2(1600f, 160f));
             bigGroup = big.gameObject.AddComponent<CanvasGroup>();
             bigTitle = Txt("Title", big, R(new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 90f)), "", 72, TextAnchor.MiddleCenter, Color.white);
-            bigSub = Txt("Sub", big, R(new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(0f, 60f)), "", 28, TextAnchor.MiddleCenter, Gold);
+            bigSub = Txt("Sub", big, R(new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(0f, 60f)), "", 28, TextAnchor.MiddleCenter, Ember);
+            var ta = UIKit.Animate(bigTitle);
+            ta.tracking = 10f;
+            ta.revealStagger = 0.06f;
+            ta.revealRise = 40f;
+            ta.flicker = 0.12f;
+            ta.glitchChance = 0.3f;
+            var sa = UIKit.Animate(bigSub);
+            sa.revealDelay = 0.35f;
+            sa.tracking = 4f;
             bigGroup.alpha = 0f;
         }
 
         void BuildScreens(RectTransform root)
         {
             deathScreen = MakeScreen(root, "DeathScreen", new Color(0.05f, 0f, 0f, 0.82f));
-            Txt("Title", deathScreen.transform, R(new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(0f, 140f)), "ADAPT OR DIE", 120, TextAnchor.MiddleCenter, Blood);
+            var dt = UIKit.Animate(Txt("Title", deathScreen.transform, R(new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(0f, 140f)), "ADAPT OR DIE", 120, TextAnchor.MiddleCenter, Blood));
+            dt.tracking = 8f; dt.revealStagger = 0.07f; dt.revealRise = 60f; dt.jitter = 1.2f; dt.flicker = 0.15f; dt.glitchChance = 0.6f;
             Txt("Sub", deathScreen.transform, R(new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -60f), new Vector2(0f, 40f)), "YOU CHOSE TO DIE.        [R] TRY AGAIN        [ESC] MAIN MENU", 28, TextAnchor.MiddleCenter, Color.white);
 
             pauseScreen = MakeScreen(root, "PauseScreen", new Color(0f, 0f, 0f, 0.7f));
             Txt("Title", pauseScreen.transform, R(new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(0f, 120f)), "PAUSED", 96, TextAnchor.MiddleCenter, Color.white);
-            Txt("Sub", pauseScreen.transform, R(new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -50f), new Vector2(0f, 40f)), "[ESC] RESUME      [R] RESTART", 28, TextAnchor.MiddleCenter, Gold);
+            Txt("Sub", pauseScreen.transform, R(new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -50f), new Vector2(0f, 40f)), "[ESC] RESUME      [R] RESTART", 28, TextAnchor.MiddleCenter, Ember);
             Txt("Controls", pauseScreen.transform, R(new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 60f), new Vector2(0f, 120f)),
                 "WASD MOVE   SPACE JUMP / WALL JUMP   SHIFT DASH   CTRL SLIDE (GROUND) / SLAM (AIR)\n" +
                 "MOUSE1 ATTACK   MOUSE2 HOLD = SWORD THRUST   F PARRY   1-4 / WHEEL WEAPONS", 20, TextAnchor.MiddleCenter, new Color(1f, 1f, 1f, 0.7f));
 
             endScreen = MakeScreen(root, "EndScreen", new Color(0f, 0f, 0f, 0.85f));
-            Txt("Title", endScreen.transform, R(new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 180f), new Vector2(0f, 110f)), "THE FIRST CIRCLE FALLS SILENT", 64, TextAnchor.MiddleCenter, Gold);
+            var et = UIKit.Animate(Txt("Title", endScreen.transform, R(new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 180f), new Vector2(0f, 110f)), "THE FIRST CIRCLE FALLS SILENT", 64, TextAnchor.MiddleCenter, Ember));
+            et.revealStagger = 0.04f; et.tracking = 4f;
             endStats = Txt("Stats", endScreen.transform, R(new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -20f), new Vector2(0f, 260f)), "", 30, TextAnchor.MiddleCenter, Color.white);
             Txt("Sub", endScreen.transform, R(new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 90f), new Vector2(0f, 40f)), "WRATH: ADAPT OR DIE — DEMO        [R] PLAY AGAIN        [ESC] MAIN MENU", 26, TextAnchor.MiddleCenter, new Color(1f, 1f, 1f, 0.7f));
         }
@@ -293,8 +363,8 @@ namespace Wrath.UI
         {
             float dt = Time.unscaledDeltaTime;
             UpdatePlayer(dt);
+            UpdateWeapon(dt);
             UpdateStyle(dt);
-            UpdateBoss(dt);
             UpdateOverlays(dt);
         }
 
@@ -320,19 +390,6 @@ namespace Wrath.UI
                 staminaImgs[i].color = f >= 1f ? Stamina : new Color(Stamina.r, Stamina.g, Stamina.b, 0.35f);
             }
 
-            var w = p.Weapons != null ? p.Weapons.Current : null;
-            if (w != null)
-            {
-                weaponText.text = w.displayName;
-                var sb = new System.Text.StringBuilder();
-                for (int i = 0; i < p.Weapons.Weapons.Count; i++)
-                {
-                    if (i > 0) sb.Append("  ");
-                    if (i == p.Weapons.CurrentIndex) sb.Append("<color=#ffcc55>").Append(i + 1).Append("</color>");
-                    else sb.Append("<color=#ffffff55>").Append(i + 1).Append("</color>");
-                }
-                slotText.text = sb.ToString();
-            }
         }
 
         void UpdateStyle(float dt)
@@ -366,16 +423,6 @@ namespace Wrath.UI
                 float age = Time.time - e.time;
                 feedLines[i].color = new Color(1f, 1f, 1f, Mathf.Clamp01(3.5f - age));
             }
-        }
-
-        void UpdateBoss(float dt)
-        {
-            if (boss == null) { bossGroup.alpha = Mathf.MoveTowards(bossGroup.alpha, 0f, dt * 2f); return; }
-            bossGroup.alpha = Mathf.MoveTowards(bossGroup.alpha, boss.IsDead ? 0f : 1f, dt * 2f);
-            float v = boss.Normalized;
-            SetFill(bossFill, 0f, v);
-            bossGhostValue = Mathf.Max(v, Mathf.MoveTowards(bossGhostValue, v, dt * 0.25f));
-            SetFill(bossGhost, 0f, bossGhostValue);
         }
 
         void UpdateOverlays(float dt)
@@ -445,7 +492,7 @@ namespace Wrath.UI
         void OnPlayerHealed(float amount) => healT = Mathf.Clamp01(healT + amount / 20f);
         void OnHit() { hitT = 0f; hitColor = Color.white; }
         void OnKill() { hitT = 0f; hitColor = Blood; rankPunch = 1f; }
-        void OnParried(Vector3 p) { hitT = 0f; hitColor = Gold; rankPunch = 1f; }
+        void OnParried(Vector3 p) { hitT = 0f; hitColor = Ember; rankPunch = 1f; }
 
         void OnSubtitle(string speaker, string text, float duration)
         {
@@ -459,15 +506,13 @@ namespace Wrath.UI
         {
             bigTitle.text = title;
             bigSub.text = sub;
+            bigTitle.GetComponent<AnimatedText>()?.Restart();
+            var sa = bigSub.GetComponent<AnimatedText>();
+            if (sa != null) sa.Restart(string.IsNullOrEmpty(title) ? 0f : 0.35f);
             bigUntil = Time.unscaledTime + 3.2f;
         }
 
-        void OnBossStarted(EnemyHealth b)
-        {
-            boss = b;
-            bossName.text = b.displayName;
-            bossGhostValue = 1f;
-        }
+        void OnBossStarted(EnemyHealth b) => bossBar.Bind(b);
 
         void OnBossDefeated(EnemyHealth b) { }
 
@@ -528,6 +573,27 @@ namespace Wrath.UI
             o.effectColor = new Color(0f, 0f, 0f, 0.85f);
             o.effectDistance = new Vector2(2f, -2f);
             return t;
+        }
+
+        static Sprite radialGlow;
+
+        static Sprite RadialGlowSprite()
+        {
+            if (radialGlow != null) return radialGlow;
+            const int w = 128, h = 64;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "WRATH_WeaponGlow" };
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float dx = (x + 0.5f) / w - 0.5f, dy = (y + 0.5f) / h - 0.5f;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy) * 2f;
+                    px[y * w + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(1f - d) * Mathf.Clamp01(1f - d) * 255));
+                }
+            tex.SetPixels32(px);
+            tex.Apply(false, false);
+            radialGlow = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f));
+            return radialGlow;
         }
 
         static Sprite RadialSprite()

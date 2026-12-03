@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
@@ -8,16 +9,24 @@ using UnityEngine.UI;
 namespace Wrath.UI
 {
     /// <summary>
-    /// Peças de UI geradas por código (uGUI), no mesmo estilo da HUD: texto grosso com contorno,
-    /// vermelho-sangue e dourado. Funciona com mouse, teclado (setas/Enter) e gamepad (D-pad/A).
+    /// Kit de UI gerado por código (uGUI): painéis de vidro com borda brilhante (sprites procedurais 9-slice),
+    /// botões que brilham, crescem e têm um brilho que passa por cima, texto com letras animadas e
+    /// controles "&lt; valor &gt;". Paleta do inferno: osso, carmesim e brasa (amarelo só em detalhes mínimos).
+    /// Funciona com mouse, teclado (setas/Enter) e gamepad (D-pad/A).
     /// </summary>
     public static class UIKit
     {
-        public static readonly Color Blood = new Color(0.78f, 0.05f, 0.06f);
-        public static readonly Color Gold = new Color(1f, 0.8f, 0.35f);
-        public static readonly Color Dim = new Color(1f, 1f, 1f, 0.55f);
-        public static readonly Color Faint = new Color(1f, 1f, 1f, 0.35f);
-        public static readonly Color PanelBg = new Color(0f, 0f, 0f, 0.72f);
+        // ---- paleta ----
+        public static readonly Color Bone = new Color(0.93f, 0.89f, 0.84f);
+        public static readonly Color Blood = new Color(0.72f, 0.04f, 0.05f);
+        public static readonly Color Crimson = new Color(1f, 0.16f, 0.1f);
+        public static readonly Color Ember = new Color(1f, 0.45f, 0.22f);
+        public static readonly Color Ash = new Color(0.93f, 0.89f, 0.84f, 0.6f);
+        public static readonly Color Faint = new Color(0.93f, 0.89f, 0.84f, 0.35f);
+        public static readonly Color PanelIdle = new Color(0.32f, 0.05f, 0.05f, 0.78f);
+        public static readonly Color PanelHover = new Color(0.75f, 0.12f, 0.08f, 0.92f);
+        public static readonly Color GlassBg = new Color(0.16f, 0.025f, 0.03f, 0.82f);
+        public static readonly Color TextGlow = new Color(0.9f, 0.08f, 0.05f, 0.45f);
 
         static Font font;
         public static Font Font
@@ -29,7 +38,6 @@ namespace Wrath.UI
             }
         }
 
-        /// <summary>Garante um EventSystem com o módulo do Input System (cliques e navegação).</summary>
         public static void EnsureEventSystem()
         {
             if (EventSystem.current != null) return;
@@ -37,6 +45,10 @@ namespace Wrath.UI
             go.AddComponent<EventSystem>();
             go.AddComponent<InputSystemUIInputModule>();
         }
+
+        // =====================================================================
+        // Layout
+        // =====================================================================
 
         public static RectTransform Rect(string name, Transform parent, Vector2 aMin, Vector2 aMax, Vector2 pivot, Vector2 pos, Vector2 size)
         {
@@ -56,16 +68,59 @@ namespace Wrath.UI
             return rt;
         }
 
-        public static Image Image(Transform parent, string name, Color color, RectTransform rt = null)
+        public static RectTransform TopLeft(Transform parent, string name, float x, float y, float w, float h) =>
+            Rect(name, parent, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(x, -y), new Vector2(w, h));
+
+        public static RectTransform TopRight(Transform parent, string name, float x, float y, float w, float h) =>
+            Rect(name, parent, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-x, -y), new Vector2(w, h));
+
+        public static Image Image(Transform parent, string name, Color color, RectTransform rt = null, Sprite sprite = null, bool sliced = false)
         {
             if (rt == null) rt = Stretch(name, parent);
             var img = rt.gameObject.AddComponent<Image>();
             img.color = color;
             img.raycastTarget = false;
+            if (sprite != null)
+            {
+                img.sprite = sprite;
+                img.type = sliced ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
+            }
             return img;
         }
 
-        public static Text Text(RectTransform rt, string text, int size, TextAnchor anchor, Color color, bool outline = true)
+        /// <summary>Painel de vidro com borda brilhante (e brilho externo opcional).</summary>
+        public static Image Glass(Transform parent, string name, RectTransform rt, Color tint, float glow = 0f)
+        {
+            if (glow > 0f)
+            {
+                var g = Image(parent, name + "Glow", new Color(Crimson.r, Crimson.g, Crimson.b, glow), Expand(rt, name + "Glow", 26f), GlowSprite, true);
+                g.transform.SetSiblingIndex(rt.GetSiblingIndex());
+            }
+            return Image(parent, name, tint, rt, PanelSprite, true);
+        }
+
+        static RectTransform Expand(RectTransform target, string name, float by)
+        {
+            var rt = Rect(name, target.parent, target.anchorMin, target.anchorMax, target.pivot, target.anchoredPosition, target.sizeDelta + Vector2.one * by * 2f);
+            if (target.anchorMin != target.anchorMax)
+            {
+                rt.offsetMin = target.offsetMin - Vector2.one * by;
+                rt.offsetMax = target.offsetMax + Vector2.one * by;
+            }
+            else
+            {
+                Vector2 p = target.pivot;
+                rt.anchoredPosition = target.anchoredPosition + new Vector2((p.x - 0.5f) * 2f * by, (p.y - 0.5f) * 2f * by);
+            }
+            return rt;
+        }
+
+        // =====================================================================
+        // Texto
+        // =====================================================================
+
+        /// <summary>Texto grosso com contorno escuro e brilho carmesim. animated = letras animadas (AnimatedText).</summary>
+        public static Text Text(RectTransform rt, string text, int size, TextAnchor anchor, Color color, bool glow = true, bool animated = false)
         {
             var t = rt.gameObject.AddComponent<Text>();
             t.font = Font;
@@ -78,16 +133,20 @@ namespace Wrath.UI
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.verticalOverflow = VerticalWrapMode.Overflow;
             t.supportRichText = true;
-            if (outline)
+            // a animação vem ANTES dos contornos: eles copiam as letras já animadas
+            if (animated) rt.gameObject.AddComponent<AnimatedText>();
+            var o = rt.gameObject.AddComponent<Outline>();
+            o.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            o.effectDistance = new Vector2(2f, -2f);
+            if (glow)
             {
-                var o = rt.gameObject.AddComponent<Outline>();
-                o.effectColor = new Color(0f, 0f, 0f, 0.85f);
-                o.effectDistance = new Vector2(2f, -2f);
+                var g = rt.gameObject.AddComponent<Outline>();
+                g.effectColor = TextGlow;
+                g.effectDistance = new Vector2(Mathf.Max(2f, size * 0.06f), Mathf.Max(2f, size * 0.06f));
             }
             return t;
         }
 
-        /// <summary>Texto que quebra linha (descrições).</summary>
         public static Text Paragraph(RectTransform rt, string text, int size, TextAnchor anchor, Color color)
         {
             var t = Text(rt, text, size, anchor, color, false);
@@ -96,61 +155,92 @@ namespace Wrath.UI
             return t;
         }
 
-        static ColorBlock MenuColors(Color normal)
+        /// <summary>Deixa um Text que já existe com letras animadas (põe o efeito antes dos contornos).</summary>
+        public static AnimatedText Animate(Text t)
         {
-            var c = ColorBlock.defaultColorBlock;
-            c.normalColor = normal;
-            c.highlightedColor = Gold;
-            c.selectedColor = Gold;
-            c.pressedColor = Blood;
-            c.disabledColor = new Color(0.4f, 0.4f, 0.4f, 0.5f);
-            c.colorMultiplier = 1f;
-            c.fadeDuration = 0.06f;
-            return c;
+            var existing = t.GetComponent<AnimatedText>();
+            if (existing != null) return existing;
+            var effects = new List<(Type type, Color color, Vector2 dist)>();
+            foreach (var s in t.GetComponents<Shadow>())
+            {
+                effects.Add((s.GetType(), s.effectColor, s.effectDistance));
+                UnityEngine.Object.DestroyImmediate(s);
+            }
+            var a = t.gameObject.AddComponent<AnimatedText>();
+            foreach (var e in effects)
+            {
+                var s = (Shadow)t.gameObject.AddComponent(e.type);
+                s.effectColor = e.color;
+                s.effectDistance = e.dist;
+            }
+            return a;
         }
 
-        /// <summary>Botão de texto. O texto fica dourado ao passar o mouse / selecionar com o gamepad.</summary>
-        public static Button Button(RectTransform rt, string label, int size, UnityAction onClick, TextAnchor anchor = TextAnchor.MiddleLeft)
+        // =====================================================================
+        // Botões
+        // =====================================================================
+
+        /// <summary>Botão de vidro brilhante (estilo da referência). Texto centralizado com letras animadas.</summary>
+        public static Button GlowButton(RectTransform rt, string label, int size, UnityAction onClick, bool panel = true)
         {
-            var hit = rt.gameObject.AddComponent<Image>();
-            hit.color = new Color(0f, 0f, 0f, 0f);   // área clicável invisível
-            var txtRt = Stretch("Label", rt);
-            var t = Text(txtRt, label, size, anchor, Color.white);
+            var body = Stretch("Body", rt);
+            Image glow = null, plate = null;
+            RectTransform shine = null;
+            if (panel)
+            {
+                glow = Image(body, "Glow", new Color(Crimson.r, Crimson.g, Crimson.b, 0.1f), null, GlowSprite, true);
+                glow.rectTransform.offsetMin = new Vector2(-26f, -26f);
+                glow.rectTransform.offsetMax = new Vector2(26f, 26f);
+                plate = Image(body, "Panel", PanelIdle, null, PanelSprite, true);
+                var clip = Stretch("Clip", body, 3f);
+                clip.gameObject.AddComponent<RectMask2D>();
+                var sh = Image(clip, "Shine", new Color(1f, 0.85f, 0.75f, 0.35f),
+                    Rect("Shine", clip, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(-400f, 0f), new Vector2(140f, 0f)), ShineSprite);
+                shine = sh.rectTransform;
+            }
+            var hit = plate != null ? plate : Image(body, "Hit", new Color(0f, 0f, 0f, 0f));
+            hit.raycastTarget = true;
+            var txt = Text(Stretch("Label", body), label, size, panel ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft, Bone, true, true);
             var b = rt.gameObject.AddComponent<Button>();
-            b.targetGraphic = t;
-            b.colors = MenuColors(new Color(1f, 1f, 1f, 0.82f));
+            b.targetGraphic = hit;
+            b.transition = Selectable.Transition.None;
             if (onClick != null) b.onClick.AddListener(onClick);
-            rt.gameObject.AddComponent<MenuItemFx>().label = txtRt;
+            var fx = rt.gameObject.AddComponent<GlowButtonFx>();
+            fx.Setup(body, glow, plate, shine, txt);
             return b;
         }
 
         public static Text LabelOf(Button b) => b.GetComponentInChildren<Text>();
+        public static GlowButtonFx FxOf(Selectable b) => b.GetComponent<GlowButtonFx>();
 
         /// <summary>Linha de configuração: rótulo à esquerda, "&lt; valor &gt;" à direita e barra opcional.</summary>
         public static UIStepper Stepper(Transform parent, string name, string label, Func<string> display, Action<int> step, Func<float> fill = null)
         {
             var row = Rect(name, parent, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 54f));
-            var hit = row.gameObject.AddComponent<Image>();
-            hit.color = new Color(1f, 1f, 1f, 0f);
-
-            var bg = Image(row, "Highlight", new Color(1f, 0.8f, 0.35f, 0f));
-            var lbl = Text(Rect("Label", row, new Vector2(0f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, 0.5f), new Vector2(18f, 0f), new Vector2(-18f, 0f)), label, 26, TextAnchor.MiddleLeft, Color.white);
+            var plate = Image(row, "Plate", new Color(0.4f, 0.06f, 0.06f, 0.18f), null, PanelSprite, true);
+            plate.raycastTarget = true;
+            var glow = Image(row, "Glow", new Color(Crimson.r, Crimson.g, Crimson.b, 0f), null, GlowSprite, true);
+            glow.rectTransform.offsetMin = new Vector2(-20f, -20f);
+            glow.rectTransform.offsetMax = new Vector2(20f, 20f);
+            var lbl = Text(Rect("Label", row, new Vector2(0f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, 0.5f), new Vector2(20f, 0f), new Vector2(-20f, 0f)), label, 24, TextAnchor.MiddleLeft, Bone, false, true);
 
             var valueArea = Rect("Value", row, new Vector2(0.5f, 0f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-            var minus = Button(Rect("Prev", valueArea, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(56f, 0f)), "<", 30, null, TextAnchor.MiddleCenter);
-            var plus = Button(Rect("Next", valueArea, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f), new Vector2(-12f, 0f), new Vector2(56f, 0f)), ">", 30, null, TextAnchor.MiddleCenter);
-            var val = Text(Rect("Text", valueArea, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-130f, 0f)), "", 26, TextAnchor.MiddleCenter, UIKit.Gold);
+            var minus = ArrowButton(Rect("Prev", valueArea, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(56f, 0f)), "<");
+            var plus = ArrowButton(Rect("Next", valueArea, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f), new Vector2(-12f, 0f), new Vector2(56f, 0f)), ">");
+            var val = Text(Rect("Text", valueArea, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-130f, 0f)), "", 24, TextAnchor.MiddleCenter, Ember, false, true);
+            var anim = val.GetComponent<AnimatedText>();
+            anim.reveal = false;
 
             Image barFill = null;
             if (fill != null)
             {
-                var barBg = Image(valueArea, "BarBg", new Color(1f, 1f, 1f, 0.12f),
-                    Rect("BarBg", valueArea, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(-6f, 6f), new Vector2(-150f, 4f)));
-                barFill = Image(barBg.rectTransform, "Fill", UIKit.Gold);
+                var barBg = Image(valueArea, "BarBg", new Color(1f, 1f, 1f, 0.1f),
+                    Rect("BarBg", valueArea, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(-6f, 7f), new Vector2(-150f, 3f)));
+                barFill = Image(barBg.rectTransform, "Fill", Crimson);
             }
 
             var s = row.gameObject.AddComponent<UIStepper>();
-            s.Setup(lbl, val, bg, barFill, display, step, fill);
+            s.Setup(lbl, val, anim, plate, glow, barFill, display, step, fill);
             minus.onClick.AddListener(() => s.Step(-1));
             plus.onClick.AddListener(() => s.Step(1));
             var nav = new Navigation { mode = Navigation.Mode.None };
@@ -159,67 +249,455 @@ namespace Wrath.UI
             return s;
         }
 
-        /// <summary>Liga a navegação vertical (setas/D-pad) de uma lista de itens, em ordem.</summary>
+        static Button ArrowButton(RectTransform rt, string glyph)
+        {
+            var hit = rt.gameObject.AddComponent<Image>();
+            hit.color = new Color(0f, 0f, 0f, 0f);
+            var t = Text(Stretch("Label", rt), glyph, 30, TextAnchor.MiddleCenter, Color.white, false);
+            var b = rt.gameObject.AddComponent<Button>();
+            b.targetGraphic = t;
+            var c = ColorBlock.defaultColorBlock;
+            c.normalColor = Ash;
+            c.highlightedColor = Ember;
+            c.selectedColor = Ash;
+            c.pressedColor = Crimson;
+            c.fadeDuration = 0.05f;
+            b.colors = c;
+            return b;
+        }
+
+        /// <summary>Liga a navegação vertical (setas/D-pad) de uma lista de itens, em ordem (com volta).</summary>
         public static void ChainVertical(params Selectable[] items)
         {
             for (int i = 0; i < items.Length; i++)
             {
-                var n = new Navigation
+                items[i].navigation = new Navigation
                 {
                     mode = Navigation.Mode.Explicit,
                     selectOnUp = items[(i - 1 + items.Length) % items.Length],
                     selectOnDown = items[(i + 1) % items.Length],
                 };
-                if (items[i] is UIStepper) { n.selectOnLeft = null; n.selectOnRight = null; }
-                items[i].navigation = n;
             }
+        }
+
+        // =====================================================================
+        // Sprites procedurais (cache)
+        // =====================================================================
+
+        static Sprite panelSprite, glowSprite, shineSprite, diamondSprite, vignetteSprite;
+        static Texture2D cursorTex;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { panelSprite = glowSprite = shineSprite = diamondSprite = vignetteSprite = null; cursorTex = null; }
+
+        /// <summary>Distância (px) até um retângulo de cantos chanfrados; negativa dentro.</summary>
+        static float Chamfer(float x, float y, float cx, float cy, float hw, float hh, float cut)
+        {
+            float qx = Mathf.Abs(x - cx) - hw, qy = Mathf.Abs(y - cy) - hh;
+            float outside = new Vector2(Mathf.Max(qx, 0f), Mathf.Max(qy, 0f)).magnitude + Mathf.Min(Mathf.Max(qx, qy), 0f);
+            float corner = (qx + qy + cut) * 0.70710678f;
+            return Mathf.Max(outside, corner);
+        }
+
+        static Sprite MakeSprite(Texture2D tex, float border)
+        {
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Bilinear;
+            tex.Apply(false, false);
+            return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(border, border, border, border));
+        }
+
+        /// <summary>Vidro: miolo escuro com degradê, borda clara de 2 px e reflexo no topo.</summary>
+        public static Sprite PanelSprite
+        {
+            get
+            {
+                if (panelSprite != null) return panelSprite;
+                const int S = 64;
+                var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { name = "WRATH_UIPanel" };
+                var px = new Color[S * S];
+                for (int y = 0; y < S; y++)
+                    for (int x = 0; x < S; x++)
+                    {
+                        float d = Chamfer(x + 0.5f, y + 0.5f, S * 0.5f, S * 0.5f, S * 0.5f - 1f, S * 0.5f - 1f, 12f);
+                        float v = y / (float)S;
+                        Color c = new Color(0.32f + 0.18f * v, 0.32f + 0.18f * v, 0.32f + 0.18f * v, 0.6f + 0.15f * v);   // miolo
+                        if (d > -6f && d <= -3.2f && v > 0.5f) c = Color.Lerp(c, new Color(0.85f, 0.85f, 0.85f, 0.7f), 0.55f);   // reflexo
+                        float border = Mathf.Clamp01(1f - Mathf.Abs(d + 1.4f) / 1.4f);
+                        c = Color.Lerp(c, Color.white, border);
+                        c.a *= Mathf.Clamp01(-d + 0.5f);
+                        px[y * S + x] = c;
+                    }
+                tex.SetPixels(px);
+                panelSprite = MakeSprite(tex, 22f);
+                return panelSprite;
+            }
+        }
+
+        /// <summary>Brilho suave em volta de um retângulo chanfrado (fica atrás do painel, 26 px para fora).</summary>
+        public static Sprite GlowSprite
+        {
+            get
+            {
+                if (glowSprite != null) return glowSprite;
+                const int S = 128;
+                const float M = 26f;
+                var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { name = "WRATH_UIGlow" };
+                var px = new Color[S * S];
+                for (int y = 0; y < S; y++)
+                    for (int x = 0; x < S; x++)
+                    {
+                        float d = Chamfer(x + 0.5f, y + 0.5f, S * 0.5f, S * 0.5f, S * 0.5f - M, S * 0.5f - M, 12f);
+                        float a = d > 0f ? Mathf.Exp(-d / 8f) : Mathf.Exp(d / 5f) * 0.9f;
+                        px[y * S + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(a));
+                    }
+                tex.SetPixels(px);
+                glowSprite = MakeSprite(tex, 48f);
+                return glowSprite;
+            }
+        }
+
+        /// <summary>Faixa diagonal de luz (passa por cima do botão ao focar).</summary>
+        public static Sprite ShineSprite
+        {
+            get
+            {
+                if (shineSprite != null) return shineSprite;
+                const int S = 64;
+                var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { name = "WRATH_UIShine" };
+                var px = new Color[S * S];
+                for (int y = 0; y < S; y++)
+                    for (int x = 0; x < S; x++)
+                    {
+                        float k = (x - y * 0.6f - 13f) / 9f;
+                        px[y * S + x] = new Color(1f, 1f, 1f, Mathf.Exp(-k * k));
+                    }
+                tex.SetPixels(px);
+                shineSprite = MakeSprite(tex, 0f);
+                return shineSprite;
+            }
+        }
+
+        public static Sprite DiamondSprite
+        {
+            get
+            {
+                if (diamondSprite != null) return diamondSprite;
+                const int S = 32;
+                var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { name = "WRATH_UIDiamond" };
+                var px = new Color[S * S];
+                for (int y = 0; y < S; y++)
+                    for (int x = 0; x < S; x++)
+                    {
+                        float d = Mathf.Abs(x + 0.5f - S * 0.5f) + Mathf.Abs(y + 0.5f - S * 0.5f);
+                        px[y * S + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(S * 0.42f - d));
+                    }
+                tex.SetPixels(px);
+                diamondSprite = MakeSprite(tex, 0f);
+                return diamondSprite;
+            }
+        }
+
+        public static Sprite VignetteSprite
+        {
+            get
+            {
+                if (vignetteSprite != null) return vignetteSprite;
+                const int S = 128;
+                var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { name = "WRATH_UIVignette" };
+                var px = new Color[S * S];
+                for (int y = 0; y < S; y++)
+                    for (int x = 0; x < S; x++)
+                    {
+                        float dx = (x + 0.5f) / S - 0.5f, dy = (y + 0.5f) / S - 0.5f;
+                        float d = Mathf.Sqrt(dx * dx * 1.2f + dy * dy) * 2f;
+                        px[y * S + x] = new Color(0f, 0f, 0f, Mathf.SmoothStep(0.6f, 1.6f, d) * 0.7f);
+                    }
+                tex.SetPixels(px);
+                vignetteSprite = MakeSprite(tex, 0f);
+                return vignetteSprite;
+            }
+        }
+
+        /// <summary>Cursor próprio (seta osso com contorno carmesim) nos menus; null = cursor do sistema.</summary>
+        public static void UseMenuCursor(bool on)
+        {
+            if (!on) { Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto); return; }
+            if (cursorTex == null)
+            {
+                const int S = 32;
+                cursorTex = new Texture2D(S, S, TextureFormat.RGBA32, false) { name = "WRATH_Cursor", filterMode = FilterMode.Point };
+                var px = new Color[S * S];
+                // seta: triângulo com ponta no canto superior esquerdo (a textura cresce de baixo para cima)
+                bool Inside(float x, float y) => x >= 0f && y >= 0f && x <= 18f && y <= 26f && x <= y * 0.72f + 1f && y - x * 0.4f <= 26f - (x > 9f ? (x - 9f) * 1.2f : 0f);
+                for (int y = 0; y < S; y++)
+                    for (int x = 0; x < S; x++)
+                    {
+                        float fy = S - 1 - y;
+                        bool core = Inside(x, fy);
+                        bool edge = !core && (Inside(x - 1, fy) || Inside(x + 1, fy) || Inside(x, fy - 1) || Inside(x, fy + 1) || Inside(x - 2, fy) || Inside(x, fy - 2));
+                        px[y * S + x] = core ? Color.Lerp(Bone, Color.white, fy / 26f) : edge ? new Color(0.8f, 0.06f, 0.04f, 1f) : Color.clear;
+                    }
+                cursorTex.SetPixels(px);
+                cursorTex.Apply(false, false);
+            }
+            Cursor.SetCursor(cursorTex, new Vector2(1f, 1f), CursorMode.Auto);
         }
     }
 
-    /// <summary>Marcador "&gt;" e leve deslocamento quando o item está em foco.</summary>
-    public class MenuItemFx : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, ISelectHandler, IDeselectHandler
+    // =========================================================================
+    // Letras animadas
+    // =========================================================================
+
+    /// <summary>
+    /// Anima cada letra de um Text: entrada (sobe e aparece uma a uma), onda, cintilar de fogo, tremida de
+    /// glitch, espaçamento extra e degradê vertical. Fica antes dos Outline/Shadow no GameObject.
+    /// </summary>
+    public class AnimatedText : BaseMeshEffect
     {
-        public RectTransform label;
+        public bool reveal = true;
+        public float revealDelay;
+        public float revealStagger = 0.035f;
+        public float revealDuration = 0.4f;
+        public float revealRise = 22f;
+        public float waveAmp;
+        public float waveSpeed = 4f;
+        public float wavePhase = 0.55f;
+        [Range(0f, 1f)] public float flicker;
+        public float jitter;
+        public float glitchChance;          // por segundo: chance de um surto de tremida forte
+        public float tracking;              // px extras entre letras
+        public bool gradient;
+        public Color top = Color.white, bottom = Color.white;
+
+        float startTime;
+        float glitchUntil;
+        static readonly List<UIVertex> Verts = new List<UIVertex>();
+
+        public void Restart(float delay = 0f)
+        {
+            startTime = Time.unscaledTime;
+            revealDelay = delay;
+            if (graphic != null) graphic.SetVerticesDirty();
+        }
+
+        protected override void OnEnable()
+        {
+            base.OnEnable();
+            startTime = Time.unscaledTime;
+        }
+
+        void Update()
+        {
+            if (glitchChance > 0f && Time.unscaledTime > glitchUntil && UnityEngine.Random.value < glitchChance * Time.unscaledDeltaTime)
+                glitchUntil = Time.unscaledTime + UnityEngine.Random.Range(0.08f, 0.22f);
+            if (graphic != null) graphic.SetVerticesDirty();
+        }
+
+        static float Hash(int a, int b)
+        {
+            unchecked
+            {
+                int h = a * 374761393 + b * 668265263;
+                h = (h ^ (h >> 13)) * 1274126177;
+                return ((h ^ (h >> 16)) & 0xffff) / 65535f;
+            }
+        }
+
+        public override void ModifyMesh(VertexHelper vh)
+        {
+            if (!IsActive() || vh.currentVertCount == 0) return;
+            Verts.Clear();
+            vh.GetUIVertexStream(Verts);
+            int quads = Verts.Count / 6;
+            float now = Time.unscaledTime;
+            float t = now - startTime;
+            bool glitching = now < glitchUntil;
+            int frame = Mathf.FloorToInt(now * 24f);
+
+            float minY = float.MaxValue, maxY = float.MinValue;
+            if (gradient)
+                foreach (var v in Verts) { minY = Mathf.Min(minY, v.position.y); maxY = Mathf.Max(maxY, v.position.y); }
+
+            for (int q = 0; q < quads; q++)
+            {
+                float k = reveal ? Mathf.Clamp01((t - revealDelay - q * revealStagger) / revealDuration) : 1f;
+                float ease = 1f - (1f - k) * (1f - k) * (1f - k);
+                Vector3 off = new Vector3((q - (quads - 1) * 0.5f) * tracking, (1f - ease) * -revealRise, 0f);
+                if (waveAmp != 0f) off.y += Mathf.Sin(now * waveSpeed + q * wavePhase) * waveAmp;
+                float j = jitter + (glitching ? 9f : 0f);
+                if (j > 0f) off += new Vector3(Hash(q, frame) - 0.5f, Hash(q + 77, frame) - 0.5f, 0f) * j;
+                float a = ease;
+                if (flicker > 0f) a *= 1f - flicker * Mathf.PerlinNoise(q * 1.7f, now * 7f);
+
+                // centro da letra (para o "pop" de escala na entrada)
+                Vector3 c = Vector3.zero;
+                for (int v = 0; v < 6; v++) c += Verts[q * 6 + v].position;
+                c /= 6f;
+                float scale = Mathf.Lerp(1.6f, 1f, ease);
+                for (int v = 0; v < 6; v++)
+                {
+                    int idx = q * 6 + v;
+                    var vert = Verts[idx];
+                    vert.position = c + (vert.position - c) * scale + off;
+                    Color col = vert.color;
+                    if (gradient && maxY > minY)
+                    {
+                        float g = Mathf.InverseLerp(minY, maxY, Verts[idx].position.y);
+                        Color gc = Color.Lerp(bottom, top, g);
+                        col = new Color(col.r * gc.r, col.g * gc.g, col.b * gc.b, col.a);
+                    }
+                    if (glitching && Hash(q, frame + 3) > 0.6f) col = new Color(1f, 0.25f, 0.2f, col.a);
+                    col.a *= a;
+                    vert.color = col;
+                    Verts[idx] = vert;
+                }
+            }
+            vh.Clear();
+            vh.AddUIVertexTriangleStream(Verts);
+        }
+    }
+
+    // =========================================================================
+    // Comportamento dos botões
+    // =========================================================================
+
+    /// <summary>
+    /// Botão de vidro: entra deslizando, brilha e cresce ao focar (mouse ou gamepad), uma faixa de luz passa
+    /// por cima, as letras se afastam e ondulam; clique pisca. "Fixed" mantém aceso (opção escolhida).
+    /// </summary>
+    public class GlowButtonFx : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, ISelectHandler, IDeselectHandler, IPointerDownHandler, ISubmitHandler
+    {
+        public bool Fixed { get; set; }
+        public event Action Focused;
+
+        RectTransform body, shine;
+        Image glow, plate;
+        Text label;
+        AnimatedText anim;
+        Selectable selectable;
         bool hover, selected;
-        float t;
+        float h, press, shineT = -1f, enterStart = -1f;
+        Color labelBase;
+
+        public void Setup(RectTransform body, Image glow, Image plate, RectTransform shine, Text label)
+        {
+            this.body = body; this.glow = glow; this.plate = plate; this.shine = shine; this.label = label;
+            anim = label.GetComponent<AnimatedText>();
+            labelBase = label.color;
+            selectable = GetComponent<Selectable>();
+        }
+
+        /// <summary>Animação de entrada (chamada quando a tela abre), com atraso para escalonar.</summary>
+        public void PlayEntrance(float delay)
+        {
+            enterStart = Time.unscaledTime + delay;
+            if (anim != null) anim.Restart(delay + 0.05f);
+            Apply(0f);
+        }
 
         public void OnPointerEnter(PointerEventData e)
         {
             hover = true;
-            var sel = GetComponent<Selectable>();
-            if (sel != null && sel.interactable && EventSystem.current != null) EventSystem.current.SetSelectedGameObject(gameObject);
+            if (selectable != null && selectable.interactable && EventSystem.current != null) EventSystem.current.SetSelectedGameObject(gameObject);
         }
 
         public void OnPointerExit(PointerEventData e) => hover = false;
-        public void OnSelect(BaseEventData e) => selected = true;
-        public void OnDeselect(BaseEventData e) => selected = false;
 
-        void OnDisable() { hover = selected = false; t = 0f; if (label != null) label.anchoredPosition = Vector2.zero; }
+        public void OnSelect(BaseEventData e)
+        {
+            selected = true;
+            shineT = 0f;
+            Focused?.Invoke();
+        }
+
+        public void OnDeselect(BaseEventData e) => selected = false;
+        public void OnPointerDown(PointerEventData e) => press = 1f;
+        public void OnSubmit(BaseEventData e) => press = 1f;
+
+        void OnDisable()
+        {
+            hover = selected = false;
+            h = 0f;
+            press = 0f;
+        }
 
         void Update()
         {
-            t = Mathf.MoveTowards(t, hover || selected ? 1f : 0f, Time.unscaledDeltaTime * 8f);
-            if (label != null) label.anchoredPosition = new Vector2(14f * t, 0f);
+            float dt = Time.unscaledDeltaTime;
+            bool interactable = selectable == null || selectable.interactable;
+            float target = interactable && (hover || selected) ? 1f : (Fixed ? 0.55f : 0f);
+            h = Mathf.MoveTowards(h, target, dt * 6f);
+            press = Mathf.MoveTowards(press, 0f, dt * 5f);
+            if (shineT >= 0f)
+            {
+                shineT += dt * 2.2f;
+                if (shineT > 1f) shineT = -1f;
+            }
+            float enter = enterStart < 0f ? 1f : Mathf.Clamp01((Time.unscaledTime - enterStart) / 0.38f);
+            Apply(enter);
+        }
+
+        void Apply(float enter)
+        {
+            float e = 1f - (1f - enter) * (1f - enter) * (1f - enter);
+            bool interactable = selectable == null || selectable.interactable;
+            float pulse = selected ? Mathf.Sin(Time.unscaledTime * 5f) * 0.08f : 0f;
+            if (body != null)
+            {
+                body.anchoredPosition = new Vector2((1f - e) * -70f, 0f);
+                body.localScale = Vector3.one * (1f + 0.035f * h + press * 0.02f);
+            }
+            if (glow != null) glow.color = new Color(UIKit.Crimson.r, UIKit.Crimson.g * (1f + press * 2f), UIKit.Crimson.b, (0.1f + 0.75f * h + pulse + press * 0.5f) * e);
+            if (plate != null)
+            {
+                Color c = Color.Lerp(UIKit.PanelIdle, UIKit.PanelHover, h);
+                c = Color.Lerp(c, new Color(1f, 0.45f, 0.25f, 1f), press * 0.6f);
+                c.a *= e * (interactable ? 1f : 0.45f);
+                plate.color = c;
+            }
+            if (shine != null)
+            {
+                var parent = (RectTransform)shine.parent;
+                float w = parent.rect.width;
+                shine.gameObject.SetActive(shineT >= 0f);
+                shine.anchoredPosition = new Vector2(Mathf.Lerp(-120f, w + 120f, Mathf.Max(0f, shineT)), 0f);
+            }
+            if (label != null)
+            {
+                Color lc = Color.Lerp(labelBase, Color.white, h);
+                lc.a = labelBase.a * (interactable ? 1f : 0.4f);
+                label.color = lc;
+            }
+            if (anim != null)
+            {
+                anim.tracking = 3.5f * h;
+                anim.waveAmp = 1.6f * h;
+            }
         }
     }
 
-    /// <summary>
-    /// Opção com valores: setas esquerda/direita (teclado, D-pad), Enter/A avança, clique nos "&lt; &gt;".
-    /// </summary>
-    public class UIStepper : Selectable, ISubmitHandler, IPointerEnterHandler
+    // =========================================================================
+    // Opção com valores
+    // =========================================================================
+
+    /// <summary>Setas esquerda/direita (teclado, D-pad), Enter/A avança, clique nos "&lt; &gt;".</summary>
+    public class UIStepper : Selectable, ISubmitHandler
     {
         Text label, valueText;
-        Image highlight, barFill;
+        AnimatedText valueAnim;
+        Image plate, glow, barFill;
         Func<string> display;
         Action<int> step;
         Func<float> fill;
         bool focused;
+        float h, bump;
 
-        public void Setup(Text label, Text valueText, Image highlight, Image barFill, Func<string> display, Action<int> step, Func<float> fill)
+        public void Setup(Text label, Text valueText, AnimatedText valueAnim, Image plate, Image glow, Image barFill, Func<string> display, Action<int> step, Func<float> fill)
         {
-            this.label = label; this.valueText = valueText; this.highlight = highlight; this.barFill = barFill;
+            this.label = label; this.valueText = valueText; this.valueAnim = valueAnim; this.plate = plate; this.glow = glow; this.barFill = barFill;
             this.display = display; this.step = step; this.fill = fill;
-            targetGraphic = highlight;
+            targetGraphic = plate;
             transition = Transition.None;
             Refresh();
         }
@@ -228,6 +706,7 @@ namespace Wrath.UI
         {
             step?.Invoke(dir);
             Refresh();
+            bump = 1f;
             if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(gameObject);
         }
 
@@ -264,13 +743,17 @@ namespace Wrath.UI
 
         void Update()
         {
-            if (highlight != null)
+            float dt = Time.unscaledDeltaTime;
+            h = Mathf.MoveTowards(h, focused ? 1f : 0f, dt * 6f);
+            bump = Mathf.MoveTowards(bump, 0f, dt * 4f);
+            if (plate != null) plate.color = Color.Lerp(new Color(0.4f, 0.06f, 0.06f, 0.18f), new Color(0.7f, 0.1f, 0.08f, 0.55f), h);
+            if (glow != null) glow.color = new Color(UIKit.Crimson.r, UIKit.Crimson.g, UIKit.Crimson.b, 0.5f * h);
+            if (label != null) label.color = Color.Lerp(UIKit.Bone, Color.white, h);
+            if (valueAnim != null)
             {
-                var c = highlight.color;
-                c.a = Mathf.MoveTowards(c.a, focused ? 0.12f : 0f, Time.unscaledDeltaTime * 2f);
-                highlight.color = c;
+                valueAnim.waveAmp = 1.2f * h + bump * 3f;
+                valueAnim.tracking = bump * 2f;
             }
-            if (label != null) label.color = focused ? UIKit.Gold : Color.white;
         }
     }
 }

@@ -51,12 +51,13 @@ namespace Wrath.Core
         public const string GoldFeather = "GoldFeather"; // penas douradas disparadas pelo anjo
         public const string WrathFeather = "WrathFeather"; // penas na fase 2 (carmesim)
         public const string Crystal = "Crystal";         // cristais do Julgamento Divino
+        public const string HellSky = "HellSky";         // céu animado (shader WRATH/HellSky)
 
         public static readonly string[] All =
         {
             Blood, BloodDecal, Gib, Bone, Flash, HolyOrb, ParriedOrb, Nail, Rocket, Explosion, Telegraph, Beam,
             Spark, Tracer, SwordBlade, SwordHilt, Trail, SwordArc, AngelBody, AngelWing, AngelCorruption, Halo, HuskFlesh, EyeGlow, Gun, Relic,
-            HolyGlow, HolyFire, GoldFeather, WrathFeather, Crystal
+            HolyGlow, HolyFire, GoldFeather, WrathFeather, Crystal, HellSky
         };
 
         public static Material Get(string name)
@@ -105,6 +106,7 @@ namespace Wrath.Core
                 case GoldFeather: m = Unlit(new Color(1f, 0.78f, 0.32f) * 3.2f); break;
                 case WrathFeather: m = Unlit(new Color(1f, 0.12f, 0.22f) * 3.6f); break;
                 case Crystal: m = Lit(new Color(1f, 0.92f, 0.7f), 0.9f, new Color(1f, 0.75f, 0.3f) * 2.5f); break;
+                case HellSky: m = new Material(FindShader("WRATH/HellSky", "Skybox/Procedural")); break;
                 default: m = Lit(Color.magenta, 0.5f, Color.black); break;
             }
             m.name = "WRATH_" + name;
