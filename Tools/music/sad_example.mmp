@@ -1,0 +1,115 @@
+<?xml version="1.0"?>
+<!DOCTYPE lmms-project>
+<lmms-project version="1.0" creator="LMMS" creatorversion="1.2.2" type="song">
+  <head timesig_numerator="4" bpm="90" timesig_denominator="4" mastervol="100" masterpitch="0"/>
+  <song>
+    <trackcontainer width="900" x="5" y="5" maximized="0" height="300" visible="1" type="song" minimized="0">
+      <track muted="0" type="0" name="Drone" solo="0">
+        <instrumenttrack pan="0" fxch="0" pitchrange="1" pitch="0" basenote="57" vol="30" usemasterpitch="1">
+          <instrument name="tripleoscillator"><tripleoscillator wavetype0="2" vol0="35" coarse0="0" finel0="0" finer0="0" pan0="0" phoffset0="0" stphdetun0="0" userwavefile0="" wavetype1="2" vol1="35" coarse1="0" finel1="-9" finer1="9" pan1="0" phoffset1="0" stphdetun1="0" userwavefile1="" wavetype2="0" vol2="60" coarse2="-12" finel2="0" finer2="0" pan2="0" phoffset2="0" stphdetun2="0" userwavefile2="" modalgo1="2" modalgo2="2" modalgo3="2"/></instrument>
+          <eldata fres="0.6" ftype="0" fcut="500" fwet="1">
+            <elvol lspd_denominator="4" sustain="1" pdel="0" userwavefile="" dec="0.5" lamt="0" syncmode="0" latt="0" rel="1.5" amt="1" x100="0" att="1.6" lpdel="0" hold="0" lshp="0" lspd="0.1" ctlenvamt="0" lspd_numerator="4"/>
+            <elcut lspd_denominator="4" sustain="1" pdel="0" userwavefile="" dec="0.5" lamt="0.25" syncmode="0" latt="0" rel="0.1" amt="0" x100="0" att="0" lpdel="0" hold="0" lshp="0" lspd="0.03" ctlenvamt="0" lspd_numerator="4"/>
+            <elres lspd_denominator="4" sustain="1" pdel="0" userwavefile="" dec="0.5" lamt="0" syncmode="0" latt="0" rel="0.1" amt="0" x100="0" att="0" lpdel="0" hold="0" lshp="0" lspd="0.1" ctlenvamt="0" lspd_numerator="4"/>
+          </eldata>
+          <chordcreator chord="0" chordrange="1" chord-enabled="0"/>
+          <arpeggiator arptime="100" arprange="1" arptime_denominator="4" syncmode="0" arpmode="0" arp-enabled="0" arp="0" arptime_numerator="4" arpdir="0" arpgate="100"/>
+          <midiport inputcontroller="0" fixedoutputvelocity="-1" inputchannel="0" outputcontroller="0" writable="0" outputchannel="1" fixedinputvelocity="-1" fixedoutputnote="-1" outputprogram="1" basevelocity="127" readable="0"/>
+          <fxchain numofeffects="1" enabled="1">
+        <effect autoquit_numerator="4" autoquit_denominator="4" syncmode="0" autoquit="8000" gate="0" name="ladspaeffect" wet="1" on="1">
+          <ladspacontrols ports="4"><port02 data="0.75"/><port03 data="0.6"/><port04 data="0.4"/><port05 data="0.25"/></ladspacontrols>
+          <key><attribute value="caps" name="file"/><attribute value="Plate2x2" name="plugin"/></key>
+        </effect>
+      </fxchain>
+        </instrumenttrack>
+        <pattern pos="0" muted="0" steps="16" name="Drone" type="1">
+        <note pan="0" key="21" vol="100" pos="0" len="3072"/>
+        <note pan="0" key="33" vol="70" pos="0" len="3072"/>
+        </pattern>
+      </track>
+      <track muted="0" type="0" name="Organ" solo="0">
+        <instrumenttrack pan="0" fxch="0" pitchrange="1" pitch="0" basenote="57" vol="18" usemasterpitch="1">
+          <instrument name="tripleoscillator"><tripleoscillator wavetype0="0" vol0="60" coarse0="0" finel0="0" finer0="0" pan0="0" phoffset0="0" stphdetun0="0" userwavefile0="" wavetype1="0" vol1="35" coarse1="12" finel1="0" finer1="0" pan1="0" phoffset1="0" stphdetun1="0" userwavefile1="" wavetype2="1" vol2="25" coarse2="-12" finel2="4" finer2="-4" pan2="0" phoffset2="0" stphdetun2="0" userwavefile2="" modalgo1="2" modalgo2="2" modalgo3="2"/></instrument>
+          <eldata fres="0.3" ftype="0" fcut="2200" fwet="1">
+            <elvol lspd_denominator="4" sustain="1" pdel="0" userwavefile="" dec="0.5" lamt="0" syncmode="0" latt="0" rel="0.6" amt="1" x100="0" att="0.35" lpdel="0" hold="0" lshp="0" lspd="0.1" ctlenvamt="0" lspd_numerator="4"/>
+            <elcut lspd_denominator="4" sustain="1" pdel="0" userwavefile="" dec="0.5" lamt="0" syncmode="0" latt="0" rel="0.1" amt="0" x100="0" att="0" lpdel="0" hold="0" lshp="0" lspd="0.1" ctlenvamt="0" lspd_numerator="4"/>
+            <elres lspd_denominator="4" sustain="1" pdel="0" userwavefile="" dec="0.5" lamt="0" syncmode="0" latt="0" rel="0.1" amt="0" x100="0" att="0" lpdel="0" hold="0" lshp="0" lspd="0.1" ctlenvamt="0" lspd_numerator="4"/>
+          </eldata>
+          <chordcreator chord="0" chordrange="1" chord-enabled="0"/>
+          <arpeggiator arptime="100" arprange="1" arptime_denominator="4" syncmode="0" arpmode="0" arp-enabled="0" arp="0" arptime_numerator="4" arpdir="0" arpgate="100"/>
+          <midiport inputcontroller="0" fixedoutputvelocity="-1" inputchannel="0" outputcontroller="0" writable="0" outputchannel="1" fixedinputvelocity="-1" fixedoutputnote="-1" outputprogram="1" basevelocity="127" readable="0"/>
+          <fxchain numofeffects="1" enabled="1">
+        <effect autoquit_numerator="4" autoquit_denominator="4" syncmode="0" autoquit="8000" gate="0" name="ladspaeffect" wet="1" on="1">
+          <ladspacontrols ports="4"><port02 data="0.75"/><port03 data="0.85"/><port04 data="0.4"/><port05 data="0.45"/></ladspacontrols>
+          <key><attribute value="caps" name="file"/><attribute value="Plate2x2" name="plugin"/></key>
+        </effect>
+      </fxchain>
+        </instrumenttrack>
+        <pattern pos="0" muted="0" steps="16" name="Organ" type="1">
+        <note pan="0" key="45" vol="80" pos="0" len="378"/>
+        <note pan="0" key="48" vol="80" pos="0" len="378"/>
+        <note pan="0" key="52" vol="80" pos="0" len="378"/>
+        <note pan="0" key="45" vol="80" pos="384" len="378"/>
+        <note pan="0" key="48" vol="80" pos="384" len="378"/>
+        <note pan="0" key="53" vol="80" pos="384" len="378"/>
+        <note pan="0" key="45" vol="80" pos="768" len="378"/>
+        <note pan="0" key="50" vol="80" pos="768" len="378"/>
+        <note pan="0" key="53" vol="80" pos="768" len="378"/>
+        <note pan="0" key="43" vol="80" pos="1152" len="378"/>
+        <note pan="0" key="47" vol="80" pos="1152" len="378"/>
+        <note pan="0" key="52" vol="80" pos="1152" len="378"/>
+        <note pan="0" key="45" vol="80" pos="1536" len="378"/>
+        <note pan="0" key="48" vol="80" pos="1536" len="378"/>
+        <note pan="0" key="52" vol="80" pos="1536" len="378"/>
+        <note pan="0" key="45" vol="80" pos="1920" len="378"/>
+        <note pan="0" key="48" vol="80" pos="1920" len="378"/>
+        <note pan="0" key="53" vol="80" pos="1920" len="378"/>
+        <note pan="0" key="45" vol="80" pos="2304" len="378"/>
+        <note pan="0" key="50" vol="80" pos="2304" len="378"/>
+        <note pan="0" key="53" vol="80" pos="2304" len="378"/>
+        <note pan="0" key="43" vol="80" pos="2688" len="378"/>
+        <note pan="0" key="47" vol="80" pos="2688" len="378"/>
+        <note pan="0" key="52" vol="80" pos="2688" len="378"/>
+        </pattern>
+      </track>
+      <track muted="0" type="0" name="Bell" solo="0">
+        <instrumenttrack pan="0" fxch="0" pitchrange="1" pitch="0" basenote="57" vol="28" usemasterpitch="1">
+          <instrument name="tripleoscillator"><tripleoscillator wavetype0="0" vol0="70" coarse0="0" finel0="0" finer0="0" pan0="0" phoffset0="0" stphdetun0="0" userwavefile0="" wavetype1="0" vol1="30" coarse1="12" finel1="0" finer1="0" pan1="0" phoffset1="0" stphdetun1="0" userwavefile1="" wavetype2="1" vol2="15" coarse2="24" finel2="3" finer2="-3" pan2="0" phoffset2="0" stphdetun2="0" userwavefile2="" modalgo1="2" modalgo2="2" modalgo3="2"/></instrument>
+          <eldata fres="0.5" ftype="0" fcut="14000" fwet="0">
+            <elvol lspd_denominator="4" sustain="0" pdel="0" userwavefile="" dec="0.7" lamt="0" syncmode="0" latt="0" rel="0.8" amt="1" x100="0" att="0" lpdel="0" hold="0" lshp="0" lspd="0.1" ctlenvamt="0" lspd_numerator="4"/>
+            <elcut lspd_denominator="4" sustain="1" pdel="0" userwavefile="" dec="0.5" lamt="0" syncmode="0" latt="0" rel="0.1" amt="0" x100="0" att="0" lpdel="0" hold="0" lshp="0" lspd="0.1" ctlenvamt="0" lspd_numerator="4"/>
+            <elres lspd_denominator="4" sustain="1" pdel="0" userwavefile="" dec="0.5" lamt="0" syncmode="0" latt="0" rel="0.1" amt="0" x100="0" att="0" lpdel="0" hold="0" lshp="0" lspd="0.1" ctlenvamt="0" lspd_numerator="4"/>
+          </eldata>
+          <chordcreator chord="0" chordrange="1" chord-enabled="0"/>
+          <arpeggiator arptime="100" arprange="1" arptime_denominator="4" syncmode="0" arpmode="0" arp-enabled="0" arp="0" arptime_numerator="4" arpdir="0" arpgate="100"/>
+          <midiport inputcontroller="0" fixedoutputvelocity="-1" inputchannel="0" outputcontroller="0" writable="0" outputchannel="1" fixedinputvelocity="-1" fixedoutputnote="-1" outputprogram="1" basevelocity="127" readable="0"/>
+          <fxchain numofeffects="1" enabled="1">
+        <effect autoquit_numerator="4" autoquit_denominator="4" syncmode="0" autoquit="8000" gate="0" name="ladspaeffect" wet="1" on="1">
+          <ladspacontrols ports="4"><port02 data="0.75"/><port03 data="0.9"/><port04 data="0.4"/><port05 data="0.5"/></ladspacontrols>
+          <key><attribute value="caps" name="file"/><attribute value="Plate2x2" name="plugin"/></key>
+        </effect>
+      </fxchain>
+        </instrumenttrack>
+        <pattern pos="0" muted="0" steps="16" name="Bell" type="1">
+        <note pan="0" key="64" vol="70" pos="1536" len="96"/>
+        <note pan="0" key="60" vol="70" pos="1632" len="96"/>
+        <note pan="0" key="59" vol="70" pos="1728" len="96"/>
+        <note pan="0" key="57" vol="70" pos="1920" len="96"/>
+        <note pan="0" key="60" vol="70" pos="2016" len="96"/>
+        <note pan="0" key="57" vol="70" pos="2112" len="96"/>
+        <note pan="0" key="62" vol="70" pos="2304" len="96"/>
+        <note pan="0" key="65" vol="70" pos="2400" len="96"/>
+        <note pan="0" key="64" vol="70" pos="2496" len="96"/>
+        <note pan="0" key="59" vol="70" pos="2688" len="96"/>
+        <note pan="0" key="55" vol="70" pos="2784" len="96"/>
+        <note pan="0" key="52" vol="70" pos="2880" len="96"/>
+        </pattern>
+      </track>
+    </trackcontainer>
+    <fxmixer maximized="0" height="332" visible="0" minimized="0" x="9" y="530" width="530">
+      <fxchannel muted="0" num="0" name="Master" volume="1" soloed="0"><fxchain enabled="0" numofeffects="0"/></fxchannel>
+    </fxmixer>
+    <timeline lp1pos="3072" lpstate="1" lp0pos="0"/>
+    <controllers/>
+  </song>
+</lmms-project>
