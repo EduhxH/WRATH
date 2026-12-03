@@ -47,6 +47,7 @@ namespace Wrath.Player
             if (Time.time - LastHitTime < hitInvulnerability) return;
 
             float amount = Mathf.Max(0f, info.Amount);
+            if (!info.FromPlayer) amount *= Difficulty.DamageTaken;   // o próprio foguete não muda com a dificuldade
             if (amount <= 0f) return;
 
             LastHitTime = Time.time;
@@ -67,6 +68,7 @@ namespace Wrath.Player
         public void Heal(float amount)
         {
             if (IsDead || amount <= 0f) return;
+            amount *= Difficulty.Healing;
             float before = Health;
             Health = Mathf.Min(Health + amount, MaxHealable);
             if (Health > before + 0.01f) GameEvents.RaisePlayerHealed(Health - before);

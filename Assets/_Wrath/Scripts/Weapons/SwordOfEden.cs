@@ -544,7 +544,8 @@ namespace Wrath.Weapons
         public void AddEnchantment(SwordEnchantment e)
         {
             if (e == null) return;
-            enchantments.Add(e);
+            // a mesma relíquia (mesmo círculo) não acumula: pode vir do save e ser pega de novo na luta
+            if (!enchantments.Exists(x => x.circle == e.circle)) enchantments.Add(e);
             RefreshEnchantVisuals();
             GameEvents.RaiseEnchantmentGained(e);
         }

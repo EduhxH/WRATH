@@ -31,7 +31,7 @@ Code and gameplay are in place. Most visuals are placeholders built from primiti
    git clone https://github.com/EduhxH/WRATH.git
    ```
 4. In Unity Hub, choose **Add → Add project from disk** and select the `WRATH` folder. The first import takes a few minutes, because Unity rebuilds `Library/` locally.
-5. Open `Assets/_Wrath/Scenes/WRATH_Demo_Arena.unity` and press **Play**, or use the menu **WRATH → Jogar Demo** (Play Demo).
+5. Open `Assets/_Wrath/Scenes/WRATH_Demo_Arena.unity` and press **Play**, or use the menu **WRATH → Jogar Demo** (Play Demo). The main menu opens first. To go straight into the fight while testing, untick **Show Main Menu** on the `GameDirector` object.
 
 The project has no Windows-only code: the importers and assets use portable paths, with the same letter case as on disk. So far it has only been run on Windows.
 
@@ -49,11 +49,23 @@ The project has no Windows-only code: the importers and assets use portable path
 | Alt fire (sword: hold = thrust) | Right mouse | LT |
 | Parry | F or middle mouse | RB |
 | Switch weapon | 1-4 / mouse wheel | Y |
-| Pause | Esc | Start |
+| Pause menu / back one level in menus | Esc | Start |
 | Restart (paused, dead or at the end) | R | Select |
+| Main menu (dead or at the end) | Esc | Start |
+| Menus | mouse, arrows + Enter | D-pad + A (LB / RB switch settings tabs) |
 
 ## What is in the demo
 
+- **Main menu:** it opens over the arena, with the camera slowly circling the room while the angel floats above the seal. Play flies the camera into the player's eyes.
+  - **Difficulty:** PILGRIM, PENITENT, DAMNED, WRATH. Each level scales damage taken, healing, and the angel's health, speed and Divine Judgement charge time.
+  - **Saves:** 3 slots. They keep relics (a claimed relic is back on the sword at the start of the next run), best time, best rank, best style, runs, deaths and play time.
+  - **Settings:** everything applies immediately and is saved.
+    - Screen: resolution, window mode, V-Sync, FPS limit, FOV, render scale/pixels.
+    - Lighting: brightness, bloom, shadows, fog, vignette.
+    - Controls: mouse and gamepad sensitivity, invert Y.
+    - Audio: volumes, stored for the future audio system.
+    - Game: difficulty, screen shake, gore, subtitles.
+  - **Pause menu:** Resume, Settings, Restart, Main Menu.
 - **Movement:** fast running, dash, slide, a slam with bounce and shockwave, wall jumps, momentum-keeping jumps and Quake-style air control.
 - **Health:** enemy blood heals you when you are close, and parries heal too. Part of the damage you take is "hard damage", which blocks healing for a few seconds. Run from the fight and you don't heal: ADAPT OR DIE.
 - **Weapons:**
@@ -98,6 +110,13 @@ docs/images/    README images
 - **Editor menus:**
   - **WRATH → Criar Arena Demo** (Build Demo Arena) rebuilds the scene from code and **erases manual edits** to it. Put level changes in `WrathArenaBuilder.cs`, or make a new scene for hand-built levels.
   - **WRATH → Utilitários → Gerar Materiais em Resources** regenerates the materials.
+- **Menus, settings and saves:**
+  - The menus are built in code: `UI/WrathMenu.cs`, widgets in `UI/UIKit.cs`, camera in `UI/MenuCamera.cs`.
+  - `GameDirector` drives the flow: menu, run, pause, death and end.
+  - Settings live in `Core/GameSettings.cs`. Call `GameSettings.Apply()` after changing them. They are stored in `<persistentDataPath>/settings.json`.
+  - Difficulty multipliers are in `Difficulty`, in the same file.
+  - Saves live in `Core/SaveSystem.cs`, stored as `<persistentDataPath>/saves/slot_N.json`. On Linux that is `~/.config/unity3d/<company>/<product>/`.
+  - To add a setting: add a field to `GameSettings`, apply it in `Apply()`, then add a row in the matching `Build...Rows` method of `WrathMenu`.
 - **Domain Reload is disabled** (Enter Play Mode settings). Static state must be reset in a `[RuntimeInitializeOnLoadMethod(SubsystemRegistration)]` method; see `GameEvents.cs`.
 - **Code structure:**
   - Gameplay talks through `Core/GameEvents.cs` (damage, kills, parries, style, subtitles, boss, enchantments).
@@ -164,10 +183,10 @@ The game is silent today. A developer still has to add the audio system that loa
 - [ ] Load the Husk model the same way
 - [ ] Protagonist model and first-person arms
 - [ ] PS1-style shader (vertex snapping) to finish the look
-- [ ] Main menu and settings (sensitivity, FOV, volume)
+- [x] Main menu, difficulty, save slots and settings (screen, lighting, controls, audio, game)
 - [ ] Circles II-IX: one level, fallen angel and relic each (`Bloodthirst` and `Wrathfire` are already coded)
 - [ ] The three-headed final boss and the ending
-- [ ] Set Product/Company name (Project Settings → Player), test Linux builds, choose a license for the project
+- [ ] Set Product/Company name (Project Settings → Player): saves and settings are stored under them (today `DefaultCompany/My project`), so set it before players have saves. Also test Linux builds and choose a license for the project
 
 ## Working as a team
 

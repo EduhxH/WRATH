@@ -262,7 +262,7 @@ namespace Wrath.UI
         {
             deathScreen = MakeScreen(root, "DeathScreen", new Color(0.05f, 0f, 0f, 0.82f));
             Txt("Title", deathScreen.transform, R(new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(0f, 140f)), "ADAPT OR DIE", 120, TextAnchor.MiddleCenter, Blood);
-            Txt("Sub", deathScreen.transform, R(new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -60f), new Vector2(0f, 40f)), "YOU CHOSE TO DIE.        [R] TRY AGAIN", 28, TextAnchor.MiddleCenter, Color.white);
+            Txt("Sub", deathScreen.transform, R(new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -60f), new Vector2(0f, 40f)), "YOU CHOSE TO DIE.        [R] TRY AGAIN        [ESC] MAIN MENU", 28, TextAnchor.MiddleCenter, Color.white);
 
             pauseScreen = MakeScreen(root, "PauseScreen", new Color(0f, 0f, 0f, 0.7f));
             Txt("Title", pauseScreen.transform, R(new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(0f, 120f)), "PAUSED", 96, TextAnchor.MiddleCenter, Color.white);
@@ -274,7 +274,7 @@ namespace Wrath.UI
             endScreen = MakeScreen(root, "EndScreen", new Color(0f, 0f, 0f, 0.85f));
             Txt("Title", endScreen.transform, R(new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 180f), new Vector2(0f, 110f)), "THE FIRST CIRCLE FALLS SILENT", 64, TextAnchor.MiddleCenter, Gold);
             endStats = Txt("Stats", endScreen.transform, R(new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -20f), new Vector2(0f, 260f)), "", 30, TextAnchor.MiddleCenter, Color.white);
-            Txt("Sub", endScreen.transform, R(new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 90f), new Vector2(0f, 40f)), "WRATH: ADAPT OR DIE — DEMO        [R] PLAY AGAIN", 26, TextAnchor.MiddleCenter, new Color(1f, 1f, 1f, 0.7f));
+            Txt("Sub", endScreen.transform, R(new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 90f), new Vector2(0f, 40f)), "WRATH: ADAPT OR DIE — DEMO        [R] PLAY AGAIN        [ESC] MAIN MENU", 26, TextAnchor.MiddleCenter, new Color(1f, 1f, 1f, 0.7f));
         }
 
         GameObject MakeScreen(RectTransform root, string name, Color bg)
@@ -417,6 +417,8 @@ namespace Wrath.UI
         // =====================================================================
 
         public void ShowDeath(bool show) => deathScreen.SetActive(show);
+        /// <summary>Esconde a HUD inteira (menu principal).</summary>
+        public void SetVisible(bool visible) { if (canvas != null) canvas.enabled = visible; }
         public void ShowPause(bool show) => pauseScreen.SetActive(show);
         public void SetCrosshairVisible(bool show) => crosshair.gameObject.SetActive(show);
 
@@ -447,6 +449,7 @@ namespace Wrath.UI
 
         void OnSubtitle(string speaker, string text, float duration)
         {
+            if (!GameSettings.Current.subtitles) return;
             subtitleSpeaker.text = speaker;
             subtitleText.text = text;
             subtitleUntil = Time.unscaledTime + duration;
