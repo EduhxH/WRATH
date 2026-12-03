@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Knight.cs" />
+    <Compile Include="Atlas.cs" />
+    <Compile Include="Png.cs" />
+    <Compile Include="..\..\Assets\_Wrath\Editor\GlbModel.cs" Link="GlbModel.cs" />
+  </ItemGroup>
+</Project>
