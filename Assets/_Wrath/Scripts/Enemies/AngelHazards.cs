@@ -294,7 +294,7 @@ namespace Wrath.Enemies
             o.core = AngelFX.MeshObject("Core", AngelFX.Sphere, WrathMaterials.HolyGlow, go.transform);
             o.shell = AngelFX.MeshObject("Shell", AngelFX.Sphere, WrathMaterials.HolyGlow, go.transform);
             o.halo = AngelFX.MeshObject("Ring", AngelFX.ThinAnnulus, WrathMaterials.HolyGlow, go.transform);
-            o.lightSrc = AngelFX.PointLight(go.transform, Vector3.zero, pal.Glow, 90f, 0f, true);
+            o.lightSrc = AngelFX.PointLight(go.transform, Vector3.zero, pal.Glow, 90f, 0f, GameSettings.Current.shadows > 0);
             o.lightSrc.shadowStrength = 1f;
             o.SetCharge(0f);
             return o;

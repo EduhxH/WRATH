@@ -191,7 +191,10 @@ namespace Wrath.Player
 
         // ---------------- API ----------------
 
-        public void AddTrauma(float amount) => trauma = Mathf.Clamp01(trauma + amount);
+        /// <summary>Multiplicador global do tremor de tela (Configurações > Jogo).</summary>
+        public static float ShakeScale = 1f;
+
+        public void AddTrauma(float amount) => trauma = Mathf.Clamp01(trauma + amount * ShakeScale);
         public void AddRecoil(float degrees) => recoil += degrees;
         public void Kick(float fov) => fovKick += fov;
         public void Dip(float amount) => dipVel -= amount;

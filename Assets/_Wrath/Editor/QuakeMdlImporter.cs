@@ -15,7 +15,8 @@ namespace Wrath.EditorTools
     /// Precisa de um palette.lmp (lq1/gfx/palette.lmp). O importador procura na pasta do .mdl, nas pastas acima
     /// e em pastas "gfx" irmãs. Sem paleta, a textura sai em tons de cinza.
     /// </summary>
-    [ScriptedImporter(2, "mdl")]
+    // 3: shader URP carregado pelo caminho, com dependência (refaz imports antigos que ficaram com o Standard magenta).
+    [ScriptedImporter(3, "mdl")]
     public class QuakeMdlImporter : ScriptedImporter
     {
         [Tooltip("Unidades do Quake para metros. 1/32 deixa o jogador do Quake com ~1,75 m.")]
@@ -83,8 +84,17 @@ namespace Wrath.EditorTools
                 }
             }
 
-            var shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null) shader = Shader.Find("Standard");
+            // Num clone novo o .mdl pode ser importado antes dos shaders do URP: o Shader.Find falhava e o Standard
+            // (magenta no URP) ficava gravado. Carrega pelo caminho e declara a dependência, como o GlbImporter.
+            const string litPath = "Packages/com.unity.render-pipelines.universal/Shaders/Lit.shader";
+            ctx.DependsOnArtifact(litPath);
+            var shader = UnityEditor.AssetDatabase.LoadAssetAtPath<Shader>(litPath);
+            if (shader == null) shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null)
+            {
+                ctx.LogImportWarning(baseName + ".mdl: shader URP/Lit não encontrado; o material ficou com Standard (magenta). Ele é reimportado sozinho quando o shader carregar.");
+                shader = Shader.Find("Standard");
+            }
             var mat = new Material(shader) { name = baseName + "_mat" };
             if (skin != null)
             {

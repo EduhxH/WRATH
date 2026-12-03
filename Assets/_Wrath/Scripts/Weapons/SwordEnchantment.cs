@@ -26,6 +26,16 @@ namespace Wrath.Weapons
         [Tooltip("Qual dos 9 círculos (0-8). Usado para acender o slot certo na HUD.")]
         public int circle;
 
+        /// <summary>A relíquia de um círculo (0-8), ou null se ainda não existe. Usado para restaurar saves.</summary>
+        public static SwordEnchantment ForCircle(int circle)
+        {
+            switch (circle)
+            {
+                case 0: return HaloFragment();
+                default: return null;
+            }
+        }
+
         /// <summary>Relíquia do anjo do 1º círculo (boss da demo).</summary>
         public static SwordEnchantment HaloFragment() => new SwordEnchantment
         {

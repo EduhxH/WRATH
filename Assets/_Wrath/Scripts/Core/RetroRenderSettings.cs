@@ -7,6 +7,7 @@ namespace Wrath.Core
     /// <summary>
     /// Visual retrô: renderiza em baixa resolução e amplia com filtro "nearest" (pixels nítidos), estilo PS1/boomer shooter.
     /// Altera o URP Asset só enquanto o jogo roda e restaura ao sair (não suja o projeto).
+    /// As Configurações (GameSettings) mudam escala, pixelado, névoa e distância das sombras via ApplySettings.
     /// </summary>
     public class RetroRenderSettings : MonoBehaviour
     {
@@ -18,7 +19,7 @@ namespace Wrath.Core
         public float fogEnd = 85f;
 
         UniversalRenderPipelineAsset asset;
-        float prevScale;
+        float prevScale, prevShadowDistance;
 #pragma warning disable 0618
         UpscalingFilterSelection prevFilter;
 #pragma warning restore 0618
@@ -30,22 +31,44 @@ namespace Wrath.Core
             if (asset != null)
             {
                 prevScale = asset.renderScale;
+                prevShadowDistance = asset.shadowDistance;
 #pragma warning disable 0618
                 prevFilter = asset.upscalingFilter;
-                asset.renderScale = renderScale;
-                if (pixelatedUpscale) asset.upscalingFilter = UpscalingFilterSelection.Point;
 #pragma warning restore 0618
                 applied = true;
+                ApplyAsset(-1);
             }
+            ApplyFog();
+        }
 
-            if (applyFog)
-            {
-                RenderSettings.fog = true;
-                RenderSettings.fogMode = FogMode.Linear;
-                RenderSettings.fogColor = fogColor;
-                RenderSettings.fogStartDistance = fogStart;
-                RenderSettings.fogEndDistance = fogEnd;
-            }
+        /// <summary>Chamado pelas Configurações. shadows: 0 desligadas, 1 baixas, 2 altas.</summary>
+        public void ApplySettings(float scale, bool pixelated, bool fog, int shadows)
+        {
+            renderScale = Mathf.Clamp(scale, 0.2f, 1f);
+            pixelatedUpscale = pixelated;
+            applyFog = fog;
+            ApplyAsset(shadows);
+            ApplyFog();
+        }
+
+        void ApplyAsset(int shadows)
+        {
+            if (!applied || asset == null) return;
+            asset.renderScale = renderScale;
+#pragma warning disable 0618
+            asset.upscalingFilter = pixelatedUpscale ? UpscalingFilterSelection.Point : prevFilter;
+#pragma warning restore 0618
+            if (shadows >= 0) asset.shadowDistance = shadows == 0 ? 0f : shadows == 1 ? Mathf.Min(prevShadowDistance, 35f) : prevShadowDistance;
+        }
+
+        void ApplyFog()
+        {
+            RenderSettings.fog = applyFog;
+            if (!applyFog) return;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = fogColor;
+            RenderSettings.fogStartDistance = fogStart;
+            RenderSettings.fogEndDistance = fogEnd;
         }
 
         void OnValidate()
@@ -57,6 +80,7 @@ namespace Wrath.Core
         {
             if (!applied || asset == null) return;
             asset.renderScale = prevScale;
+            asset.shadowDistance = prevShadowDistance;
 #pragma warning disable 0618
             asset.upscalingFilter = prevFilter;
 #pragma warning restore 0618

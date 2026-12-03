@@ -127,7 +127,8 @@ namespace Wrath.Enemies
             health.healMultiplier = 0.3f;
             health.aimHeight = 0.3f;
             health.styleValue = 1500;
-            health.ResetHealth(maxHealth);
+            health.ResetHealth(maxHealth * Difficulty.EnemyHealth);
+            speedMul = Difficulty.EnemySpeed;
 
             body = GetComponent<CapsuleCollider>();
             if (body == null) body = gameObject.AddComponent<CapsuleCollider>();
@@ -297,7 +298,7 @@ namespace Wrath.Enemies
         IEnumerator PhaseTransition()
         {
             Phase = 2;
-            speedMul = 1.25f;
+            speedMul = 1.25f * Difficulty.EnemySpeed;
             health.Invulnerable = true;
             ResetTransient();
             visual.SetPose(Pose.Judgement, 8f);
@@ -899,7 +900,7 @@ namespace Wrath.Enemies
             }
 
             float charge = 0f;
-            float T = judgementChargeTime;
+            float T = judgementChargeTime * Difficulty.JudgementTime;
             while (charge < T)
             {
                 charge += Time.deltaTime;

@@ -31,7 +31,7 @@ Code and gameplay are in place. Most visuals are placeholders built from primiti
    git clone https://github.com/EduhxH/WRATH.git
    ```
 4. In Unity Hub, choose **Add → Add project from disk** and select the `WRATH` folder. The first import takes a few minutes, because Unity rebuilds `Library/` locally.
-5. Open `Assets/_Wrath/Scenes/WRATH_Demo_Arena.unity` and press **Play**, or use the menu **WRATH → Jogar Demo** (Play Demo).
+5. Open `Assets/_Wrath/Scenes/WRATH_Demo_Arena.unity` and press **Play**, or use the menu **WRATH → Jogar Demo** (Play Demo). The main menu opens first. To go straight into the fight while testing, untick **Show Main Menu** on the `GameDirector` object.
 
 The project has no Windows-only code: the importers and assets use portable paths, with the same letter case as on disk. So far it has only been run on Windows.
 
@@ -49,11 +49,34 @@ The project has no Windows-only code: the importers and assets use portable path
 | Alt fire (sword: hold = thrust) | Right mouse | LT |
 | Parry | F or middle mouse | RB |
 | Switch weapon | 1-4 / mouse wheel | Y |
-| Pause | Esc | Start |
+| Pause menu / back one level in menus | Esc | Start |
 | Restart (paused, dead or at the end) | R | Select |
+| Main menu (dead or at the end) | Esc | Start |
+| Menus | mouse, arrows + Enter | D-pad + A (LB / RB switch settings tabs) |
 
 ## What is in the demo
 
+- **Main menu:** it opens over the arena, with the camera slowly circling the room while the angel floats above the seal. Play flies the camera into the player's eyes.
+  - **Look:** glass buttons with glowing crimson borders. They glow, grow and get a light sweep on focus, and their letters spread and ripple. The "WRATH" title uses fire-gradient letters that flicker and glitch. Screens fade in with staggered buttons, and the menus use a custom cursor.
+  - **Living background:** the camera follows the mouse a little, and the angel looks at the cursor. Focusing a button makes the angel react: Play raises the sword, Saves calls the judgement, Settings spreads the wings, Exit folds them. Clicking the arena drops a pillar of light with lightning. Embers drift up through the room.
+  - **Difficulty:** PILGRIM, PENITENT, DAMNED, WRATH. Each level scales damage taken, healing, and the angel's health, speed and Divine Judgement charge time.
+  - **Saves:** 3 slots. They keep relics (a claimed relic is back on the sword at the start of the next run), best time, best rank, best style, runs, deaths and play time.
+  - **Settings:** everything applies immediately and is saved.
+    - Screen: resolution, window mode, V-Sync, FPS limit, FOV, render scale/pixels.
+    - Lighting: brightness, bloom, shadows, fog, vignette.
+    - Controls: mouse and gamepad sensitivity, invert Y.
+    - Audio: volumes, stored for the future audio system.
+    - Game: difficulty, screen shake, gore, subtitles.
+  - **Pause menu:** Resume, Settings, Restart, Main Menu.
+- **Sky:** an animated hell sky (`Shaders/HellSky.shader`). It has fire-lit clouds, a black eclipse with a burning corona, embers and lightning that lights the clouds and the arena. Strikes are frequent in the menu and rare during the fight.
+- **HUD:**
+  - Boss bar: a pixel-art frame drawn in code (`UI/BossBar.cs`). Phase 1 uses bone with a winged halo. When the halo cracks it turns into dark iron with horned skulls.
+    - The bar is animated: it drops in and fills up, and blood flows inside it with a passing sheen.
+    - Hits shake it and knock chips off, and the lost part drains slowly.
+    - The skull eyes and gems pulse, and below 25% the bar beats like a heart.
+    - When the boss dies, the frame cracks and falls.
+  - Weapon corner: the current weapon appears bottom-right as a silhouette, like ULTRAKILL. It's a snapshot of its 3D model, so new weapons get an icon automatically.
+  - Animated letters on the title messages and on the death screen.
 - **Movement:** fast running, dash, slide, a slam with bounce and shockwave, wall jumps, momentum-keeping jumps and Quake-style air control.
 - **Health:** enemy blood heals you when you are close, and parries heal too. Part of the damage you take is "hard damage", which blocks healing for a few seconds. Run from the fight and you don't heal: ADAPT OR DIE.
 - **Weapons:**
@@ -125,6 +148,15 @@ docs/images/    README images
 - **Editor menus:**
   - **WRATH → Criar Arena Demo** (Build Demo Arena) rebuilds the scene from code and **erases manual edits** to it. Put level changes in `WrathArenaBuilder.cs`, or make a new scene for hand-built levels.
   - **WRATH → Utilitários → Gerar Materiais em Resources** regenerates the materials.
+- **Menus, settings and saves:**
+  - The menus are built in code: `UI/WrathMenu.cs`, camera in `UI/MenuCamera.cs`.
+  - `UI/UIKit.cs` holds the palette (bone, crimson, ember), the procedural glass sprites, the `GlowButton` and the `AnimatedText` letter effect. `AnimatedText` must sit before any `Outline`/`Shadow` on a text; `UIKit.Animate(text)` handles that.
+  - `UI/HudArt.cs` draws the boss-bar frames pixel by pixel and makes the weapon icons.
+  - `GameDirector` drives the flow: menu, run, pause, death and end.
+  - Settings live in `Core/GameSettings.cs`. Call `GameSettings.Apply()` after changing them. They are stored in `<persistentDataPath>/settings.json`.
+  - Difficulty multipliers are in `Difficulty`, in the same file.
+  - Saves live in `Core/SaveSystem.cs`, stored as `<persistentDataPath>/saves/slot_N.json`. On Linux that is `~/.config/unity3d/<company>/<product>/`.
+  - To add a setting: add a field to `GameSettings`, apply it in `Apply()`, then add a row in the matching `Build...Rows` method of `WrathMenu`.
 - **Domain Reload is disabled** (Enter Play Mode settings). Static state must be reset in a `[RuntimeInitializeOnLoadMethod(SubsystemRegistration)]` method; see `GameEvents.cs`.
 - **Code structure:**
   - Gameplay talks through `Core/GameEvents.cs` (damage, kills, parries, style, subtitles, boss, enchantments).
@@ -154,7 +186,7 @@ docs/images/    README images
 - **Models still needed:**
   1. The protagonist's first-person arms
   2. The Husk (rigged)
-  3. The fallen angel. A low-poly version exists: `Resources/Models/fallen_angel.glb`, generated by `ArtSource/fallen_angel/build_fallen_angel.py` (Python 3 + numpy). To replace it, export a `.glb` with the same node names, all without rotation: `Pelvis`, `Spine`, `Head`, `Halo`, `HaloShard`, `Shoulder_L/R`, `Elbow_L/R`, `HandL/HandR`, `Sword` (blade along +Z in the bind pose, arms hanging down), `SwordBase`, `SwordTip`, `Wing_L/R` and `WingTip_L/R`. The poses live in `AngelVisual.cs`. Keep the material names (`Angel_Gold`, `Angel_Glow`, …): the phase 2 recolour looks them up by name.
+  3. The fallen angel. A low-poly version exists: `Resources/Models/fallen_angel.glb`, generated by `ArtSource/fallen_angel/build_fallen_angel.py` (Python 3 + numpy). To replace it, export a `.glb` with the same node names, all without rotation: `Pelvis`, `Spine`, `Head`, `Halo`, `HaloShard`, `Shoulder_L/R`, `Elbow_L/R`, `HandL/HandR`, `Sword` (blade along +Z in the bind pose, arms hanging down), `SwordBase`, `SwordTip`, `Wing_L/R` and `WingTip_L/R`. `Cape` (pivot at the shoulders) and `Tabard` (pivot at the belt) are optional: the code makes them sway with movement. The current model has about 12k flat-shaded triangles, with fingers, layered armour, a chain, folded and lined cloth, and about 190 feathers. The poses live in `AngelVisual.cs`. Keep the material names (`Angel_Gold`, `Angel_Glow`, …): the phase 2 recolour looks them up by name.
   4. The arena kit: floor, walls, pillars, seal, braziers
   5. The Halo Fragment pickup
   6. The team's own guns, to replace the LibreQuake ones
@@ -205,10 +237,10 @@ Planned: recorded pain groans layered into the climax of the industrial track (b
 - [ ] Load the Husk model the same way
 - [ ] Protagonist model and first-person arms
 - [ ] PS1-style shader (vertex snapping) to finish the look
-- [ ] Main menu and settings (sensitivity, FOV, volume)
+- [x] Main menu, difficulty, save slots and settings (screen, lighting, controls, audio, game)
 - [ ] Circles II-IX: one level, fallen angel and relic each (`Bloodthirst` and `Wrathfire` are already coded)
 - [ ] The three-headed final boss and the ending
-- [ ] Set Product/Company name (Project Settings → Player), test Linux builds, choose a license for the project
+- [ ] Set Product/Company name (Project Settings → Player): saves and settings are stored under them (today `DefaultCompany/My project`), so set it before players have saves. Also test Linux builds and choose a license for the project
 
 ## Working as a team
 
