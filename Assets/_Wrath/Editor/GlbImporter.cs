@@ -13,7 +13,9 @@ namespace Wrath.EditorTools
     /// Não lê esqueleto nem animação: para personagens animados, exportem .fbx (o Unity importa sozinho).
     /// Se um dia instalarem o pacote glTFast, apaguem este arquivo: os dois disputam a extensão .glb.
     /// </summary>
-    [ScriptedImporter(1, "glb")]
+    // Versão do importador: subam sempre que mudar o resultado da importação, e o Unity reimporta todos os .glb.
+    // 2: shader URP carregado pelo caminho, com dependência (refaz imports antigos que ficaram com o Standard magenta).
+    [ScriptedImporter(2, "glb")]
     public class GlbImporter : ScriptedImporter
     {
         [Tooltip("Multiplica o tamanho do modelo (o glTF já vem em metros).")]
@@ -43,10 +45,11 @@ namespace Wrath.EditorTools
             for (int i = 0; i < textures.Length; i++) textures[i] = CreateTexture(ctx, glb, i, baseName);
 
             // ---- materiais ----
+            var shaders = new UrpShaders(ctx, baseName + ".glb");
             var materials = new Material[glb.Materials.Count];
             for (int i = 0; i < materials.Length; i++)
             {
-                materials[i] = CreateMaterial(glb.Materials[i], textures, baseName + "_mat" + i);
+                materials[i] = CreateMaterial(glb.Materials[i], textures, baseName + "_mat" + i, shaders);
                 ctx.AddObjectToAsset("mat_" + i, materials[i]);
             }
             Material fallback = null;
@@ -80,7 +83,7 @@ namespace Wrath.EditorTools
                     {
                         if (fallback == null)
                         {
-                            fallback = CreateMaterial(new GlbModel.MaterialDef { Name = baseName + "_default", Metallic = 0f, Roughness = 0.8f }, textures, baseName + "_default");
+                            fallback = CreateMaterial(new GlbModel.MaterialDef { Name = baseName + "_default", Metallic = 0f, Roughness = 0.8f }, textures, baseName + "_default", shaders);
                             ctx.AddObjectToAsset("mat_default", fallback);
                         }
                         mats[s] = fallback;
@@ -206,12 +209,10 @@ namespace Wrath.EditorTools
             }
         }
 
-        static Material CreateMaterial(GlbModel.MaterialDef md, Texture2D[] textures, string fallbackName)
+        static Material CreateMaterial(GlbModel.MaterialDef md, Texture2D[] textures, string fallbackName, UrpShaders shaders)
         {
             bool unlit = md.Unlit;
-            var shader = Shader.Find(unlit ? "Universal Render Pipeline/Unlit" : "Universal Render Pipeline/Lit");
-            if (shader == null) shader = Shader.Find(unlit ? "Unlit/Texture" : "Standard");
-            var mat = new Material(shader) { name = string.IsNullOrEmpty(md.Name) ? fallbackName : md.Name };
+            var mat = new Material(shaders.Get(unlit)) { name = string.IsNullOrEmpty(md.Name) ? fallbackName : md.Name };
 
             // fatores do glTF são lineares; SetColor espera sRGB
             var baseColor = new Color(md.BaseColor[0], md.BaseColor[1], md.BaseColor[2], md.BaseColor[3]).gamma;
@@ -271,5 +272,56 @@ namespace Wrath.EditorTools
         }
 
         static Texture2D Pick(Texture2D[] textures, int index) => index >= 0 && index < textures.Length ? textures[index] : null;
+
+        /// <summary>
+        /// Acha os shaders URP/Lit e URP/Unlit para uma importação. Num clone novo o Unity pode importar o .glb antes de
+        /// carregar os shaders do URP: aí Shader.Find devolve null, e o fallback antigo (Standard) ficava gravado no import
+        /// e aparecia magenta no jogo até alguém dar Reimport. Por isso o shader é carregado pelo caminho do arquivo no
+        /// pacote, com dependência declarada: quando o shader é importado (ou muda), o Unity reimporta o .glb sozinho.
+        /// </summary>
+        sealed class UrpShaders
+        {
+            const string LitPath = "Packages/com.unity.render-pipelines.universal/Shaders/Lit.shader";
+            const string UnlitPath = "Packages/com.unity.render-pipelines.universal/Shaders/Unlit.shader";
+
+            readonly AssetImportContext ctx;
+            readonly string fileName;
+            Shader lit, unlit;
+
+            public UrpShaders(AssetImportContext ctx, string fileName)
+            {
+                this.ctx = ctx;
+                this.fileName = fileName;
+            }
+
+            public Shader Get(bool wantUnlit)
+            {
+                if (wantUnlit)
+                {
+                    if (unlit == null) unlit = Resolve(UnlitPath, "Universal Render Pipeline/Unlit", "Unlit/Texture");
+                    return unlit;
+                }
+                if (lit == null) lit = Resolve(LitPath, "Universal Render Pipeline/Lit", "Standard");
+                return lit;
+            }
+
+            Shader Resolve(string path, string urpName, string builtInName)
+            {
+                // a dependência é declarada antes de ler o shader e fica registrada mesmo se ele ainda não existir,
+                // para o .glb ser refeito quando ele aparecer
+                ctx.DependsOnArtifact(path);
+                var shader = UnityEditor.AssetDatabase.LoadAssetAtPath<Shader>(path);
+                if (shader == null) shader = Shader.Find(urpName);
+                if (shader != null) return shader;
+
+                // sem URP: usa o shader do pipeline antigo só para não quebrar a importação, mas avisa (fica magenta)
+                ctx.LogImportWarning(fileName + ": shader '" + urpName + "' não encontrado (" + path + "); os materiais "
+                    + "ficaram com '" + builtInName + "' e vão aparecer magenta. O arquivo é reimportado sozinho quando o "
+                    + "shader carregar; se continuar magenta, confira o pacote URP e clique com o direito no .glb > Reimport.");
+                shader = Shader.Find(builtInName);
+                if (shader == null) shader = Shader.Find("Hidden/InternalErrorShader");
+                return shader;
+            }
+        }
     }
 }
