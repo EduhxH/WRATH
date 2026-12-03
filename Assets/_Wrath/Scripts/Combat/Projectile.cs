@@ -81,8 +81,9 @@ namespace Wrath.Combat
                     radius = 0.35f; parryable = true; scale = Vector3.one * 0.7f; weaponId = "holy_orb";
                     break;
                 case ProjectileKind.Feather:
-                    radius = 0.22f; parryable = true; shape = PrimitiveType.Cube; scale = new Vector3(0.08f, 0.25f, 0.9f);
-                    mat = WrathMaterials.AngelWing; trailWidth = 0.15f; trailTime = 0.1f; weaponId = "feather";
+                    // pena-lâmina dourada (triângulos brilhantes) com rastro luminoso
+                    radius = 0.24f; parryable = true; scale = new Vector3(1.5f, 1.5f, 1.5f);
+                    mat = WrathMaterials.GoldFeather; trailWidth = 0.22f; trailTime = 0.22f; trailColor = new Color(1f, 0.8f, 0.35f); weaponId = "feather";
                     break;
                 case ProjectileKind.Nail:
                     radius = 0.12f; parryable = false; shape = PrimitiveType.Cube; scale = new Vector3(0.05f, 0.05f, 0.45f);
@@ -98,8 +99,18 @@ namespace Wrath.Combat
                     break;
             }
 
-            var vis = GameObject.CreatePrimitive(shape);
-            DestroyImmediate(vis.GetComponent<Collider>());
+            GameObject vis;
+            if (Kind == ProjectileKind.Feather)
+            {
+                vis = new GameObject("Visual");
+                vis.AddComponent<MeshFilter>().sharedMesh = Enemies.AngelFX.FeatherBlade;
+                vis.AddComponent<MeshRenderer>();
+            }
+            else
+            {
+                vis = GameObject.CreatePrimitive(shape);
+                DestroyImmediate(vis.GetComponent<Collider>());
+            }
             vis.name = "Visual";
             vis.transform.SetParent(transform, false);
             vis.transform.localScale = scale;
@@ -255,6 +266,18 @@ namespace Wrath.Combat
                 trail.startWidth *= 1.5f;
             }
             transform.rotation = Quaternion.LookRotation(newDirection);
+        }
+
+        /// <summary>Troca o material do corpo e a cor do rastro (ex.: penas carmesim na fase 2 do anjo).</summary>
+        public void Recolor(string materialName, Color trailColor)
+        {
+            if (HasBeenParried) return;
+            if (body != null) body.sharedMaterial = WrathMaterials.Get(materialName);
+            if (trail != null)
+            {
+                trail.startColor = trailColor;
+                trail.endColor = new Color(trailColor.r, trailColor.g, trailColor.b, 0f);
+            }
         }
 
         /// <summary>A espada corta o projétil no ar (sem devolver).</summary>
