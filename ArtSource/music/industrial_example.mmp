@@ -587,7 +587,7 @@
       </track>
       <track muted="0" type="0" name="ThunderFar" solo="0">
         <instrumenttrack pan="0" fxch="0" pitchrange="1" pitch="0" basenote="57" vol="46" usemasterpitch="1">
-          <instrument name="audiofileprocessor"><audiofileprocessor src="/home/Sunless/Projects/WRATH/Tools/music/sfx/thunder_far.wav" amp="100" sframe="0" eframe="1" lframe="0" looped="0" reversed="0" stutter="0" interp="1"/></instrument>
+          <instrument name="audiofileprocessor"><audiofileprocessor src="/home/Sunless/Projects/WRATH/ArtSource/music/sfx/thunder_far.wav" amp="100" sframe="0" eframe="1" lframe="0" looped="0" reversed="0" stutter="0" interp="1"/></instrument>
           <eldata fres="0.5" ftype="0" fcut="14000" fwet="0">
             <elvol lspd_denominator="4" sustain="1" pdel="0" userwavefile="" dec="0.5" lamt="0" syncmode="0" latt="0" rel="0.1" amt="0" x100="0" att="0" lpdel="0" hold="0" lshp="0" lspd="0.1" ctlenvamt="0" lspd_numerator="4"/>
             <elcut lspd_denominator="4" sustain="1" pdel="0" userwavefile="" dec="0.5" lamt="0" syncmode="0" latt="0" rel="0.1" amt="0" x100="0" att="0" lpdel="0" hold="0" lshp="0" lspd="0.1" ctlenvamt="0" lspd_numerator="4"/>
@@ -610,7 +610,7 @@
       </track>
       <track muted="0" type="0" name="ThunderNear" solo="0">
         <instrumenttrack pan="0" fxch="0" pitchrange="1" pitch="0" basenote="57" vol="48" usemasterpitch="1">
-          <instrument name="audiofileprocessor"><audiofileprocessor src="/home/Sunless/Projects/WRATH/Tools/music/sfx/thunder_near.wav" amp="100" sframe="0" eframe="1" lframe="0" looped="0" reversed="0" stutter="0" interp="1"/></instrument>
+          <instrument name="audiofileprocessor"><audiofileprocessor src="/home/Sunless/Projects/WRATH/ArtSource/music/sfx/thunder_near.wav" amp="100" sframe="0" eframe="1" lframe="0" looped="0" reversed="0" stutter="0" interp="1"/></instrument>
           <eldata fres="0.5" ftype="0" fcut="14000" fwet="0">
             <elvol lspd_denominator="4" sustain="1" pdel="0" userwavefile="" dec="0.5" lamt="0" syncmode="0" latt="0" rel="0.1" amt="0" x100="0" att="0" lpdel="0" hold="0" lshp="0" lspd="0.1" ctlenvamt="0" lspd_numerator="4"/>
             <elcut lspd_denominator="4" sustain="1" pdel="0" userwavefile="" dec="0.5" lamt="0" syncmode="0" latt="0" rel="0.1" amt="0" x100="0" att="0" lpdel="0" hold="0" lshp="0" lspd="0.1" ctlenvamt="0" lspd_numerator="4"/>

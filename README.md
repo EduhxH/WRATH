@@ -14,7 +14,7 @@ A devout human carries the Sword of Eden down the nine circles of hell to kill t
 ## Status
 
 Playable prototype: **Circle I (Limbo)**, a boss arena against **THE FIRST FALLEN**.
-Code and gameplay are in place. Most visuals are placeholders built from primitives. There is **no audio yet**.
+Code and gameplay are in place. Most visuals are placeholders built from primitives. The first music and ambience files are in (see [Audio so far](#audio-so-far)), but **nothing plays them yet**: the audio system is still to do.
 
 ## Getting started (Windows, Linux, macOS)
 
@@ -78,9 +78,11 @@ Assets/_Wrath/
                 Enemies, Gore, Style, UI (HUD built in code), Quake (.mdl animation)
   Editor/       WRATH menu: the arena builder, plus importers for .glb (glTF) and .mdl (Quake 1)
   Scenes/       WRATH_Demo_Arena.unity
-  Resources/    Models/ (models loaded by the game) and WrathMaterials/ (generated)
+  Resources/    Models/ (models loaded by the game), Audio/ (music, ambience)
+                and WrathMaterials/ (generated)
   Generated/    environment materials, textures, meshes and post-processing (generated)
   ThirdParty/   LibreQuake models and palette (BSD-3)
+ArtSource/music/  LMMS projects and the Python scripts that generate the music
 docs/images/    README images
 ```
 
@@ -148,6 +150,20 @@ The game is silent today. A developer still has to add the audio system that loa
   - **Ambience:** Limbo ambience, fire crackle.
 - **Licensing:** use only your own sounds or freely licensed ones (CC0, BSD…), and list any third-party sound in the Credits below. LibreQuake has BSD-3 sounds you can use as placeholders.
 
+### Audio so far
+
+All tracks are original, in A minor, and loop seamlessly (16 bars, peaks at about -1 dBFS). They are first drafts: the team still has to pick which one goes where (menu, boss phases, victory). Sources and how to re-render them: `ArtSource/music/README.md`.
+
+| File (`Assets/_Wrath/Resources/Audio/…`) | What it is | Length |
+|---|---|---|
+| `music/music_industrial.ogg` | Dark industrial techno, 128 BPM: distorted kick, rolling bass, metal clanks, eerie synth stabs. The main direction: it should scare, not make you dance. Candidate for combat or the boss. | 30 s |
+| `music/music_epic.ogg` | Epic, 120 BPM: strings, pulsing bass, taiko-style drums, brass melody. | 32 s |
+| `music/music_sad.ogg` | Slow sad ambient, 90 BPM: drone, organ chords, bell melody. Candidate for the menu or Limbo exploration. | 43 s |
+| `ambience/thunder_near_01.ogg` | Close lightning strike: crack, then a rolling rumble. Synthesized. | 6 s |
+| `ambience/thunder_far_01.ogg` | Distant thunder roll. Synthesized. | 7 s |
+
+Planned: recorded pain groans layered into the climax of the industrial track (bars 9-16).
+
 ## Roadmap
 
 - [ ] Audio system plus hooks for the sounds above
@@ -169,4 +185,5 @@ The game is silent today. A developer still has to add the audio system that loa
 ## Credits
 
 - **LibreQuake project:** viewmodel and gib models, palette (BSD-3-Clause). See `Assets/_Wrath/ThirdParty/LibreQuake/COPYING` and `ATTRIBUTION.txt`. Credit "LibreQuake project" in the game. Their GPL QuakeC code was not used.
+- **Music and thunder:** made by the team in LMMS and with Python scripts (`ArtSource/music/`). The drum and percussion one-shots come from the sample library bundled with LMMS; check their license before a public release.
 - **Inspirations:** ULTRAKILL and Quake. No ULTRAKILL code or assets are used: the decompiled source was deliberately left out (copyright). Game mechanics are not copyrightable, so everything was reimplemented from scratch.
