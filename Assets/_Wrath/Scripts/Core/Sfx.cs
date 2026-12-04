@@ -32,7 +32,7 @@ namespace Wrath.Core
         {
             { "player/footstep", 0.3f }, { "player/jump", 0.45f }, { "player/land", 0.7f }, { "player/wall_jump", 0.6f },
             { "player/dash", 0.6f }, { "player/slide_loop", 0.4f }, { "player/slam_impact", 0.9f }, { "player/hurt", 0.8f },
-            { "player/heal", 0.45f }, { "player/death", 1f },
+            { "player/heal", 0.45f }, { "player/death", 1f }, { "player/heartbeat_loop", 0.8f },
             { "player/parry_deflect", 0.9f }, { "player/parry_punch", 0.8f }, { "player/parry_stun", 0.6f },
 
             { "weapons/sword_swing", 0.6f }, { "weapons/sword_hit_flesh", 0.8f }, { "weapons/sword_cut_projectile", 0.6f },
@@ -219,6 +219,16 @@ namespace Wrath.Core
             if (fade <= 0f || v.waiting) { v.src.Stop(); Release(v); return; }
             v.stopping = true;
             v.fadeSpeed = 1f / fade;
+        }
+
+        /// <summary>Muda o volume (antes do Mix) e o pitch de um som tocando. Ex.: o coração bate mais forte e rápido com menos vida.</summary>
+        public static void Set(SfxHandle h, float volume, float pitch)
+        {
+            if (instance == null || !h.IsValid) return;
+            var v = instance.voices[h.voice];
+            if (!v.active || v.id != h.id) return;
+            v.volume = Mathf.Max(0f, volume) * MixOf(v.key);
+            v.src.pitch = Mathf.Clamp(pitch, 0.1f, 3f);
         }
 
         public static bool IsPlaying(SfxHandle h)

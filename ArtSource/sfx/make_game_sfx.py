@@ -652,6 +652,17 @@ def rocket_draw():
     hiss = hp(noise(0.3), 3000) * env(0.3, [(0, 0), (0.1, 0.3), (0.3, 0)])
     return mix((clunk, 1, 0), (clack(1800, 0.15), 0.7, 0.15), (hiss, 0.5, 0.2))
 
+# ---------- low health ----------
+def heartbeat_loop():
+    # 4 beats at 80 BPM (lub-dub), exactly 3 s: every tail ends before the loop point, so it loops seamlessly.
+    # The game raises volume and pitch (= faster beat) as health drops.
+    d = 3.0; out = np.zeros(int(d * SR))
+    for k in range(4):
+        for off, f, g in [(0.0, 55, 1.0), (0.2, 68, 0.6)]:
+            b = drive(osc(sweep(f * 1.6, f, 0.16), 0.16) * dec(0.16, 0.045, 0.004), 2) * g
+            a = int((k * 0.75 + off) * SR); out[a:a + len(b)] += b
+    return lp(out, 300)
+
 # ---------- the list ----------
 SOUNDS = [
     ('player', 'footstep_01', lambda: footstep(0)), ('player', 'footstep_02', lambda: footstep(1)),
@@ -660,6 +671,7 @@ SOUNDS = [
     ('player', 'dash_01', dash), ('player', 'slide_loop', slide_loop), ('player', 'slam_impact_01', slam_impact),
     ('player', 'hurt_01', lambda: hurt(0)), ('player', 'hurt_02', lambda: hurt(1)), ('player', 'hurt_03', lambda: hurt(2)),
     ('player', 'heal_01', heal), ('player', 'death_01', death),
+    ('player', 'heartbeat_loop', heartbeat_loop),
     ('player', 'parry_deflect_01', parry_deflect), ('player', 'parry_punch_01', parry_punch), ('player', 'parry_stun_01', parry_stun),
     ('weapons', 'sword_swing_01', lambda: swing(0)), ('weapons', 'sword_swing_02', lambda: swing(1)), ('weapons', 'sword_swing_03', lambda: swing(2)),
     ('weapons', 'sword_hit_flesh_01', lambda: hit_flesh(0)), ('weapons', 'sword_hit_flesh_02', lambda: hit_flesh(1)), ('weapons', 'sword_hit_flesh_03', lambda: hit_flesh(2)),
@@ -697,7 +709,7 @@ SOUNDS = [
     ('ui', 'ui_death_screen_01', death_screen),
     ('ambience', 'limbo_ambience', limbo_ambience), ('ambience', 'fire_crackle', fire_crackle),
 ]
-LOOPS = {'slide_loop', 'rocket_flight_loop', 'limbo_ambience', 'fire_crackle'}
+LOOPS = {'slide_loop', 'rocket_flight_loop', 'limbo_ambience', 'fire_crackle', 'heartbeat_loop'}
 
 if __name__ == '__main__':
     only = sys.argv[1:]

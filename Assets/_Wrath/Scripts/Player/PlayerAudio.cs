@@ -4,7 +4,8 @@ using Wrath.Core;
 namespace Wrath.Player
 {
     /// <summary>
-    /// Sons do próprio jogador: passos, pulo, wall jump, dash, slide (loop), aterrissagem, slam, dano, cura e morte.
+    /// Sons do próprio jogador: passos, pulo, wall jump, dash, slide (loop), aterrissagem, slam, dano, cura e morte,
+    /// e o coração batendo com pouca vida.
     /// Ouve os eventos do PlayerMotor e do GameEvents; o parry e as armas tocam os próprios sons.
     /// O WrathPlayer adiciona este componente sozinho.
     /// </summary>
@@ -14,11 +15,13 @@ namespace Wrath.Player
         public float stepsPerSecond = 3.5f;
         [Tooltip("Velocidade de queda (m/s) a partir da qual a aterrissagem soa pesada.")]
         public float heavyLandingSpeed = 10f;
+        [Tooltip("Abaixo desta fração da vida o coração começa a bater: mais alto e mais rápido quanto menos vida.")]
+        [Range(0f, 1f)] public float heartbeatBelow = 0.3f;
 
         PlayerMotor motor;
         PlayerHealth health;
         float stepPhase;
-        SfxHandle slide;
+        SfxHandle slide, heart;
         float healPending, lastHealSound = -10f, lastHealTime = -10f;
 
         void Awake()
@@ -58,7 +61,8 @@ namespace Wrath.Player
             GameEvents.PlayerHealed -= OnHealed;
             GameEvents.PlayerDied -= OnDied;
             Sfx.Stop(slide, 0f);
-            slide = default;
+            Sfx.Stop(heart, 0f);
+            slide = heart = default;
         }
 
         void Update()
@@ -83,6 +87,27 @@ namespace Wrath.Player
             {
                 Sfx.Stop(slide, 0.12f);
                 slide = default;
+            }
+
+            Heartbeat();
+        }
+
+        /// <summary>Coração com pouca vida (para só 5% acima do limite, para não ligar e desligar na beirada).</summary>
+        void Heartbeat()
+        {
+            float life = health.maxHealth > 0f ? health.Health / health.maxHealth : 1f;
+            bool beating = Sfx.IsPlaying(heart);
+            if (life < heartbeatBelow || (beating && life < heartbeatBelow + 0.05f))
+            {
+                float danger = Mathf.Clamp01(1f - life / Mathf.Max(0.01f, heartbeatBelow));   // 0 no limite, 1 quase morto
+                float volume = 0.5f + 0.5f * danger, pitch = 1f + 0.35f * danger;
+                if (beating) Sfx.Set(heart, volume, pitch);
+                else heart = Sfx.Play2D("player/heartbeat_loop", volume, pitch, loop: true, pitchJitter: 0f, maxInstances: 1, priority: 15);
+            }
+            else if (beating)
+            {
+                Sfx.Stop(heart, 0.6f);
+                heart = default;
             }
         }
 
@@ -128,7 +153,8 @@ namespace Wrath.Player
         void OnDied()
         {
             Sfx.Stop(slide, 0.05f);
-            slide = default;
+            Sfx.Stop(heart, 0.3f);   // o coração para
+            slide = heart = default;
             Sfx.Play2D("player/death", pitchJitter: 0f, priority: 0);
         }
     }
