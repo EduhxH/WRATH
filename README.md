@@ -325,6 +325,22 @@ Planned: recorded pain groans layered into the climax of the industrial track (b
 
 Newest first: what changed, what is half done and what comes next, so anyone can pick the work up.
 
+### 2026-12-04 (later): Act 3 is harder, new hazards
+
+- **Done**
+  - Act 2 → Act 3 is wired: the sanctuary floor collapse preloads and lands in `WRATH_Act3_RunForYourLife` (`Spawn_Start`, health/armed state carried by `LevelHandoff`, a shorter intro fall when arriving). The abyss under the arena is now a dark starry void with pale gold motes and light shafts.
+  - Harder run: fewer rest chunks (2 instead of 7) and a new hazard on most chunks, on a ramp (`ChunkPatterns.HazardTable`):
+    - 0–30%: **light seals** (`DestructibleBarrier`): a golden wall with an orb; shoot the orb while running (weapons are back in Act 3, parry stays off). Running into the wall is a stumble.
+    - 30–70%: **stone lintels** to slide under, **golden lasers** low (jump) or high (slide, or jump on time), **sweeping lasers** that come at you (`SweepingLaserHazard`), and **meteors** (`MeteorStrikeSpawner`, chunks 12–30): a gold ring marks the impact 1.4 s ahead, never next to a row or another hazard.
+    - 70–100%: **low-gravity gates** over a 16 m gap with floating rocks to dodge in the air (`GravityFlipZone`, ×0.32 gravity for 2.6 s), and the **inversion gate**: the camera rolls 180° and A/D + mouse are mirrored to the end (a camera trick, the physics stay the same). The temple exit adds 90° more.
+  - Hazards are pooled with their chunk, wake up by time-to-player (like the obstacle telegraphs), use pale gold (the angel's light; ground danger stays ember red) and show a one-time control hint.
+- **Not tested in Play mode yet** (code compiles). Tune in `ChunkPatterns.HazardTable`, `MeteorStrikeSpawner.intervalStart/End` and the constants at the top of each hazard script.
+- **Next**
+  - Play the whole run and tune distances (the low-gravity gap, the sweeping laser speed, meteor rate).
+  - Update `docs/INTEGRATION.md` (Act 3 scene name, `Spawn_Start`, abyss colors) and `docs/ACT3_RUN_FOR_YOUR_LIFE.md` (hazards).
+  - Act 4 hook: the temple exit returns to the title screen until an Act 4 scene exists.
+- **After pulling:** run **WRATH → Utilitários → Gerar Materiais do Ato 3**, then **WRATH → Criar Ato 3 (Run for Your Life)** (the scene needs `Player_Master` + `Spawn_Start`). Tell the teammate that `Shared/Scripts/LevelHandoff.cs`, `SanctuaryBuilder.cs` and `Level12World.cs` were edited for the hand-off.
+
 ### 2026-12-04: Act 3 merged with Acts 1-2
 
 - **Done**

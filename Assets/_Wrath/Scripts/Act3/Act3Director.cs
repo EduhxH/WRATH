@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Wrath.Core;
@@ -40,6 +41,7 @@ namespace Wrath.Act3
 
         ChunkSpawner spawner;
         ObstacleTelegraphSystem telegraph;
+        MeteorStrikeSpawner meteors;
         ChaseRunner runner;
         ChaseAtmosphere atmosphere;
         ChaseAudio chaseAudio;
@@ -49,6 +51,7 @@ namespace Wrath.Act3
         GameObject clouds;
         bool running, dead, ended, exiting, templeAwake, upDownStarted, arrivedFromAct2;
         bool hintLane, hintJump, hintDash;
+        readonly HashSet<HazardKind> hinted = new HashSet<HazardKind>();
         int lastSealPassed = -1;
         float sessionPlayTime;
         float defaultMaxFall = 75f;
@@ -120,7 +123,8 @@ namespace Wrath.Act3
             chaseAudio = audioGo.AddComponent<ChaseAudio>();
 
             var whud = WrathHUD.Create();
-            whud.SetWeaponPanelVisible(false);
+            meteors = gameObject.AddComponent<MeteorStrikeSpawner>();
+            whud.SetWeaponPanelVisible(true);   // armas na mão: os selos de luz quebram com um tiro no orbe
             whud.SetCrosshairVisible(true);   // selos com orbe: atirar correndo
             menu = WrathMenu.Create(this);
         }
@@ -129,6 +133,8 @@ namespace Wrath.Act3
         {
             GameEvents.PlayerDied += OnPlayerDied;
             LevelEvents.OnLevel3Spawned += OnArrivedFromAct2;
+            ChaseHazard.Woke += OnHazardWoke;
+            ChaseHazard.Triggered += OnHazardTriggered;
         }
 
         /// <summary>LevelHandoff: o jogador caiu do chão da arena do Ato 2 (roda antes do Start).</summary>
@@ -138,6 +144,8 @@ namespace Wrath.Act3
         {
             GameEvents.PlayerDied -= OnPlayerDied;
             LevelEvents.OnLevel3Spawned -= OnArrivedFromAct2;
+            ChaseHazard.Woke -= OnHazardWoke;
+            ChaseHazard.Triggered -= OnHazardTriggered;
             if (runner != null)
             {
                 runner.Stumbled -= OnStumbled;
@@ -160,6 +168,7 @@ namespace Wrath.Act3
 
             telegraph.Init(tuning, runner, angel);
             spawner.Init(tuning, seed, startIndex, telegraph);
+            meteors.Init(runner, spawner);
             runner.Configure(tuning, corridorSpace, spawner.DoorZ, spawner);
             angel.Init(tuning, runner, spawner);
             atmosphere.Init(runner, tuning);
@@ -365,7 +374,7 @@ namespace Wrath.Act3
             // Up is Down: nos últimos 50 m a gravidade falha, a câmera balança e a luz do templo cresce
             float toDoor = spawner.DoorZ - p.z;
             float u = Mathf.Clamp01(1f - toDoor / 50f);
-            if (runner.Running) player.Motor.GravityScale = Mathf.Lerp(1f, 0.6f, u);   // na queda de entrada a gravidade é outra
+            if (runner.Running) player.Motor.GravityScale = Mathf.Lerp(1f, 0.6f, u) * runner.GravityMultiplier;   // na queda de entrada a gravidade é outra
             runner.Wobble = u;
             atmosphere.ExitBlend = 0.3f * u;
             // nos últimos metros a luz da porta já começa a engolir a tela: a travessia não é um corte seco
@@ -445,6 +454,7 @@ namespace Wrath.Act3
             exiting = true;
             PendingCheckpoint = -1;
             angel.StopAt(spawner.DoorZ - 16f);
+            meteors.Stop();
             runner.SetRunning(false);
             var motor = player.Motor;
             motor.InputLocked = true;
@@ -459,13 +469,14 @@ namespace Wrath.Act3
 
             // dentro da cela: freia curto (a sala de luz tem ~13 m) enquanto tudo vira branco e a câmera gira
             float p0 = player.Camera.Pitch, t = 0f, e0 = atmosphere.ExitBlend, w0 = atmosphere.Whiteout;
+            float exitRoll = runner.Inverted ? 90f : 180f;   // já de cabeça para baixo: mais 90° (270° no total)
             const float T = 2.2f;
             while (t < T)
             {
                 t += Time.deltaTime;
                 float k = Mathf.SmoothStep(0f, 1f, t / T);
                 motor.SetHorizontalVelocity(Vector3.forward * Mathf.Lerp(v0, 1.5f, Mathf.SmoothStep(0f, 1f, t / 0.8f)));
-                runner.RollOverride = 180f * k;
+                runner.RollOverride = exitRoll * k;
                 runner.FovOverride = 14f * k;
                 player.Camera.SetLook(0f, Mathf.Lerp(p0, -12f, k));
                 atmosphere.ExitBlend = Mathf.Lerp(e0, 1f, k);
@@ -499,6 +510,36 @@ namespace Wrath.Act3
         }
 
         void OnNearMissed(SummonedObstacle o) => hud.Pop("CLOSE CALL", UIKit.Ember, 0.6f);
+
+        /// <summary>Primeira vez que cada perigo novo acorda: a dica do controle certo.</summary>
+        void OnHazardWoke(ChaseHazard h)
+        {
+            if (hud == null || dead || ended) return;
+            var key = h.kind == HazardKind.SweepLaser && h.Param == 1 ? HazardKind.LaserHigh : h.kind;
+            if (!hinted.Add(key)) return;
+            switch (key)
+            {
+                case HazardKind.Barrier: hud.Hint("SHOOT THE ORB  —  BREAK THE SEAL", 3.5f); break;
+                case HazardKind.StoneBeam: hud.Hint("CTRL  —  SLIDE UNDER", 3f); break;
+                case HazardKind.LaserHigh: hud.Hint("CTRL  —  SLIDE UNDER THE LIGHT", 3f); break;
+                case HazardKind.LaserLow: hud.Hint("SPACE  —  JUMP THE LIGHT", 3f); break;
+                case HazardKind.SweepLaser: hud.Hint("IT SWEEPS TOWARD YOU  —  JUMP", 3f); break;
+                case HazardKind.LowGravity: hud.Hint("THE GROUND FAILS  —  JUMP AND FLOAT  ·  A / D IN THE AIR", 3.5f); break;
+            }
+        }
+
+        /// <summary>Orbe quebrado, gravidade baixa, inversão.</summary>
+        void OnHazardTriggered(ChaseHazard h)
+        {
+            if (hud == null || dead || ended) return;
+            var gold = new Color(0.95f, 0.86f, 0.62f);
+            switch (h.kind)
+            {
+                case HazardKind.Barrier: hud.Pop("SEAL BROKEN", gold, 0.8f); break;
+                case HazardKind.LowGravity: hud.Pop("WEIGHTLESS", gold, 1f); atmosphere.LensKick(0.4f); break;
+                case HazardKind.Invert: hud.Pop("UP IS DOWN", gold, 1.6f); atmosphere.LensKick(0.8f); break;
+            }
+        }
 
         void OnPlayerDied()
         {

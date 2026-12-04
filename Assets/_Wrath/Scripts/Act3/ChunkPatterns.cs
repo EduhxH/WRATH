@@ -42,15 +42,58 @@ namespace Wrath.Act3
         /// <summary>34 módulos × 24 m = 816 m. A porta do templo fica no módulo 33, em z local 15,5 (807,5 m).</summary>
         public static readonly ChaseBeat[] Script =
         {
-            E, R, R,                                // 0-2   pouso, o anjo chega
-            T1, T1, R, T1, T2, T1, T2, R,           // 3-10  aprender: desviar, pular, buraco
+            E, R,                                   // 0-1   pouso, o anjo chega
+            T1, T1, T1, T2, T1, T2, T2, T3, T2,     // 2-10  aprender (desviar, pular, buraco) + selos de luz: atirar no orbe
             S,                                      // 11    selo 1
-            T2, T3, T2, T3, R, T3, T4, T3,          // 12-19 combinações
+            T3, T3, T4, T3, R, T4, T4, T3,          // 12-19 vigas, lasers, lasers que varrem, meteoros
             S,                                      // 20    selo 2
-            T4, T4, T5, R, T4, T5, T5, R, T5, T5,   // 21-30 as três faixas fechadas
+            T4, T5, T4, T5, T5, T4, T5, T5, T5, T5, // 21-30 gravidade baixa sobre vãos, a inversão, tudo junto
             U, U,                                   // 31-32 Up is Down (a subida até o templo)
             X,                                      // 33    o templo
         };
+
+        /// <summary>
+        /// Perigos novos (no máximo um por módulo), entre a fileira do módulo anterior e a deste:
+        /// 0-30% selos de luz (DestructibleBarrier: atirar no orbe correndo);
+        /// 30-70% vigas e lasers (SweepingLaserHazard: deslizar ou pular) + meteoros (MeteorStrikeSpawner, módulos 12-30);
+        /// 70-100% gravidade baixa sobre vãos e o portal da inversão (GravityFlipZone; esses módulos não têm fileira).
+        /// param: SweepLaser 0 = baixo (pular), 1 = alto (deslizar). LowGravity: sorteado (faixas das pedras).
+        /// </summary>
+        static readonly (int index, HazardKind kind, int param)[] HazardTable =
+        {
+            (5, HazardKind.Barrier, 0), (8, HazardKind.Barrier, 0),
+            (12, HazardKind.StoneBeam, 0), (13, HazardKind.LaserLow, 0), (15, HazardKind.Barrier, 0),
+            (17, HazardKind.LaserHigh, 0), (18, HazardKind.SweepLaser, 0), (19, HazardKind.StoneBeam, 0),
+            (21, HazardKind.SweepLaser, 1), (22, HazardKind.LaserLow, 0), (23, HazardKind.Barrier, 0),
+            (24, HazardKind.LowGravity, 0), (26, HazardKind.Invert, 0), (27, HazardKind.LaserLow, 0),
+            (28, HazardKind.LowGravity, 0), (29, HazardKind.SweepLaser, 1), (30, HazardKind.Barrier, 0),
+        };
+
+        /// <summary>O perigo novo do módulo (z local), se houver.</summary>
+        public static bool HazardAt(int index, int seed, out HazardSpec spec)
+        {
+            spec = default;
+            foreach (var e in HazardTable)
+            {
+                if (e.index != index) continue;
+                spec.kind = e.kind;
+                spec.param = e.param;
+                switch (e.kind)
+                {
+                    case HazardKind.SweepLaser: spec.z = 20f; break;   // acende no fim do módulo e vem na direção do jogador
+                    case HazardKind.Invert: spec.z = 4f; break;
+                    case HazardKind.LowGravity:
+                        spec.z = 0f;   // o portal no começo; o vão de 8 a 24
+                        var rng = Rng(seed, index, 3);
+                        int a = rng.Next(3), b = (a + 1 + rng.Next(2)) % 3;
+                        spec.param = a + 3 * b;
+                        break;
+                    default: spec.z = 2f; break;
+                }
+                return true;
+            }
+            return false;
+        }
 
         public static int ExitIndex => Script.Length - 1;
 
@@ -96,8 +139,12 @@ namespace Wrath.Act3
         {
             int tier = TierOf(BeatAt(index));
             if (tier == 0) return;
+            // os portais (gravidade baixa, inversão) ocupam o módulo inteiro: sem fileira
+            if (HazardAt(index, seed, out var hz) && (hz.kind == HazardKind.LowGravity || hz.kind == HazardKind.Invert)) return;
             var rng = Rng(seed, index, 2);
             var p = new PatternBuilder(into, rng.NextDouble() < 0.5, rng);
+            // depois do vão o pouso é incerto: só uma coluna subindo, numa faixa
+            if (HazardAt(index - 1, seed, out var prev) && prev.kind == HazardKind.LowGravity) { p.RiseCol(p.RandomLane()); return; }
             int pick = rng.Next(4);
             switch (tier)
             {

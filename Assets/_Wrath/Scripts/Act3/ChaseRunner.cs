@@ -60,6 +60,21 @@ namespace Wrath.Act3
         public float FovOverride { get; set; }
         public float PitchOverride { get; set; }
 
+        // ---- perigos novos (GravityFlipZone) ----
+        /// <summary>Gravidade das zonas de gravidade baixa (o Act3Director multiplica no PlayerMotor.GravityScale).</summary>
+        public float GravityMultiplier { get; private set; } = 1f;
+        /// <summary>Passou pelo portal da inversão: a câmera gira 180° e A/D e o mouse espelham até o fim do ato.</summary>
+        public bool Inverted { get; private set; }
+        float lowGravTimer, lowGravScale = 1f, invertK;
+
+        public void ApplyLowGravity(float seconds, float scale)
+        {
+            lowGravTimer = Mathf.Max(lowGravTimer, seconds);
+            lowGravScale = scale;
+        }
+
+        public void SetInverted(bool on) => Inverted = on;
+
         public event Action<SummonedObstacle, bool> Stumbled;   // obstáculo, condenado
         public event Action<SummonedObstacle> Vaulted;
         public event Action<SummonedObstacle> NearMissed;
@@ -111,6 +126,7 @@ namespace Wrath.Act3
         {
             if (Instance == this) Instance = null;
             WrathInput.CombatEnabled = true;
+            WrathInput.MirrorX = false;
         }
 
         /// <summary>Liga o modo perseguição no jogador. corridorSpace = eixo do corredor (frente +Z).</summary>
@@ -147,11 +163,10 @@ namespace Wrath.Act3
             Cam.strafeTilt = 0f;        // a inclinação de faixa vem da velocidade lateral, não da tecla
             Cam.LimitYaw(0f, tuning.yawLimit);
 
-            // sem combate: armas guardadas
-            WrathInput.CombatEnabled = false;
-            if (Player.Weapons != null) Player.Weapons.enabled = false;
+            // armas na mão: os selos de luz (DestructibleBarrier) quebram com um tiro no orbe. Sem parry (nada para devolver).
+            WrathInput.CombatEnabled = true;
+            if (Player.Weapons != null) Player.Weapons.enabled = true;
             if (Player.Parry != null) Player.Parry.enabled = false;
-            if (Cam.ViewmodelRoot != null) Cam.ViewmodelRoot.gameObject.SetActive(false);
         }
 
         public void SetRunning(bool run) => Running = run;
@@ -169,6 +184,11 @@ namespace Wrath.Act3
             Pulse = 0f;
             Motor.SpeedScale = 1f;
             ClearVaults();
+            lowGravTimer = 0f;
+            GravityMultiplier = 1f;
+            Inverted = false;
+            invertK = 0f;
+            WrathInput.MirrorX = false;
         }
 
         // =====================================================================
@@ -201,6 +221,10 @@ namespace Wrath.Act3
             // vida regenera depois de um tempo sem bater
             if (!Doomed && !Health.IsDead && Time.time - Health.LastHitTime > Tuning.regenDelay)
                 Health.Regenerate(Tuning.regenRate * dt);
+
+            // gravidade baixa (GravityFlipZone): entra e sai em ~0,25 s
+            if (lowGravTimer > 0f) lowGravTimer -= dt;
+            GravityMultiplier = Mathf.MoveTowards(GravityMultiplier, lowGravTimer > 0f ? lowGravScale : 1f, dt * 3f);
 
             Pulse = Mathf.Max(0f, Pulse - 0.45f * dt);
             float lost = 1f - Health.Health / Mathf.Max(1f, Health.maxHealth);
@@ -514,7 +538,13 @@ namespace Wrath.Act3
 
             Cam.ExtraYaw = 180f * lb;
             Cam.ExtraOffset = new Vector3(bobX, bobY, 0f) + shakeOff;
-            Cam.ExtraRoll = (bobRoll + laneRoll + rollSpring + shakeRoll + wob) * (1f - 2f * lb) + RollOverride;
+            // inversão: gira 180° em 0,9 s; os controles espelham quando a tela passa de 90° (o que é esquerda na tela continua sendo A)
+            invertK = Mathf.MoveTowards(invertK, Inverted ? 1f : 0f, dt / 0.9f);
+            float invertRoll = 180f * Mathf.SmoothStep(0f, 1f, invertK);
+            WrathInput.MirrorX = invertK > 0.5f;
+            float flip = Mathf.Cos(invertRoll * Mathf.Deg2Rad);   // de cabeça para baixo a inclinação da faixa inverte
+
+            Cam.ExtraRoll = (bobRoll + laneRoll + rollSpring + shakeRoll + wob) * (1f - 2f * lb) * flip + RollOverride + invertRoll;
             Cam.ExtraPitch = wobPitch + PitchOverride;
 
             // FOV = config + clamp(0,9·(v − v_base), −6, +10) − 7·d (+ kicks do PlayerCamera)

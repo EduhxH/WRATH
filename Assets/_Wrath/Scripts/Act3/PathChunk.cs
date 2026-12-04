@@ -20,6 +20,8 @@ namespace Wrath.Act3
 
         /// <summary>Obstáculos do padrão deste módulo (filhos do módulo enquanto ele está em uso).</summary>
         public readonly List<SummonedObstacle> obstacles = new List<SummonedObstacle>();
+        /// <summary>Perigos novos do módulo (barreira, lasers, portais), também do pool do ChunkSpawner.</summary>
+        public readonly List<ChaseHazard> hazards = new List<ChaseHazard>();
 
         public int Index { get; private set; }
         public ChaseBeat Beat { get; private set; }
@@ -95,6 +97,8 @@ namespace Wrath.Act3
                     if (t.FarZ + z0 < collapseZ && t.CanCollapse) { t.Collapse(); pending++; }
                 foreach (var o in obstacles)
                     if (o != null && o.FarZ < collapseZ) o.Collapse();
+                foreach (var h in hazards)
+                    if (h != null && h.isActiveAndEnabled && h.FarZ < collapseZ) h.Collapse();
             }
 
             if (pending > 0)

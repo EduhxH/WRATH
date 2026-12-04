@@ -34,6 +34,7 @@ namespace Wrath.Act3
         readonly Dictionary<int, PathChunk> templates = new Dictionary<int, PathChunk>();
         readonly Dictionary<int, Stack<PathChunk>> chunkPool = new Dictionary<int, Stack<PathChunk>>();
         readonly Dictionary<ObstacleKind, Stack<SummonedObstacle>> obstaclePool = new Dictionary<ObstacleKind, Stack<SummonedObstacle>>();
+        readonly Dictionary<HazardKind, Stack<ChaseHazard>> hazardPool = new Dictionary<HazardKind, Stack<ChaseHazard>>();
         readonly List<PathChunk> active = new List<PathChunk>();
         readonly List<ObstacleSpec> specs = new List<ObstacleSpec>();
         Transform poolRoot, liveRoot;
@@ -219,7 +220,11 @@ namespace Wrath.Act3
             chunk.Place(index, new Vector3(0f, 0f, index * ChunkLength), ChunkPatterns.BeatAt(index));
             active.Add(chunk);
             if (style == ChunkStyle.Temple) TempleChunk = chunk;
-            if (index >= FirstObstacleIndex) PlaceObstacles(chunk);
+            if (index >= FirstObstacleIndex)
+            {
+                PlaceObstacles(chunk);
+                PlaceHazard(chunk);
+            }
             ChunkPlaced?.Invoke(chunk);
         }
 
@@ -254,6 +259,15 @@ namespace Wrath.Act3
                 Pool(o.kind).Push(o);
             }
             chunk.obstacles.Clear();
+            foreach (var h in chunk.hazards)
+            {
+                if (h == null) continue;
+                h.Recycle();
+                h.transform.SetParent(poolRoot, false);
+                if (!hazardPool.TryGetValue(h.kind, out var hs)) hazardPool[h.kind] = hs = new Stack<ChaseHazard>();
+                hs.Push(h);
+            }
+            chunk.hazards.Clear();
             chunk.gameObject.SetActive(false);
             chunk.transform.SetParent(poolRoot, false);
             int key = Key(chunk.style, chunk.variant);
@@ -265,6 +279,17 @@ namespace Wrath.Act3
         // =====================================================================
         // Obstáculos
         // =====================================================================
+
+        /// <summary>O perigo novo do módulo (ChunkPatterns.HazardAt), se houver.</summary>
+        void PlaceHazard(PathChunk chunk)
+        {
+            if (!ChunkPatterns.HazardAt(chunk.Index, Seed, out var spec)) return;
+            ChaseHazard h = null;
+            if (hazardPool.TryGetValue(spec.kind, out var s) && s.Count > 0) h = s.Pop();
+            if (h == null) h = HazardKit.Build(spec.kind, poolRoot);
+            h.Place(chunk, new Vector3(0f, 0f, spec.z), ChunkPatterns.TierOf(chunk.Beat), spec.param);
+            chunk.hazards.Add(h);
+        }
 
         Stack<SummonedObstacle> Pool(ObstacleKind kind)
         {
