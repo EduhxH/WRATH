@@ -236,12 +236,13 @@ Music plays through `MusicPlayer` (it loads tracks from `Resources/Audio/music/`
 
 ### Audio so far
 
-All tracks are original, in A minor, and loop seamlessly (16 bars, peaks at about -1 dBFS). They are first drafts. `MusicPlayer` plays them like this, with a 1.5 s crossfade: menu → `music_sad`, intro and boss phase 1 → `music_industrial`, phase 2 → `music_epic`, victory → `music_sad`. Pause lowers the music, death fades it out. Change the order in the track names at the top of `MusicPlayer.cs`. Sources and how to re-render them: `ArtSource/music/README.md`.
+All tracks are original, in A minor (phase 2 in A Phrygian), and loop seamlessly (16 bars, peaks at about -1 dBFS). They are first drafts. `MusicPlayer` plays them like this, with a 1.5 s crossfade: menu → `music_sad`, intro and boss phase 1 → `music_industrial`, phase 2 → `music_wrath`, victory → `music_sad`. Pause lowers the music, death fades it out. Change the order in the track names at the top of `MusicPlayer.cs`. Sources and how to re-render them: `ArtSource/music/README.md`.
 
 | File (`Assets/_Wrath/Resources/Audio/…`) | What it is | Length |
 |---|---|---|
 | `music/music_industrial.ogg` | Dark industrial techno, 128 BPM: distorted kick, rolling bass, metal clanks, eerie synth stabs. The main direction: it should scare, not make you dance. Candidate for combat or the boss. | 30 s |
-| `music/music_epic.ogg` | Epic, 120 BPM: strings, pulsing bass, taiko-style drums, brass melody. | 32 s |
+| `music/music_wrath.ogg` | Phase 2, 144 BPM: it should scare you and make you want to keep hitting. Distorted kick with a full backbeat, rolling bass, frantic ostinato, dissonant stabs, gothic choir and church organ (Am - Bb - Am - Eb). | 27 s |
+| `music/music_epic.ogg` | Epic, 120 BPM: strings, pulsing bass, taiko-style drums, brass melody. Not used now (it was phase 2). | 32 s |
 | `music/music_sad.ogg` | Slow sad ambient, 90 BPM: drone, organ chords, bell melody. Candidate for the menu or Limbo exploration. | 43 s |
 | `ambience/thunder_near_01.ogg` | Close lightning strike: crack, then a rolling rumble. Synthesized. | 6 s |
 | `ambience/thunder_far_01.ogg` | Distant thunder roll. Synthesized. | 7 s |
