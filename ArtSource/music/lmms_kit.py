@@ -3,8 +3,16 @@ BAR, BEAT = 192, 48  # LMMS ticks
 
 # LMMS key numbers: A4 = 57, so key = octave*12 + semitone (C=0 ... B=11)
 N = {'C':0,'D':2,'E':4,'F':5,'G':7,'A':9,'B':11}
-def k(name):  # "A2" -> 33
-    return int(name[1:]) * 12 + N[name[0]]
+def k(name):  # "A2" -> 33; sharps and flats too: "A#1" / "Bb1" -> 22
+    key, rest = N[name[0]], name[1:]
+    if rest[0] in '#b':
+        key += 1 if rest[0] == '#' else -1
+        rest = rest[1:]
+    return int(rest) * 12 + key
+
+NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
+def name(key):  # 22 -> "A#1" (the inverse of k)
+    return NAMES[key % 12] + str(key // 12)
 
 def env(amt, att=0, hold=0, dec=0.5, sus=1, rel=0.1, lamt=0, lspd=0.1):
     return (f'lspd_denominator="4" sustain="{sus}" pdel="0" userwavefile="" dec="{dec}" lamt="{lamt}" '
