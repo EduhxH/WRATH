@@ -118,3 +118,4 @@ InitTestScene*.unity*
 
 # Python (ArtSource generators)
 __pycache__/
+ArtSource/music/wrath_render.wav

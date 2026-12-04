@@ -241,7 +241,7 @@ All tracks are original, in A minor (phase 2 in A Phrygian), and loop seamlessly
 | File (`Assets/_Wrath/Resources/Audio/…`) | What it is | Length |
 |---|---|---|
 | `music/music_industrial.ogg` | Dark industrial techno, 128 BPM: distorted kick, rolling bass, metal clanks, eerie synth stabs. The main direction: it should scare, not make you dance. Candidate for combat or the boss. | 30 s |
-| `music/music_wrath.ogg` | Phase 2, 144 BPM: it should scare you and make you want to keep hitting. Distorted kick with a full backbeat, rolling bass, frantic ostinato, dissonant stabs, gothic choir and church organ (Am - Bb - Am - Eb). | 27 s |
+| `music/music_wrath.ogg` | Phase 2, 140 BPM: it should scare you and make you want to keep hitting. A choir praying as if a god descends: it hums over a bass walking down A-G-F-E, then the full choir sings out (Am - Bb - Dm - E). Under it: a fast low piano, rare deep booms on the downbeat, timpani, taiko and a church organ. Sampled instruments (GeneralUser GS SoundFont). | 27 s |
 | `music/music_epic.ogg` | Epic, 120 BPM: strings, pulsing bass, taiko-style drums, brass melody. Not used now (it was phase 2). | 32 s |
 | `music/music_sad.ogg` | Slow sad ambient, 90 BPM: drone, organ chords, bell melody. Candidate for the menu or Limbo exploration. | 43 s |
 | `ambience/thunder_near_01.ogg` | Close lightning strike: crack, then a rolling rumble. Synthesized. | 6 s |
@@ -274,4 +274,5 @@ Planned: recorded pain groans layered into the climax of the industrial track (b
 - **LibreQuake project:** viewmodel and gib models, palette (BSD-3-Clause). See `Assets/_Wrath/ThirdParty/LibreQuake/COPYING` and `ATTRIBUTION.txt`. Credit "LibreQuake project" in the game. Their GPL QuakeC code was not used.
 - **Music and thunder:** made by the team in LMMS and with Python scripts (`ArtSource/music/`). The drum and percussion one-shots come from the sample library bundled with LMMS; check their license before a public release.
 - **Sound effects:** synthesized from scratch by the team in Python (`ArtSource/sfx/`), no samples.
+- **Phase 2 music instruments:** [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) SoundFont by S. Christian Collins (free; its license allows use in any music, commercial included).
 - **Inspirations:** ULTRAKILL and Quake. No ULTRAKILL code or assets are used: the decompiled source was deliberately left out (copyright). Game mechanics are not copyrightable, so everything was reimplemented from scratch.
