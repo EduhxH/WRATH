@@ -3,9 +3,10 @@ For every sound below: downloads the Freesound HQ preview (cached in recorded_ca
 first hit where a file holds several, cuts it to length, matches the loudness of the file it replaces (so the Mix
 table in Sfx.cs keeps its balance), peaks at -1 dBFS at most, and writes Assets/_Wrath/Resources/Audio/<target>_NN.wav.
 Also writes CREDITS.md. The other sounds stay synthesized (make_game_sfx.py skips the names made here).
-Run with a Python that has numpy + scipy, and ffmpeg: python3 import_recorded.py
+Run with a Python that has numpy + scipy, and ffmpeg: python3 import_recorded.py [dash footstep ...]
+(names filter the targets; with none, every sound is rebuilt)
 Every source is CC0 (public domain): no attribution needed, but CREDITS.md lists them anyway."""
-import pathlib, subprocess, urllib.request, wave
+import pathlib, subprocess, sys, urllib.request, wave
 import numpy as np
 from scipy.signal import butter, sosfilt
 
@@ -16,7 +17,7 @@ SR = 48000
 
 # (target, Freesound id, author, title, preview path), in order: _01, _02...
 SOURCES = [
-    ('player/dash', 19307, 'martian', 'hi speed electronic whoosh 1.wav', '19/19307_84709-hq.mp3'),
+    ('player/dash', 60013, 'qubodup', 'Whoosh', '60/60013_71257-hq.mp3'),
     ('player/jump', 389590, 'Jofae', 'Swing Woosh', '389/389590_6512973-hq.mp3'),
     ('player/land', 172960, 'qubodup', "Jump Landing [remix MentalSanityOff's jumping 148796]", '172/172960_71257-hq.mp3'),
     ('player/footstep', 166509, 'Yoyodaman234', 'concrete footstep 1', '166/166509_2792951-hq.mp3'),
@@ -134,8 +135,15 @@ def save(path, y, stereo):
 
 def main():
     CACHE.mkdir(exist_ok=True)
+    only = sys.argv[1:]
     counters, credits = {}, []
+    for target, sid, user, title, preview in SOURCES:      # credits list every file, even when only some are rebuilt
+        for _ in range(SLICE_STEPS.get(sid, 1)):
+            counters[target] = counters.get(target, 0) + 1
+            credits.append(f'| `{target}_{counters[target]:02d}.wav` | [{title}](https://freesound.org/people/{user}/sounds/{sid}/) | {user} |')
+    counters = {}
     for target, sid, user, title, preview in SOURCES:
+        if only and not any(o in target for o in only): continue
         src = CACHE / f'{sid}.mp3'
         if not src.exists():
             req = urllib.request.Request('https://cdn.freesound.org/previews/' + preview, headers={'User-Agent': 'Mozilla/5.0'})
@@ -151,7 +159,6 @@ def main():
             gain = ref / loudness(y) if ref else 1.0
             gain = min(gain, 10 ** (-1 / 20) / np.abs(y).max())      # never above -1 dBFS
             save(AUDIO / name, y * gain, target.startswith('ui/'))
-            credits.append(f'| `{name}` | [{title}](https://freesound.org/people/{user}/sounds/{sid}/) | {user} |')
             print(f'{name:38s} <- {sid:>6} {title[:38]:38s} {len(y) / SR:.2f} s')
     (HERE / 'CREDITS.md').write_text(
         '# Recorded sound effects\n\nAll from [Freesound](https://freesound.org), all **CC0** (public domain). '

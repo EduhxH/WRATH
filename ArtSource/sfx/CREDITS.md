@@ -4,7 +4,7 @@ All from [Freesound](https://freesound.org), all **CC0** (public domain). Trimme
 
 | File (`Resources/Audio/...`) | Source | Author |
 |---|---|---|
-| `player/dash_01.wav` | [hi speed electronic whoosh 1.wav](https://freesound.org/people/martian/sounds/19307/) | martian |
+| `player/dash_01.wav` | [Whoosh](https://freesound.org/people/qubodup/sounds/60013/) | qubodup |
 | `player/jump_01.wav` | [Swing Woosh](https://freesound.org/people/Jofae/sounds/389590/) | Jofae |
 | `player/land_01.wav` | [Jump Landing [remix MentalSanityOff's jumping 148796]](https://freesound.org/people/qubodup/sounds/172960/) | qubodup |
 | `player/footstep_01.wav` | [concrete footstep 1](https://freesound.org/people/Yoyodaman234/sounds/166509/) | Yoyodaman234 |
