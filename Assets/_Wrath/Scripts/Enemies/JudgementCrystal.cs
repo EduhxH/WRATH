@@ -105,6 +105,7 @@ namespace Wrath.Enemies
         {
             dead = true;
             Vector3 pos = transform.position;
+            Sfx.Play("boss/angel_judgement_shatter", pos, range: 70f, priority: 30);
             AngelFX.Flash(pos, 3f, pal.Core, 0.3f, 12f);
             AngelFX.Burst(pos, Vector3.up, 45, pal.Glow, 5f, 18f, 1f, 0.1f, 0.35f, 0.4f, 1f);
             for (int i = 0; i < 6; i++) GroundSpike.Spawn(pos, Random.rotation, new Vector3(0.3f, Random.Range(0.6f, 1.1f), 0.3f), pal.Core);
