@@ -15,6 +15,7 @@ namespace Wrath.Gore
         int splatsLeft;
         float baseScale;
         float lastSplat;
+        float lastBounceSound;
 
         /// <param name="extraMesh">Malha opcional (ex.: gib do LibreQuake) no lugar das primitivas, com o material dela.</param>
         public static Gib Create(Transform parent, Mesh cube, Mesh sphere, Mesh capsule, int index, Mesh extraMesh = null, Material extraMaterial = null)
@@ -108,6 +109,12 @@ namespace Wrath.Gore
 
         void OnCollisionEnter(Collision c)
         {
+            float hitSpeed = c.relativeVelocity.magnitude;
+            if (hitSpeed > 4f && Time.time - lastBounceSound > 0.2f)
+            {
+                lastBounceSound = Time.time;
+                Sfx.Play("gore/gib_bounce", transform.position, Mathf.Clamp01(hitSpeed / 15f), range: 25f, pitchJitter: 0.12f, maxInstances: 3, priority: 220);
+            }
             if (splatsLeft <= 0 || Time.time - lastSplat < 0.15f) return;
             if (c.relativeVelocity.sqrMagnitude < 9f) return;
             if (c.contactCount == 0) return;

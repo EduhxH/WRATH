@@ -71,6 +71,7 @@ namespace Wrath.Enemies
             p.Health.RestoreHardDamage(100f);
             GameEvents.RaiseStyle("RELIC CLAIMED", 500);
             GameEvents.RaiseBigMessage("RELIC: " + enchantment.name, enchantment.description);
+            Sfx.Play2D("boss/angel_teleport", 1f, 1.2f, pitchJitter: 0f, priority: 10);   // brilho da relíquia
             GoreSystem.Sparks(transform.position, Vector3.up, 40, enchantment.color);
             Destroy(gameObject);
         }
