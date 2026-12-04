@@ -205,20 +205,29 @@ namespace Wrath.Levels
             probe.intensity = 0.8f;
 
             // ---------------- abismo (liga quando o chão cai) ----------------
+            // vazio escuro e estrelado com luz dourada pálida subindo do fundo: o mesmo céu do Ato 3 (Run for Your Life)
             var abyss = new GameObject("AbyssFx");
             abyss.transform.SetParent(root, false);
             float[] layers = { -6f, -12f, -19f, -26f };
             for (int i = 0; i < layers.Length; i++)
             {
-                var fogM = kit.Transparent(ProcTex.Cloud(), new Color(1f, 0.15f, 0.08f, 0.35f - i * 0.05f), true, true);
+                var fogM = kit.Transparent(ProcTex.Cloud(), new Color(0.32f, 0.36f, 0.55f, 0.16f - i * 0.03f), true, true);
                 fogM.SetTextureScale("_BaseMap", new Vector2(3f, 3f));
-                var q = kit.Quad(abyss.transform, "RedFog", new Vector3(0f, layers[i], 0f), Quaternion.Euler(90f, i * 37f, 0f), new Vector2(80f, 80f), fogM);
+                var q = kit.Quad(abyss.transform, "VoidMist", new Vector3(0f, layers[i], 0f), Quaternion.Euler(90f, i * 37f, 0f), new Vector2(80f, 80f), fogM);
                 AddScroll(q, fogM, new Vector2(0.02f * (i % 2 == 0 ? 1f : -1f), 0.015f));
             }
-            kit.Particles(abyss.transform, "AbyssEmbers", new Vector3(0f, -28f, 0f), new Vector3(50f, 2f, 50f), 450, 110f, new Vector2(3f, 5f), new Vector2(0.06f, 0.16f),
-                          new Color(2.5f, 0.6f, 0.15f, 1f), new Color(1.6f, 0.2f, 0.06f, 1f), new Vector3(0f, 9f, 0f), 1f, null, true, false);
+            kit.Particles(abyss.transform, "AbyssStars", new Vector3(0f, -60f, 0f), new Vector3(170f, 50f, 170f), 700, 60f, new Vector2(12f, 12f), new Vector2(0.08f, 0.22f),
+                          new Color(1.6f, 1.6f, 1.9f, 1f), new Color(0.9f, 0.95f, 1.3f, 1f), Vector3.zero, 0f, null, false, true);
+            kit.Particles(abyss.transform, "AbyssMotes", new Vector3(0f, -28f, 0f), new Vector3(50f, 2f, 50f), 450, 110f, new Vector2(3f, 5f), new Vector2(0.06f, 0.16f),
+                          new Color(2.2f, 1.9f, 1.2f, 1f), new Color(1.4f, 1.2f, 0.8f, 1f), new Vector3(0f, 9f, 0f), 1f, null, true, false);
+            var shaftM = kit.Transparent(ProcTex.Shaft(), new Color(1.5f, 1.3f, 0.9f, 0.35f), true, true);
+            for (int i = 0; i < 5; i++)   // feixes de luz dourada pálida subindo do vazio
+            {
+                float a = i * 72f + 20f, r = 12f + (i % 3) * 7f;
+                kit.Quad(abyss.transform, "GoldShaft", new Vector3(Mathf.Sin(a * Mathf.Deg2Rad) * r, -45f, Mathf.Cos(a * Mathf.Deg2Rad) * r), Quaternion.Euler(0f, a, 0f), new Vector2(3f + (i % 2) * 2f, 60f), shaftM);
+            }
             abyss.SetActive(false);
-            var abyssLight = LevelKit.Point(root, new Vector3(0f, -22f, 0f), new Color(1f, 0.12f, 0.06f), 70f, 14f);
+            var abyssLight = LevelKit.Point(root, new Vector3(0f, -22f, 0f), new Color(1f, 0.86f, 0.62f), 70f, 14f);
             abyssLight.enabled = false;
             var trig = new GameObject("Trigger_To_Level3");
             trig.transform.SetParent(root, false);

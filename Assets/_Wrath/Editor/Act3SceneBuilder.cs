@@ -67,8 +67,9 @@ namespace Wrath.EditorTools
                 volume.isGlobal = true;
                 volume.sharedProfile = profile;
 
-                // o Act3Director põe o jogador no céu (queda de entrada) ou no selo do checkpoint ao começar
-                var spawn = new GameObject("PlayerSpawn").transform;
+                // Spawn_Start (contrato do LevelHandoff: a queda do Ato 2 chega aqui). O Act3Director ainda põe o jogador no céu
+                // (queda de entrada) ou no selo do checkpoint ao começar; o Z do objeto aponta para onde se corre.
+                var spawn = new GameObject(Wrath.Shared.LevelHandoff.SpawnName).transform;
                 spawn.SetPositionAndRotation(new Vector3(0f, 0.05f, TempleKit.LandingZ), Quaternion.identity);
                 var player = WrathArenaBuilder.InstantiatePlayerMaster(spawn.position, spawn.rotation);
                 var cam = player.GetComponentInChildren<Camera>(true);

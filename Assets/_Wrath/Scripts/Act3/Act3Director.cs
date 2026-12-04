@@ -4,6 +4,7 @@ using UnityEngine.SceneManagement;
 using Wrath.Core;
 using Wrath.Enemies;
 using Wrath.Player;
+using Wrath.Shared;
 using Wrath.UI;
 
 namespace Wrath.Act3
@@ -46,7 +47,7 @@ namespace Wrath.Act3
         WrathMenu menu;
         Transform corridorSpace;
         GameObject clouds;
-        bool running, dead, ended, exiting, templeAwake, upDownStarted;
+        bool running, dead, ended, exiting, templeAwake, upDownStarted, arrivedFromAct2;
         bool hintLane, hintJump, hintDash;
         int lastSealPassed = -1;
         float sessionPlayTime;
@@ -120,15 +121,23 @@ namespace Wrath.Act3
 
             var whud = WrathHUD.Create();
             whud.SetWeaponPanelVisible(false);
-            whud.SetCrosshairVisible(false);
+            whud.SetCrosshairVisible(true);   // selos com orbe: atirar correndo
             menu = WrathMenu.Create(this);
         }
 
-        void OnEnable() => GameEvents.PlayerDied += OnPlayerDied;
+        void OnEnable()
+        {
+            GameEvents.PlayerDied += OnPlayerDied;
+            LevelEvents.OnLevel3Spawned += OnArrivedFromAct2;
+        }
+
+        /// <summary>LevelHandoff: o jogador caiu do chão da arena do Ato 2 (roda antes do Start).</summary>
+        void OnArrivedFromAct2(Transform spawn) => arrivedFromAct2 = true;
 
         void OnDisable()
         {
             GameEvents.PlayerDied -= OnPlayerDied;
+            LevelEvents.OnLevel3Spawned -= OnArrivedFromAct2;
             if (runner != null)
             {
                 runner.Stumbled -= OnStumbled;
@@ -179,7 +188,9 @@ namespace Wrath.Act3
         {
             var motor = player.Motor;
             float landZ = TempleKit.LandingZ;
-            motor.Teleport(new Vector3(0f, TempleKit.SpawnHeight, landZ), Quaternion.identity);
+            // vindo da queda do Ato 2 o jogador já caiu um bom tanto: a queda aqui é mais curta e a tela já abre
+            float height = arrivedFromAct2 ? TempleKit.SpawnHeight * 0.55f : TempleKit.SpawnHeight;
+            motor.Teleport(new Vector3(0f, height, landZ), Quaternion.identity);
             player.Camera.SetLook(0f, 78f);
             motor.InputLocked = true;
             motor.GravityScale = 0.5f;
@@ -192,7 +203,7 @@ namespace Wrath.Act3
             chaseAudio.StartMusic();
             hud.ShowTracker = false;
             yield return null;
-            hud.FadeTo(0f, 1.4f);
+            hud.FadeTo(0f, arrivedFromAct2 ? 0.5f : 1.4f);
             running = true;
 
             float top = player.transform.position.y;

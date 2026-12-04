@@ -15,11 +15,14 @@ namespace Wrath.Shared
     ///
     /// O que a cena do Ato 3 precisa ter: uma instância do prefab Shared/Prefabs/Player_Master, um GameObject
     /// chamado "Spawn_Start" (a seta azul/Z dele aponta para onde o jogador vai correr) e estar no Build Profile
-    /// com o nome "Level3_Backrooms". Enquanto ela não existir, o jogo usa a cena de teste "Level3_Stub".
+    /// com o nome "WRATH_Act3_RunForYourLife" (Ato 3: Run for Your Life; o nome antigo "Level3_Backrooms" ainda é aceito).
+    /// Enquanto nenhuma existir, o jogo usa a cena de teste "Level3_Stub".
     /// </summary>
     public static class LevelHandoff
     {
-        public const string Level3Scene = "Level3_Backrooms";
+        public const string Level3Scene = "WRATH_Act3_RunForYourLife";
+        /// <summary>Nome do contrato original (aceito se alguém criar uma cena com ele).</summary>
+        public const string Level3LegacyScene = "Level3_Backrooms";
         public const string Level3StubScene = "Level3_Stub";
         public const string SpawnName = "Spawn_Start";
         /// <summary>Inclinação da câmera ao chegar (graus para baixo).</summary>
@@ -44,8 +47,10 @@ namespace Wrath.Shared
             SceneManager.sceneLoaded -= OnSceneLoaded;
         }
 
-        /// <summary>A cena do parceiro se estiver no Build Profile; senão a cena de teste.</summary>
-        public static string Level3SceneName => Application.CanStreamedLevelBeLoaded(Level3Scene) ? Level3Scene : Level3StubScene;
+        /// <summary>A cena do Ato 3 se estiver no Build Profile; senão a cena de teste.</summary>
+        public static string Level3SceneName =>
+            Application.CanStreamedLevelBeLoaded(Level3Scene) ? Level3Scene :
+            Application.CanStreamedLevelBeLoaded(Level3LegacyScene) ? Level3LegacyScene : Level3StubScene;
 
         /// <summary>Começa a carregar o Ato 3 em segundo plano, sem trocar de cena ainda.</summary>
         public static void PreloadLevel3()

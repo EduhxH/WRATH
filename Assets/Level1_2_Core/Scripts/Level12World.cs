@@ -226,13 +226,13 @@ namespace Wrath.Levels
         {
             if (sanctuary.abyssFx != null) sanctuary.abyssFx.SetActive(true);
             if (sanctuary.abyssLight != null) sanctuary.abyssLight.enabled = true;
-            if (sanctuary.curtain != null) sanctuary.curtain.FadeTo(new Color(0.9f, 0.12f, 0.08f), 2.5f);
+            if (sanctuary.curtain != null) sanctuary.curtain.FadeTo(new Color(1.1f, 0.95f, 0.7f), 2.5f);   // a cascata vira luz
             // rastros subindo em volta do jogador: dá a sensação de queda
             var cam = player != null ? player.GetComponentInChildren<Camera>() : null;
             if (cam != null && fallStreaks == null)
             {
                 fallStreaks = kit.Particles(cam.transform, "FallStreaks", new Vector3(0f, -4f, 6f), new Vector3(14f, 2f, 14f), 250, 100f, new Vector2(0.4f, 0.7f),
-                                            new Vector2(0.03f, 0.06f), new Color(2f, 0.5f, 0.3f, 0.7f), new Color(1.2f, 0.2f, 0.1f, 0.5f), new Vector3(0f, 28f, 0f), 0f, null, true, false);
+                                            new Vector2(0.03f, 0.06f), new Color(1.6f, 1.45f, 1.1f, 0.6f), new Color(0.9f, 0.85f, 0.75f, 0.4f), new Vector3(0f, 28f, 0f), 0f, null, true, false);
             }
         }
 
@@ -266,11 +266,11 @@ namespace Wrath.Levels
             };
             abyssAtmo = new Atmosphere
             {
-                fog = new Color(0.4f, 0.02f, 0.02f), fogStart = 1f, fogEnd = 34f,
-                ambientSky = new Color(0.55f, 0.07f, 0.05f),
-                ambientEquator = new Color(0.4f, 0.04f, 0.03f),
-                ambientGround = new Color(0.8f, 0.05f, 0.03f),
-                sun = new Color(1f, 0.2f, 0.15f), sunIntensity = 0.6f,
+                fog = new Color(0.012f, 0.015f, 0.03f), fogStart = 20f, fogEnd = 150f,   // noite do Ato 3 (antes: névoa vermelha)
+                ambientSky = new Color(0.1f, 0.11f, 0.16f),
+                ambientEquator = new Color(0.07f, 0.07f, 0.1f),
+                ambientGround = new Color(0.45f, 0.38f, 0.25f),   // luz dourada vindo de baixo
+                sun = new Color(0.55f, 0.6f, 0.8f), sunIntensity = 0.35f,
                 sunEuler = new Vector3(62f, 25f, 0f),
             };
         }
