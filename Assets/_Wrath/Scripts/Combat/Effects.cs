@@ -14,6 +14,7 @@ namespace Wrath.Combat
 
         public static void Create(Vector3 pos, float radius, float damage, GameObject source, bool fromPlayer, float knockback = 22f, string weaponId = "explosion")
         {
+            Sfx.Play("weapons/explosion", pos, Mathf.Clamp(0.55f + radius / 10f, 0.6f, 1f), range: 70f, maxInstances: 3, priority: 20, minInterval: 0.02f);
             ExplosionVisual.Spawn(pos, radius);
             GoreSystem.Sparks(pos, Vector3.up, 30, new Color(1f, 0.6f, 0.2f));
             GoreSystem.Dust(pos, radius * 0.4f);

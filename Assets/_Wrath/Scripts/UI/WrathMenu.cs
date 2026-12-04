@@ -575,9 +575,11 @@ namespace Wrath.UI
         {
             Num(p, items, "MASTER VOLUME", () => GameSettings.Current.masterVolume, v => GameSettings.Current.masterVolume = v, 0f, 1f, 0.05f, Pct);
             Num(p, items, "MUSIC", () => GameSettings.Current.musicVolume, v => GameSettings.Current.musicVolume = v, 0f, 1f, 0.05f, Pct);
-            Num(p, items, "EFFECTS", () => GameSettings.Current.sfxVolume, v => GameSettings.Current.sfxVolume = v, 0f, 1f, 0.05f, Pct);
-            UIKit.Paragraph(UIKit.Rect("Note", p, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 6f), new Vector2(-30f, 60f)),
-                "THE GAME IS STILL SILENT: MUSIC AND EFFECT VOLUMES ARE SAVED FOR THE AUDIO SYSTEM.", 19, TextAnchor.LowerLeft, UIKit.Ash);
+            Num(p, items, "EFFECTS", () => GameSettings.Current.sfxVolume, v =>
+            {
+                GameSettings.Current.sfxVolume = v;
+                Sfx.Play2D("ui/ui_hitmarker", pitchJitter: 0f, minInterval: 0.08f);   // amostra do volume novo
+            }, 0f, 1f, 0.05f, Pct);
         }
 
         void BuildGameRows(RectTransform p, List<Selectable> items)

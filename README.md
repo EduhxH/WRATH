@@ -14,7 +14,7 @@ A devout human carries the Sword of Eden down the nine circles of hell to kill t
 ## Status
 
 Playable prototype: **Circle I (Limbo)**, a boss arena against **THE FIRST FALLEN**.
-Code and gameplay are in place. Most visuals are placeholders built from primitives. The first music and ambience files are in (see [Audio so far](#audio-so-far)), but **nothing plays them yet**: the audio system is still to do.
+Code and gameplay are in place. Most visuals are placeholders built from primitives. Music and sound effects are in: the music plays through `Scripts/Core/MusicPlayer.cs` and the effects through `Scripts/Core/Sfx.cs` (see [For the sound designer](#for-the-sound-designer)).
 
 ## Getting started (Windows, Linux, macOS)
 
@@ -135,11 +135,12 @@ Assets/_Wrath/
                 Enemies, Gore, Style, UI (HUD built in code), Quake (.mdl animation)
   Editor/       WRATH menu: the arena builder, plus importers for .glb (glTF) and .mdl (Quake 1)
   Scenes/       WRATH_Demo_Arena.unity
-  Resources/    Models/ (models loaded by the game), Audio/ (music, ambience)
+  Resources/    Models/ (models loaded by the game), Audio/ (music, sound effects, ambience)
                 and WrathMaterials/ (generated)
   Generated/    environment materials, textures, meshes and post-processing (generated)
   ThirdParty/   LibreQuake models and palette (BSD-3)
 ArtSource/music/  LMMS projects and the Python scripts that generate the music
+ArtSource/sfx/    the Python script that synthesizes the sound effects
 docs/images/    README images
 ```
 
@@ -161,6 +162,7 @@ docs/images/    README images
 - **Code structure:**
   - Gameplay talks through `Core/GameEvents.cs` (damage, kills, parries, style, subtitles, boss, enchantments).
   - Weapons derive from `Weapons/Weapon.cs`.
+  - Sounds: `Sfx.Play("category/name", position)` in the world, `Sfx.Play2D(...)` for the player and the UI (see [For the sound designer](#for-the-sound-designer)).
   - Enemies use `EnemyHealth` plus `IDamageable`/`IParryable` from `Core/Damage.cs`.
   - New relics: add a factory to `SwordEnchantment.cs`, set its `circle` (0-8) and handle its `EnchantEffect` in `SwordOfEden.cs`.
 - Code comments and Inspector tooltips are in Brazilian Portuguese.
@@ -193,32 +195,46 @@ docs/images/    README images
 
 ## For the sound designer
 
-The game is silent today. A developer still has to add the audio system that loads clips by name. You can produce the files now:
+Music plays through `MusicPlayer` (it loads tracks from `Resources/Audio/music/` by name) and sound effects through `Sfx` (`Scripts/Core/Sfx.cs`).
 
 - **Where:** `Assets/_Wrath/Resources/Audio/<category>/`. Categories: `player`, `weapons`, `enemies`, `boss`, `gore`, `ui`, `music`, `ambience`.
 - **Names:** lowercase with underscores, no spaces or accents. Linux is case-sensitive. Number the variations: `husk_growl_01.wav`, `husk_growl_02.wav`.
 - **Formats:**
   - Sound effects: `.wav`, 48 kHz, 16-bit. Mono for sounds in the world, stereo for UI.
   - Music and ambience: `.ogg`, stereo, with seamless loops.
-- **Mixing:** no silence at the start of a file. Peaks at about -1 dBFS.
-- **Gameplay cues need distinct sounds:** the Husk wind-up (its eyes glow: time to parry), the angel's dash aim line, the pillar-of-light circles, the halo nova charge and the Divine Judgement charge.
-- **Sounds needed:**
-  - **Movement:** footsteps, jump, land, wall jump, dash, slide (loop), slam impact.
-  - **Player:** hurt, heal, death.
-  - **Parry:** deflect, punch, stun.
-  - **Sword:** 3 swings, flesh hits, projectile cut, thrust charge and release, radiant wave.
-  - **Guns:** shotgun, nailgun and rocket shots, rocket flight loop, explosion.
-  - **Husk:** growl, wind-up, lunge, death.
-  - **Boss:** an unintelligible voice, feather volley, pillar of light (charge + strike), dash (aim + charge + fire trail), sword swings and shockwave, halo nova, Divine Judgement (charge, crystals shattering, blast), summon, teleport, the phase change ("THE HALO CRACKS"), death.
-  - **Gore:** blood spray, gib burst and bounce.
-  - **UI:** hitmarker, kill, style rank up, ADAPTED, title cards, pause, death screen.
-  - **Music:** menu, boss phases 1 and 2, victory.
-  - **Ambience:** Limbo ambience, fire crackle.
+- **Mixing:** no silence at the start of a file. Peaks at about -1 dBFS. Balance the effects in the `Mix` table at the top of `Sfx.cs` (one volume per sound), not in each call.
+- **Replacing a sound:** overwrite the file and keep the name and its `.meta`. For more variations add `_02`, `_03`…: the game picks one at random, never the same one twice in a row.
+- **Playing a sound from code:** `Sfx.Play("enemies/husk_growl", position)` in the world, `Sfx.Play2D("ui/ui_kill")` for the player and the UI. A full name (`weapons/sword_swing_02`) plays that exact variation. Options:
+  - `follow`: the sound moves with an object.
+  - `loop`: keep the returned handle and stop it with `Sfx.Stop(handle)`.
+  - `fitTo`: skip the start so the sound ends exactly N seconds later.
+  - `maxInstances` and `minInterval`: limit how many copies of one sound play at once, and how often it restarts.
+  - `Sfx.Attach(gameObject, key)`: a looping 3D sound on an object, removed with it (braziers, rockets).
+- **Pause:** game sounds freeze; UI, ambience, thunder and music keep playing.
+- **Gameplay cues grow and end exactly on the hit** (`fitTo`): the Husk wind-up (its eyes glow: time to parry), the angel's dash aim line, the mark under each pillar of light, the halo nova charge and the Divine Judgement charge. The judgement file is 11 s long: the game skips its start, so it ends on the detonation at every difficulty.
 - **Licensing:** use only your own sounds or freely licensed ones (CC0, BSD…), and list any third-party sound in the Credits below. LibreQuake has BSD-3 sounds you can use as placeholders.
+
+### Sound effects in the game
+
+79 files, all synthesized from scratch in Python with numpy and scipy, no samples: `ArtSource/sfx/make_game_sfx.py`. These are first drafts.
+
+- `python3 make_game_sfx.py` rebuilds all of them.
+- `python3 make_game_sfx.py shotgun` rebuilds only the names that contain "shotgun".
+- `preview.wav` (not committed) plays every sound in a row.
+
+| Folder (`Resources/Audio/…`) | Sounds (×N = variations) | Played by |
+|---|---|---|
+| `player/` | `footstep` ×4, `jump`, `land`, `wall_jump`, `dash`, `slide_loop`, `slam_impact`, `hurt` ×3, `heal`, `death`, `parry_deflect`, `parry_punch`, `parry_stun` | `PlayerAudio` (steps follow the weapon bob; heavy landing above 10 m/s; heal only when enough blood healing adds up), `PlayerParry` |
+| `weapons/` | `sword_swing` ×3, `sword_hit_flesh` ×3, `sword_cut_projectile`, `sword_thrust_charge`, `sword_thrust_release`, `sword_radiant_wave`, `shotgun_fire`, `nailgun_fire` ×3, `rocket_fire`, `rocket_flight_loop`, `explosion` ×2 | `SwordOfEden`, `GunWeapon` (`weapons/<weaponId>_fire`, or its `fireSound` field), `Projectile`, `Explosion` |
+| `enemies/` | `husk_growl` ×2, `husk_windup`, `husk_lunge`, `husk_death` ×2 | `HuskEnemy` |
+| `boss/` | `angel_voice` ×3, `angel_feather_volley`, `angel_pillar_charge`, `angel_pillar_mark`, `angel_pillar_strike`, `angel_dash_charge`, `angel_dash_aim`, `angel_dash_fire`, `angel_sword_swing` ×2, `angel_shockwave`, `angel_halo_nova_charge`, `angel_halo_nova`, `angel_judgement_charge`, `angel_judgement_shatter`, `angel_judgement_blast`, `angel_summon`, `angel_teleport`, `angel_halo_cracks`, `angel_death` | `FallenAngelBoss`, `JudgementPillar`, `JudgementCrystal` |
+| `gore/` | `blood_spray` ×2, `gib_burst`, `gib_bounce` ×3 | `GoreSystem`, `Gib` |
+| `ui/` | `ui_hitmarker`, `ui_kill`, `ui_rank_up`, `ui_adapted`, `ui_title_card`, `ui_pause`, `ui_death_screen` | `GameAudio` (created by `GameDirector`), `StyleMeter`, `GameDirector`, the EFFECTS slider |
+| `ambience/` | `limbo_ambience` (loop), `fire_crackle` (loop, on every brazier), `thunder_near`, `thunder_far` | `GameAudio`, `HellSky` (thunder after each lightning flash) |
 
 ### Audio so far
 
-All tracks are original, in A minor, and loop seamlessly (16 bars, peaks at about -1 dBFS). They are first drafts: the team still has to pick which one goes where (menu, boss phases, victory). Sources and how to re-render them: `ArtSource/music/README.md`.
+All tracks are original, in A minor, and loop seamlessly (16 bars, peaks at about -1 dBFS). They are first drafts. `MusicPlayer` plays them like this, with a 1.5 s crossfade: menu → `music_sad`, intro and boss phase 1 → `music_industrial`, phase 2 → `music_epic`, victory → `music_sad`. Pause lowers the music, death fades it out. Change the order in the track names at the top of `MusicPlayer.cs`. Sources and how to re-render them: `ArtSource/music/README.md`.
 
 | File (`Assets/_Wrath/Resources/Audio/…`) | What it is | Length |
 |---|---|---|
@@ -232,7 +248,8 @@ Planned: recorded pain groans layered into the climax of the industrial track (b
 
 ## Roadmap
 
-- [ ] Audio system plus hooks for the sounds above
+- [x] Music (menu, boss phases 1 and 2, victory)
+- [x] Sound effects, played by `Sfx` (`Scripts/Core/Sfx.cs`)
 - [x] Load the angel model the way the sword is loaded (`Resources/Models/fallen_angel.glb`), posed from named nodes by `AngelVisual`
 - [ ] Load the Husk model the same way
 - [ ] Protagonist model and first-person arms
@@ -253,4 +270,5 @@ Planned: recorded pain groans layered into the climax of the industrial track (b
 
 - **LibreQuake project:** viewmodel and gib models, palette (BSD-3-Clause). See `Assets/_Wrath/ThirdParty/LibreQuake/COPYING` and `ATTRIBUTION.txt`. Credit "LibreQuake project" in the game. Their GPL QuakeC code was not used.
 - **Music and thunder:** made by the team in LMMS and with Python scripts (`ArtSource/music/`). The drum and percussion one-shots come from the sample library bundled with LMMS; check their license before a public release.
+- **Sound effects:** synthesized from scratch by the team in Python (`ArtSource/sfx/`), no samples.
 - **Inspirations:** ULTRAKILL and Quake. No ULTRAKILL code or assets are used: the decompiled source was deliberately left out (copyright). Game mechanics are not copyrightable, so everything was reimplemented from scratch.

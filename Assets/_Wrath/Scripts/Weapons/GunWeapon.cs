@@ -41,6 +41,10 @@ namespace Wrath.Weapons
         public Color flashColor = new Color(1f, 0.7f, 0.3f);
         public Preset placeholderShape = Preset.Shotgun;
 
+        [Header("Som")]
+        [Tooltip("Som do tiro (Resources/Audio/...). Vazio = weapons/<weaponId>_fire.")]
+        public string fireSound = "";
+
         [Header("Quake MDL (opcional)")]
         public Quake.MdlAnimator mdlAnimator;
         [Tooltip("Nome de uma clip de tiro. Vazio = usa a faixa de frames abaixo.")]
@@ -59,6 +63,7 @@ namespace Wrath.Weapons
         float kick;
         Transform spinner;
         float spin;
+        string fireKey;
 
         readonly Dictionary<IDamageable, float> pelletDamage = new Dictionary<IDamageable, float>();
         readonly Dictionary<IDamageable, Vector3> pelletPoint = new Dictionary<IDamageable, Vector3>();
@@ -141,6 +146,7 @@ namespace Wrath.Weapons
                 if (muzzle == null) muzzle = Empty(model, "Muzzle", new Vector3(0f, 0f, 0.5f));
             }
             flash = MuzzleFlash.Create(muzzle, flashColor);
+            fireKey = string.IsNullOrEmpty(fireSound) ? "weapons/" + weaponId + "_fire" : fireSound;
         }
 
         public override void Tick()
@@ -204,6 +210,7 @@ namespace Wrath.Weapons
             player.Camera.AddRecoil(recoilDegrees);
             player.Camera.AddTrauma(screenShake);
             if (flash != null) flash.Fire();
+            Sfx.Play2D(fireKey, pitchJitter: automatic ? 0.06f : 0.03f, maxInstances: automatic ? 4 : 2, priority: 40, minInterval: 0f);
             PlayFireAnimation();
         }
 

@@ -32,6 +32,7 @@ namespace Wrath.Enemies
         Vector3 lungeDir;
         bool hitPlayer;
         float walkPhase;
+        float nextGrowl;
         MaterialPropertyBlock mpb;
 
         /// <summary>Cria uma Casca em runtime (sem prefab).</summary>
@@ -65,8 +66,27 @@ namespace Wrath.Enemies
             health.CacheRenderers();
         }
 
-        void OnEnable() => health.Damaged += OnDamaged;
-        void OnDisable() => health.Damaged -= OnDamaged;
+        void OnEnable()
+        {
+            health.Damaged += OnDamaged;
+            health.Died += OnDied;
+        }
+
+        void OnDisable()
+        {
+            health.Damaged -= OnDamaged;
+            health.Died -= OnDied;
+        }
+
+        void Start()
+        {
+            // sai do chão rosnando
+            Sfx.Play("enemies/husk_growl", transform.position, range: 35f, follow: transform, maxInstances: 3, priority: 90);
+            nextGrowl = Time.time + Random.Range(2.5f, 5f);
+        }
+
+        void OnDied(DamageInfo info) =>
+            Sfx.Play("enemies/husk_death", transform.position + Vector3.up, range: 40f, maxInstances: 3, priority: 60);
 
         void BuildVisual()
         {
@@ -158,6 +178,11 @@ namespace Wrath.Enemies
                     move = (dirToPlayer + Separation()).normalized * moveSpeed;
                     Face(dirToPlayer, 720f);
                     if (dist < attackRange) SetState(S.Windup);
+                    else if (Time.time >= nextGrowl)
+                    {
+                        nextGrowl = Time.time + Random.Range(3f, 6f);
+                        Sfx.Play("enemies/husk_growl", transform.position, range: 35f, follow: transform, maxInstances: 2, priority: 110, minInterval: 0.6f);
+                    }
                     break;
 
                 case S.Windup:
@@ -203,6 +228,11 @@ namespace Wrath.Enemies
         {
             state = s;
             stateT = 0f;
+            // o aviso do bote (hora do parry) cresce e termina junto com a preparação
+            if (s == S.Windup)
+                Sfx.Play("enemies/husk_windup", transform.position, range: 40f, follow: transform, fitTo: windupTime, pitchJitter: 0.02f, maxInstances: 3, priority: 25);
+            else if (s == S.Lunge)
+                Sfx.Play("enemies/husk_lunge", transform.position, range: 35f, follow: transform, maxInstances: 3, priority: 40);
         }
 
         void Face(Vector3 dir, float degPerSec)

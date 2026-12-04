@@ -42,6 +42,7 @@ namespace Wrath.Core
         float sessionPlayTime;
         WrathMenu menu;
         MenuCamera menuCam;
+        MusicPlayer music;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => SkipMenuOnce = false;
@@ -52,6 +53,8 @@ namespace Wrath.Core
             if (GetComponent<StyleMeter>() == null) gameObject.AddComponent<StyleMeter>();
             WrathHUD.Create();
             menu = WrathMenu.Create(this);
+            music = MusicPlayer.Create();
+            GameAudio.Create();
             if (player == null) player = FindAnyObjectByType<WrathPlayer>();
             if (boss == null) boss = FindAnyObjectByType<FallenAngelBoss>();
         }
@@ -102,6 +105,7 @@ namespace Wrath.Core
             Vector3 center = boss != null && boss.arenaCenter != null ? boss.arenaCenter.position : Vector3.zero;
             menuCam = MenuCamera.Create(center, true);
             menu.OpenMain();
+            music.PlayMenu();
         }
 
         /// <summary>Botão JOGAR/CONTINUAR: a câmera voa até o jogador e a luta começa.</summary>
@@ -141,6 +145,7 @@ namespace Wrath.Core
             if (string.IsNullOrEmpty(save.created)) save.created = save.lastPlayed;
             SaveSystem.SaveActive();
             RestoreRelics(save);
+            music.PlayFight(boss);
         }
 
         /// <summary>Relíquias já conquistadas neste save voltam para a espada no começo da partida.</summary>
@@ -209,6 +214,8 @@ namespace Wrath.Core
             TimeController.Paused = paused;
             WrathInput.GameplayEnabled = !paused;
             menu.ShowPause(paused);
+            music.SetPaused(paused);
+            if (paused) Sfx.Play2D("ui/ui_pause");
             SetCursorLocked(!paused);
             if (paused) FlushPlayTime();
             else GameSettings.Save();
@@ -233,6 +240,7 @@ namespace Wrath.Core
             TimeController.SlowMotion(0.3f, 1f);
             yield return new WaitForSecondsRealtime(1.1f);
             WrathHUD.Instance?.ShowDeath(true);
+            Sfx.Play2D("ui/ui_death_screen", pitchJitter: 0f, priority: 0);
             WrathHUD.Instance?.SetCrosshairVisible(false);
             SetCursorLocked(false);
         }
@@ -279,6 +287,7 @@ namespace Wrath.Core
             WrathInput.GameplayEnabled = false;
             var s = StyleMeter.Instance;
             WrathHUD.Instance?.ShowEnd(Time.time - startTime, s != null ? s.Kills : 0, s != null ? s.TotalScore : 0, s != null ? s.HighestRank : -1, s != null ? s.DamageTaken : 0f);
+            Sfx.Play2D("ui/ui_title_card", 0.8f, pitchJitter: 0f, priority: 10);
             WrathHUD.Instance?.SetCrosshairVisible(false);
             SetCursorLocked(false);
         }

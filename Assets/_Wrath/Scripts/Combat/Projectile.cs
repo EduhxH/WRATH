@@ -64,6 +64,7 @@ namespace Wrath.Combat
             go.transform.position = position;
             go.transform.rotation = Quaternion.LookRotation(direction.normalized);
             p.BuildVisual();
+            if (kind == ProjectileKind.Rocket) Sfx.Attach(go, "weapons/rocket_flight_loop", 1f, 30f);   // some junto com o foguete
             return p;
         }
 
@@ -283,6 +284,7 @@ namespace Wrath.Combat
         /// <summary>A espada corta o projétil no ar (sem devolver).</summary>
         public void Cut()
         {
+            Sfx.Play("weapons/sword_cut_projectile", transform.position, range: 30f, maxInstances: 3, priority: 60);
             GoreSystem.Sparks(transform.position, -velocity.normalized, 12, new Color(1f, 0.9f, 0.6f));
             Destroy(gameObject);
         }

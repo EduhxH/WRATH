@@ -89,7 +89,7 @@ namespace Wrath.Player
 
             Vector3 eye = player.EyePosition;
             Vector3 fwd = player.AimDirection;
-            bool parried = false;
+            bool parried = false, stunned = false;
             Vector3 parryPoint = eye + fwd;
 
             // 1) projéteis
@@ -117,12 +117,14 @@ namespace Wrath.Player
                 Vector3 to = pr.ParryPoint - eye;
                 if (to.magnitude > meleeRange + 2f || Vector3.Angle(fwd, to) > projectileAngle) continue;
                 pr.OnParried(gameObject);
-                parried = true;
+                parried = stunned = true;
                 parryPoint = pr.ParryPoint;
             }
 
             if (parried)
             {
+                Sfx.Play2D("player/parry_deflect", pitchJitter: 0.02f, priority: 0);
+                if (stunned) Sfx.Play2D("player/parry_stun", delay: 0.06f, priority: 20);
                 TimeController.Hitstop(parryHitstop);
                 player.Health.Heal(healOnParry);
                 player.Health.RestoreHardDamage(hardDamageRestore);
@@ -147,9 +149,11 @@ namespace Wrath.Player
             }
             if (hit)
             {
+                Sfx.Play2D("player/parry_punch", priority: 30);
                 TimeController.Hitstop(0.03f);
                 player.Camera.AddTrauma(0.1f);
             }
+            else Sfx.Play2D("weapons/sword_swing_01", 0.4f, 1.5f, priority: 160);   // soco no ar
         }
 
         /// <summary>Mira assistida: se algum inimigo estiver perto da mira, o projétil vai nele.</summary>

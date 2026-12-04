@@ -105,6 +105,7 @@ namespace Wrath.Enemies
         LineRenderer aimLine;
         JudgementOrbFX activeOrb;
         readonly List<JudgementCrystal> crystals = new List<JudgementCrystal>();
+        SfxHandle aimSound, novaCharge, judgementCharge;   // sons longos que param se o ataque for interrompido
 
         public bool CanBeParried => !staggered && !health.IsDead && (dashing || (Time.time >= parryFrom && Time.time <= parryTo));
 
@@ -306,6 +307,7 @@ namespace Wrath.Enemies
             visual.Flash(0.4f);
             TimeController.SlowMotion(0.35f, 1.1f);
             Speak(3f);
+            Sfx.Play2D("boss/angel_halo_cracks", pitchJitter: 0f, priority: 0);
             GameEvents.RaiseBigMessage("", "THE HALO CRACKS");
             var pal = Pal;
             AngelFX.Flash(visual.HaloPosition, 4f, pal.Core, 0.4f, 20f);
@@ -329,6 +331,7 @@ namespace Wrath.Enemies
             transform.position = land;
             Vector3 ground = GroundPoint(land);
             GoreSystem.Dust(ground, 3f);
+            Sfx.Play("boss/angel_shockwave", ground, range: 80f, priority: 20);
             AngelFX.Flash(ground + Vector3.up, 4f, pal.Core, 0.3f, 18f);
             NovaRing.Spawn(ground, 22f, 18f, 0.9f, novaDamage * 0.6f, gameObject, pal);
             var p = WrathPlayer.Instance;
@@ -394,6 +397,7 @@ namespace Wrath.Enemies
                     SpawnFeather(origin, dir, featherSpeed * speedMul);
                 }
                 visual.Flash(0.05f);
+                Sound("angel_feather_volley", 0.9f);
                 AngelFX.Flash(visual.ChestPosition, 1.6f, pal.Glow, 0.12f, 0f);
                 yield return new WaitForSeconds(0.42f / speedMul);
             }
@@ -406,8 +410,10 @@ namespace Wrath.Enemies
             float step = 0.075f / speedMul;
             float rot = Random.value * 360f;
             float rotSpeed = (Random.value < 0.5f ? -1f : 1f) * 150f;
+            float nextVolley = 0f;
             for (float t = 0f; t < duration && !health.IsDead; t += step)
             {
+                if (t >= nextVolley) { nextVolley = t + 0.45f; Sound("angel_feather_volley", 0.7f); }
                 var p = WrathPlayer.Instance;
                 Vector3 origin = visual.ChestPosition;
                 float playerY = p != null ? p.Center.y : groundY + 1f;
@@ -440,6 +446,7 @@ namespace Wrath.Enemies
             var pal = Pal;
             visual.SetPose(Pose.Cast, 9f);
             visual.SetCharge(1f, AngelPalette.Ldr(pal.Core));
+            Sound("angel_pillar_charge");
             for (float t = 0f; t < 0.5f / speedMul; t += Time.deltaTime)
             {
                 AngelFX.Converge(visual.SwordTip, 2.5f, 2, pal.Glow, 0.3f);
@@ -508,6 +515,7 @@ namespace Wrath.Enemies
             visual.SetPose(Pose.DashAim, 9f);
             visual.SetCharge(1f, AngelPalette.Ldr(pal.Fire));
             visual.SetFireBoost(1f);
+            Sound("angel_dash_charge");
             manualMove = true;
             Vector3 away = transform.position - p.Center; away.y = 0f;
             away = away.sqrMagnitude > 0.01f ? away.normalized : -transform.forward;
@@ -529,6 +537,7 @@ namespace Wrath.Enemies
             parryFrom = Time.time + aimTime - 0.35f;
             parryTo = Time.time + aimTime;
             aimLine = CreateAimLine(pal);
+            aimSound = Sound("angel_dash_aim", 1f, aimTime);   // termina quando ele sai em disparada
             Vector3 target = p.Center;
             for (float t = 0f; t < aimTime; t += Time.deltaTime)
             {
@@ -551,6 +560,8 @@ namespace Wrath.Enemies
             }
             Destroy(aimLine.gameObject);
             aimLine = null;
+            Sfx.Stop(aimSound, 0.03f);
+            Sound("angel_dash_fire");
 
             // 3) investida em linha reta, deixando fogo
             visual.SetPose(Pose.Dash, 25f);
@@ -660,6 +671,7 @@ namespace Wrath.Enemies
         {
             Vector3 g = GroundPoint(transform.position);
             GoreSystem.Dust(g, 2.5f * strength + 0.5f);
+            Sfx.Play("boss/angel_shockwave", g, 0.4f + 0.6f * strength, range: 70f, maxInstances: 2, priority: 30);
             AngelFX.Burst(g, Vector3.up, Mathf.RoundToInt(30 * strength), Pal.Fire, 3f, 11f);
             var p = WrathPlayer.Instance;
             if (p == null) return;
@@ -747,6 +759,7 @@ namespace Wrath.Enemies
             yield return new WaitForSeconds(0.06f);
             Vector3 arcCenter = transform.position + Vector3.up * -0.45f + fwd * 0.4f;
             SlashArcFX.Spawn(arcCenter, Quaternion.LookRotation(fwd) * Quaternion.Euler(0f, 0f, sweep * 12f), 4.4f, pal);
+            Sound(sweep < 0f ? "angel_sword_swing_01" : "angel_sword_swing_02");
             AngelFX.Burst(visual.SwordTip, fwd, 14, pal.Fire, 3f, 10f);
             MeleeHit(5.2f, 80f, slashDamage, "flaming_blade");
             yield return new WaitForSeconds(0.16f);
@@ -759,6 +772,7 @@ namespace Wrath.Enemies
             var pal = Pal;
             visual.SetPose(Pose.OverheadWindup, 10f);
             visual.SetFireBoost(1.5f);
+            Sound("angel_dash_charge", 0.8f, 0f, 0.85f);
             visual.SetCharge(1f, AngelPalette.Ldr(pal.Fire));
             float wind = 0.6f / speedMul;
             parryFrom = Time.time + wind - 0.3f;
@@ -781,6 +795,7 @@ namespace Wrath.Enemies
             AngelFX.Flash(impact + Vector3.up * 0.3f, 2.6f, pal.Core, 0.25f, 12f);
             AngelFX.Burst(impact, Vector3.up, 40, pal.Fire, 4f, 14f, 0.6f);
             GoreSystem.Dust(impact, 2f);
+            Sfx.Play("boss/angel_shockwave", impact, range: 80f, priority: 20);
             var p = WrathPlayer.Instance;
             if (p != null)
             {
@@ -827,6 +842,7 @@ namespace Wrath.Enemies
 
             var tele = AngelFX.MeshObject("NovaWarning", AngelFX.ThinAnnulus, WrathMaterials.HolyGlow);
             float gather = 0.85f / speedMul;
+            novaCharge = Sound("angel_halo_nova_charge", 1f, gather);
             for (float t = 0f; t < gather; t += Time.deltaTime)
             {
                 Vector3 g = GroundPoint(transform.position);
@@ -843,6 +859,8 @@ namespace Wrath.Enemies
             {
                 visual.SetPose(Pose.NovaRelease, 30f);
                 visual.Flash(0.25f);
+                Sfx.Stop(novaCharge, 0.03f);
+                Sound("angel_halo_nova");
                 Vector3 c = GroundPoint(transform.position);
                 NovaRing.Spawn(c, 15f * speedMul, arenaRadius * 1.3f, 1.05f, novaDamage, gameObject, pal);
                 AngelFX.Flash(visual.ChestPosition, 3.2f, pal.Core, 0.25f, 15f);
@@ -851,6 +869,7 @@ namespace Wrath.Enemies
                 if (p != null) p.Camera.AddTrauma(Mathf.Clamp01(1f - PlayerDistance() / 30f) * 0.35f);
                 if (r < rings - 1)
                 {
+                    novaCharge = Sound("angel_halo_nova_charge", 0.85f, 0.18f + 0.45f / speedMul);
                     yield return new WaitForSeconds(0.18f);
                     visual.SetPose(Pose.NovaGather, 20f);
                     yield return new WaitForSeconds(0.45f / speedMul);
@@ -901,6 +920,8 @@ namespace Wrath.Enemies
 
             float charge = 0f;
             float T = judgementChargeTime * Difficulty.JudgementTime;
+            // o som da carga termina exatamente na detonação (o arquivo tem 11 s: pula o começo)
+            judgementCharge = Sfx.Play2D("boss/angel_judgement_charge", fitTo: T, pitchJitter: 0f, maxInstances: 1, priority: 0);
             while (charge < T)
             {
                 charge += Time.deltaTime;
@@ -917,6 +938,8 @@ namespace Wrath.Enemies
             if (alive == 0)
             {
                 // cancelado: a esfera implode e ele cai atordoado
+                Sfx.Stop(judgementCharge, 0.05f);
+                Sfx.Play2D("boss/angel_judgement_shatter", 1f, 0.8f, pitchJitter: 0f, priority: 0);
                 activeOrb.Implode();
                 activeOrb = null;
                 crystals.Clear();
@@ -935,6 +958,8 @@ namespace Wrath.Enemies
             Vector3 orbPos = activeOrb.transform.position;
             bool exposed = PlayerExposed(orbPos);
             activeOrb.Detonate();
+            Sfx.Stop(judgementCharge, 0.02f);
+            Sfx.Play2D("boss/angel_judgement_blast", exposed ? 1f : 0.75f, pitchJitter: 0f, priority: 0);
             activeOrb = null;
             var pl = WrathPlayer.Instance;
             if (pl != null && !pl.Health.IsDead)
@@ -993,6 +1018,7 @@ namespace Wrath.Enemies
             visual.SetPose(Pose.Cast, 8f);
             visual.SetCharge(1f, new Color(1f, 0.1f, 0.05f));
             Speak(2f);
+            Sound("angel_summon");
             Vector3 c = Center();
             for (int i = 0; i < count; i++)
             {
@@ -1012,6 +1038,7 @@ namespace Wrath.Enemies
         {
             var pal = Pal;
             visual.Flash(0.15f);
+            Sfx.Play("boss/angel_teleport", transform.position, 0.6f, range: 60f, spatial: 0.7f, priority: 40);
             AngelFX.Flash(visual.ChestPosition, 2.5f, pal.Glow, 0.2f, 8f);
             AngelFX.Burst(transform.position, Vector3.up, 30, pal.Fire, 2f, 9f);
             var p = WrathPlayer.Instance;
@@ -1028,6 +1055,7 @@ namespace Wrath.Enemies
                 break;
             }
             FacePlayer(9999f);
+            Sound("angel_teleport");
             AngelFX.Flash(visual.ChestPosition, 2.5f, pal.Glow, 0.2f, 8f);
             AngelFX.Burst(transform.position, Vector3.up, 30, pal.Fire, 2f, 9f);
             yield return new WaitForSeconds(0.3f);
@@ -1122,6 +1150,9 @@ namespace Wrath.Enemies
             if (dashTrail != null) dashTrail.emitting = false;
             if (aimLine != null) { Destroy(aimLine.gameObject); aimLine = null; }
             if (activeOrb != null) { activeOrb.Implode(); activeOrb = null; }
+            Sfx.Stop(aimSound);
+            Sfx.Stop(novaCharge);
+            Sfx.Stop(judgementCharge, 0.1f);
             foreach (var c in crystals) if (c != null) c.Dissolve();
             crystals.Clear();
             transform.rotation = Quaternion.LookRotation(FlatForward());
@@ -1139,7 +1170,8 @@ namespace Wrath.Enemies
             manualMove = true;
             visual.SetPose(Pose.Stagger, 12f);
             TimeController.SlowMotion(0.3f, 2.4f);
-            Speak(3f);
+            Speak(3f, false);   // o grito está no próprio som da morte
+            Sfx.Play2D("boss/angel_death", pitchJitter: 0f, priority: 0);
             GameEvents.RaiseStyle("DEICIDE", 2000);
 
             for (int i = 0; i < 9; i++)
@@ -1163,6 +1195,7 @@ namespace Wrath.Enemies
 
             GoreSystem.Explode(transform.position, 2.2f, 36);
             ExplosionVisual.Spawn(transform.position, 4f);
+            Sfx.Play("weapons/explosion", transform.position, 1f, 0.8f, 90f, priority: 10);
             AngelFX.Flash(transform.position, 6f, Pal.Core, 0.5f, 25f);
             var p = WrathPlayer.Instance;
             if (p != null) p.Camera.AddTrauma(0.8f);
@@ -1274,7 +1307,15 @@ namespace Wrath.Enemies
 
         Vector3 GroundPoint(Vector3 pos) => new Vector3(pos.x, GroundTop(pos), pos.z);
 
-        void Speak(float duration) => GameEvents.RaiseSubtitle(bossName, Glossolalia.Line(), duration);
+        void Speak(float duration, bool voice = true)
+        {
+            GameEvents.RaiseSubtitle(bossName, Glossolalia.Line(), duration);
+            if (voice) Sound("angel_voice");
+        }
+
+        /// <summary>Som do anjo: acompanha o corpo e é meio 3D (dá para ouvir de qualquer canto da arena, com direção).</summary>
+        SfxHandle Sound(string key, float volume = 1f, float fitTo = 0f, float pitch = 1f)
+            => Sfx.Play("boss/" + key, transform.position, volume, pitch, 80f, 0.7f, transform, fitTo: fitTo, priority: 20);
 
         // =====================================================================
         // Testes no editor (botão direito no componente durante o Play Mode)

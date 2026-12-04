@@ -70,6 +70,9 @@ namespace Wrath.Weapons
         SwordRelicSockets relicSockets;   // modelo 3D: as 9 relíquias da lâmina
         Vector3 idleEdge = Vector3.forward;
         MaterialPropertyBlock mpb;
+        SfxHandle chargeSound;
+
+        static readonly string[] SwingSounds = { "weapons/sword_swing_01", "weapons/sword_swing_02", "weapons/sword_swing_03" };
 
         // pose atual do pivô (direção da lâmina, direção do fio, posição da mão) no espaço do viewmodel
         Vector3 curDir, curEdge, curPos;
@@ -255,6 +258,7 @@ namespace Wrath.Weapons
             if (state == S.Thrust) return; // não troca no meio da estocada
             base.OnUnequip();
             state = S.Idle;
+            Sfx.Stop(chargeSound, 0.05f);
             if (arc != null) arc.Emitting = false;
         }
 
@@ -273,7 +277,12 @@ namespace Wrath.Weapons
             {
                 case S.Idle:
                     if (queuedSwing) StartSwing();
-                    else if (WrathInput.AltFirePressed) { state = S.Charging; stateT = 0f; }
+                    else if (WrathInput.AltFirePressed)
+                    {
+                        state = S.Charging;
+                        stateT = 0f;
+                        chargeSound = Sfx.Play2D("weapons/sword_thrust_charge", pitchJitter: 0f, maxInstances: 1, priority: 50);
+                    }
                     break;
 
                 case S.Swing:
@@ -284,8 +293,13 @@ namespace Wrath.Weapons
                     if (glow != null) glow.intensity = Mathf.Lerp(0.5f, 4f, ChargeProgress);
                     if (!WrathInput.AltFireHeld)
                     {
+                        Sfx.Stop(chargeSound, 0.06f);
                         if (stateT >= thrustChargeTime && player.Motor.TrySpendStamina(1f)) StartThrust();
-                        else { state = S.Stab; stateT = 0f; hitWindowDone = false; hitThisAttack.Clear(); }
+                        else
+                        {
+                            state = S.Stab; stateT = 0f; hitWindowDone = false; hitThisAttack.Clear();
+                            Sfx.Play2D("weapons/sword_swing_01", 0.8f, 1.3f, priority: 50);
+                        }
                     }
                     break;
 
@@ -314,6 +328,7 @@ namespace Wrath.Weapons
             hitWindowDone = false;
             hitThisAttack.Clear();
             if (arc != null) arc.Emitting = true;
+            Sfx.Play2D(SwingSounds[swingIndex], 1f, swingIndex == 2 ? 0.9f : 1f, pitchJitter: 0.05f, priority: 50);
         }
 
         void TickSwing()
@@ -350,6 +365,7 @@ namespace Wrath.Weapons
             {
                 if (e.effect == EnchantEffect.RadiantWave)
                 {
+                    Sfx.Play2D("weapons/sword_radiant_wave", priority: 40);
                     var p = Projectile.Spawn(ProjectileKind.RadiantWave, player.EyePosition + player.AimDirection * 0.8f,
                         player.AimDirection, 60f, 35f * DamageMultiplier, player.gameObject, true);
                     var vis = p.transform.Find("Visual");
@@ -365,6 +381,7 @@ namespace Wrath.Weapons
             stateT = 0f;
             hitThisAttack.Clear();
             if (arc != null) arc.Emitting = true;
+            Sfx.Play2D("weapons/sword_thrust_release", priority: 30);
             player.Camera.Kick(14f);
             player.Motor.StartLunge(player.AimDirection, thrustSpeed, thrustDuration, OnThrustEnd);
         }
@@ -396,6 +413,7 @@ namespace Wrath.Weapons
             }
             if (any)
             {
+                Sfx.Play2D("weapons/sword_hit_flesh", 1f, 0.8f, priority: 30);
                 TimeController.Hitstop(0.07f);
                 player.Camera.AddTrauma(0.3f);
             }
@@ -409,7 +427,7 @@ namespace Wrath.Weapons
             Vector3 fwd = player.AimDirection;
             float r = range * rangeScale;
             int n = Physics.OverlapSphereNonAlloc(origin + fwd * r * 0.5f, r * 0.7f, Overlap, ~0, QueryTriggerInteraction.Ignore);
-            bool any = false;
+            bool any = false, flesh = false;
             for (int i = 0; i < n; i++)
             {
                 var c = Overlap[i];
@@ -435,10 +453,12 @@ namespace Wrath.Weapons
                 Vector3 hitDir = (fwd + Vector3.up * (finisher ? 0.3f : 0.1f)).normalized;
                 d.TakeDamage(new DamageInfo(dmg, p, hitDir, DamageType.Melee, player.gameObject, true, kb, "sword"));
                 any = true;
+                if (d is Enemies.EnemyHealth) flesh = true;   // carne; o resto (cristais) soa como vidro
             }
 
             if (any)
             {
+                Sfx.Play2D(flesh ? "weapons/sword_hit_flesh" : "weapons/sword_cut_projectile", finisher ? 1f : 0.85f, finisher ? 0.85f : 1f, pitchJitter: 0.06f, priority: 40);
                 TimeController.Hitstop(finisher ? 0.08f : 0.045f);
                 player.Camera.AddTrauma(finisher ? 0.25f : 0.12f);
             }
