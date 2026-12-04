@@ -14,7 +14,7 @@ A devout human carries the Sword of Eden down the nine circles of hell to kill t
 ## Status
 
 Playable prototype: **Circle I (Limbo)**, a boss arena against **THE FIRST FALLEN**.
-Code and gameplay are in place. Most visuals are placeholders built from primitives. The first music and ambience files are in (see [Audio so far](#audio-so-far)), but **nothing plays them yet**: the audio system is still to do.
+Code and gameplay are in place. Most visuals are placeholders built from primitives. The first music and ambience files are in (see [Audio so far](#audio-so-far)), and the music plays in the game (`Scripts/Core/MusicPlayer.cs`). Sound effects are still to do.
 
 ## Getting started (Windows, Linux, macOS)
 
@@ -193,7 +193,7 @@ docs/images/    README images
 
 ## For the sound designer
 
-The game is silent today. A developer still has to add the audio system that loads clips by name. You can produce the files now:
+Music already plays (`MusicPlayer` loads tracks from `Resources/Audio/music/` by name). Sound effects still need a developer to add the system that plays them. You can produce the files now:
 
 - **Where:** `Assets/_Wrath/Resources/Audio/<category>/`. Categories: `player`, `weapons`, `enemies`, `boss`, `gore`, `ui`, `music`, `ambience`.
 - **Names:** lowercase with underscores, no spaces or accents. Linux is case-sensitive. Number the variations: `husk_growl_01.wav`, `husk_growl_02.wav`.
@@ -218,7 +218,7 @@ The game is silent today. A developer still has to add the audio system that loa
 
 ### Audio so far
 
-All tracks are original, in A minor, and loop seamlessly (16 bars, peaks at about -1 dBFS). They are first drafts: the team still has to pick which one goes where (menu, boss phases, victory). Sources and how to re-render them: `ArtSource/music/README.md`.
+All tracks are original, in A minor, and loop seamlessly (16 bars, peaks at about -1 dBFS). They are first drafts. `MusicPlayer` plays them like this, with a 1.5 s crossfade: menu → `music_sad`, intro and boss phase 1 → `music_industrial`, phase 2 → `music_epic`, victory → `music_sad`. Pause lowers the music, death fades it out. Change the order in the track names at the top of `MusicPlayer.cs`. Sources and how to re-render them: `ArtSource/music/README.md`.
 
 | File (`Assets/_Wrath/Resources/Audio/…`) | What it is | Length |
 |---|---|---|
@@ -232,7 +232,8 @@ Planned: recorded pain groans layered into the climax of the industrial track (b
 
 ## Roadmap
 
-- [ ] Audio system plus hooks for the sounds above
+- [x] Music (menu, boss phases 1 and 2, victory)
+- [ ] Sound effects plus hooks for the sounds above
 - [x] Load the angel model the way the sword is loaded (`Resources/Models/fallen_angel.glb`), posed from named nodes by `AngelVisual`
 - [ ] Load the Husk model the same way
 - [ ] Protagonist model and first-person arms

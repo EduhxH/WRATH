@@ -42,6 +42,7 @@ namespace Wrath.Core
         float sessionPlayTime;
         WrathMenu menu;
         MenuCamera menuCam;
+        MusicPlayer music;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => SkipMenuOnce = false;
@@ -52,6 +53,7 @@ namespace Wrath.Core
             if (GetComponent<StyleMeter>() == null) gameObject.AddComponent<StyleMeter>();
             WrathHUD.Create();
             menu = WrathMenu.Create(this);
+            music = MusicPlayer.Create();
             if (player == null) player = FindAnyObjectByType<WrathPlayer>();
             if (boss == null) boss = FindAnyObjectByType<FallenAngelBoss>();
         }
@@ -102,6 +104,7 @@ namespace Wrath.Core
             Vector3 center = boss != null && boss.arenaCenter != null ? boss.arenaCenter.position : Vector3.zero;
             menuCam = MenuCamera.Create(center, true);
             menu.OpenMain();
+            music.PlayMenu();
         }
 
         /// <summary>Botão JOGAR/CONTINUAR: a câmera voa até o jogador e a luta começa.</summary>
@@ -141,6 +144,7 @@ namespace Wrath.Core
             if (string.IsNullOrEmpty(save.created)) save.created = save.lastPlayed;
             SaveSystem.SaveActive();
             RestoreRelics(save);
+            music.PlayFight(boss);
         }
 
         /// <summary>Relíquias já conquistadas neste save voltam para a espada no começo da partida.</summary>
@@ -209,6 +213,7 @@ namespace Wrath.Core
             TimeController.Paused = paused;
             WrathInput.GameplayEnabled = !paused;
             menu.ShowPause(paused);
+            music.SetPaused(paused);
             SetCursorLocked(!paused);
             if (paused) FlushPlayTime();
             else GameSettings.Save();
