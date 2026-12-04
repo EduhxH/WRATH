@@ -26,6 +26,9 @@ namespace Wrath.Levels
             public float wellInner, wellOuter;
             public Light wellLight;
             public Material wellWater;
+            public Renderer wellWaterRenderer;
+            /// <summary>Altura da superfície da água do poço (mundo).</summary>
+            public float waterY;
             public ParticleSystem wellSparkles;
             public Vector3 menuCamPos, menuCamTarget;
         }
@@ -261,6 +264,8 @@ namespace Wrath.Levels
                 wellOuter = well.outer,
                 wellLight = well.light,
                 wellWater = wellWater,
+                wellWaterRenderer = well.water,
+                waterY = root.position.y + 0.52f,
                 wellSparkles = well.sparkles,
                 menuCamPos = root.position + new Vector3(17f, 6f, -15f),
                 menuCamTarget = root.position + tree + Vector3.up * 4.5f,
@@ -324,7 +329,7 @@ namespace Wrath.Levels
             kit.Box(parent, "Abacus", b + Vector3.up * (y + 0.3f + 0.325f), new Vector3(2.4f, 0.65f, 2.4f), carve, 1.6f);
         }
 
-        struct WellInfo { public float inner, outer; public Light light; public ParticleSystem sparkles; }
+        struct WellInfo { public float inner, outer; public Light light; public ParticleSystem sparkles; public Renderer water; }
 
         static WellInfo BuildWell(LevelKit kit, Transform stat, Transform dyn, Vector3 c, Material stone, Material carve, Material dark, Material water, Material grass, Material moss, System.Random rnd)
         {
@@ -359,7 +364,7 @@ namespace Wrath.Levels
             sparkles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var sm = sparkles.main;
             sm.playOnAwake = false;
-            return new WellInfo { inner = 1.2f + 0.35f, outer = apothem, light = light, sparkles = sparkles };
+            return new WellInfo { inner = 1.2f + 0.35f, outer = apothem, light = light, sparkles = sparkles, water = w.GetComponent<Renderer>() };
         }
 
         static void BuildTree(LevelKit kit, Transform parent, Vector3 basePos, Material bark, Material vine, System.Random rnd)

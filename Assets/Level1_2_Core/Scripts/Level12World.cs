@@ -36,6 +36,8 @@ namespace Wrath.Levels
         public Vector3 MenuCameraPosition { get; private set; }
         public Vector3 MenuCameraTarget { get; private set; }
         public WeaponAltar Altar { get; private set; }
+        /// <summary>Luz-guia do Ato 1: leva o jogador até o altar e depois até o poço.</summary>
+        public GuideWisp Guide { get; private set; }
         public FloorCollapse Floor { get; private set; }
         public MirrorWaterTransition Mirror { get; private set; }
 
@@ -55,6 +57,7 @@ namespace Wrath.Levels
         LobbyBuilder.Result lobby;
         SanctuaryBuilder.Result sanctuary;
         bool wellAwake, wellUsed, level3Fired, probeRendered;
+        Vector3[] toWell;
         ParticleSystem fallStreaks;
 
         public static Level12World Build(Transform player)
@@ -86,6 +89,15 @@ namespace Wrath.Levels
 
             w.Mirror = w.gameObject.AddComponent<MirrorWaterTransition>();
             w.Mirror.Init(w.kit);
+            w.Mirror.SetWell(w.lobby.wellWaterRenderer, w.lobby.waterY, w.lobby.wellCenter);
+
+            // luz-guia: do canto do spawn, pelo corredor sul e pela escada, até o altar
+            Vector3 L(float x, float y, float z) => lobbyRoot.TransformPoint(new Vector3(x, y, z));
+            w.Guide = GuideWisp.Create(w.kit, lobbyRoot, player, L(-13f, 1.8f, -13f));
+            w.Guide.SetPath(L(-13f, 1.8f, -13f), L(-4f, 1.8f, -16f), L(5.5f, 1.8f, -14.5f), L(8f, 2.6f, -14f), L(12.5f, 4f, -14f),
+                            L(16f, 4.1f, -10f), L(16f, 4.1f, 4f), L(16.5f, 4.6f, 12.8f));
+            w.toWell = new[] { L(15.5f, 4.3f, 9f), L(11.5f, 3.4f, 6f), L(2f, 2f, 5f), L(-1.2f, 1.6f, 2f), L(-1.3f, 1.2f, 0f) };
+            w.WellEntered += () => w.Guide.Dive(L(-1.3f, 0.5f, 0f));
             sanctRoot.gameObject.SetActive(false);   // só liga quando o jogador chega lá (Enter)
             return w;
         }
@@ -123,6 +135,7 @@ namespace Wrath.Levels
         public void AwakenWell()
         {
             wellAwake = true;
+            if (Guide != null && toWell != null) Guide.SetPath(toWell);   // a luz agora leva ao poço
             if (lobby.wellLight != null) lobby.wellLight.intensity = 9f;
             if (lobby.wellWater != null) lobby.wellWater.SetColor("_BaseColor", new Color(0.55f, 1.5f, 1.7f, 0.8f));
             if (lobby.wellSparkles != null) lobby.wellSparkles.Play();

@@ -36,6 +36,8 @@ Regra: não editar ficheiros da pasta do outro. Mudança em `Shared/` ou `_Wrath
 
 O prefab é gerado por código (menu **WRATH → Gerar Player_Master (prefab)**). Se precisares de mudar algo nele, combina primeiro: gerar de novo apaga mudanças feitas à mão.
 
+As camadas 30 e 31 ficam reservadas para a transição Espelho d'Água (Atos 1-2): durante ela, a arma na mão passa para a camada 30 e o reflexo do jogador usa a 31. Não as uses no `Player_Master`.
+
 Para causar dano ao jogador a partir de um obstáculo:
 
 ```csharp

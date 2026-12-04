@@ -38,6 +38,7 @@ namespace Wrath.Levels
         GameDirector director;
         WrathPlayer player;
         Level12World world;
+        SwordTutorial tutorial;
         bool inArena;
 
         public Level12World World => world;
@@ -88,6 +89,8 @@ namespace Wrath.Levels
             }
             MovePlayer(world.LobbySpawn);
             world.Enter(Area.Lobby, Cam);
+            // ao pegar a espada no altar: painel com as habilidades dela
+            world.Altar.Taken += () => tutorial = SwordTutorial.Show(player);
             MusicPlayer.Instance?.PlayMenu();   // faixas no componente MusicPlayer ("WRATH Music")
             if (director.StartedFromRestart) director.BeginRun();
             else director.ShowTitle(world.MenuCameraPosition, world.MenuCameraTarget, c => world.Enter(Area.Lobby, Cam, c));
@@ -111,6 +114,7 @@ namespace Wrath.Levels
             if (player.Health.IsDead || director.IsPaused) return;
             LevelEvents.RaiseLevel1WaterEntered();
             director.PauseBlocked = true;
+            if (tutorial != null) tutorial.Hide();
             Vector3 impulse = world.EmergePoint.forward * emergeForward + Vector3.up * emergeUp;
             world.Mirror.Play(player, world.EmergePoint, impulse,
                 () =>
