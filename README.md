@@ -281,6 +281,8 @@ Act 3 has its own audio on top of that: `Scripts/Act3/ChaseAudio.cs` plays the i
   - `maxInstances` and `minInterval`: limit how many copies of one sound play at once, and how often it restarts.
   - `Sfx.Attach(gameObject, key)`: a looping 3D sound on an object, removed with it (braziers, rockets).
 - **Pause:** game sounds freeze; UI, ambience, thunder and music keep playing.
+- **Limiter:** `MasterLimiter` sits on the AudioListener and keeps the whole mix under -1 dBFS. When many sounds stack, it ducks for ~150 ms instead of clipping. It adds itself in every scene.
+- **Act 3:** `ChaseAudio` plays its own footsteps, heartbeat and slide, so `PlayerAudio` mutes those three there.
 - **Echo:** `GameAudio` covers the arena with an `AudioReverbZone` (StoneCorridor preset). UI, ambience, music and the heartbeat stay dry. To try another preset, change it live on the `Arena Reverb` object during Play.
 - **Changing a playing sound:** `Sfx.Set(handle, volume, pitch)` (the heartbeat gets louder and faster as health drops).
 - **Gameplay cues grow and end exactly on the hit** (`fitTo`): the Husk wind-up (its eyes glow: time to parry), the angel's dash aim line, the mark under each pillar of light, the halo nova charge and the Divine Judgement charge. The judgement file is 11 s long: the game skips its start, so it ends on the detonation at every difficulty.
