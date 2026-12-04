@@ -218,7 +218,9 @@ Music plays through `MusicPlayer` (it loads tracks from `Resources/Audio/music/`
 
 ### Sound effects in the game
 
-91 files, all synthesized from scratch in Python with numpy and scipy, no samples: `ArtSource/sfx/make_game_sfx.py`. These are first drafts.
+91 files. The core ones are real recordings; the rest are synthesized in Python:
+- **Recorded (54 files):** movement, pain, weapons, impacts, the Husk, gore, hitmarker and kill. They are CC0 sounds from Freesound, trimmed and leveled by `ArtSource/sfx/import_recorded.py`. Sources and authors are in `ArtSource/sfx/CREDITS.md`.
+- **Synthesized:** the angel, the cues that must end exactly on the hit (wind-up, charges), the heartbeat, the slide and rocket loops, UI stingers and ambience. They come from `ArtSource/sfx/make_game_sfx.py` (numpy + scipy), which skips the recorded names unless you pass `--synth-all`.
 
 - `python3 make_game_sfx.py` rebuilds all of them.
 - `python3 make_game_sfx.py shotgun` rebuilds only the names that contain "shotgun".
@@ -273,6 +275,6 @@ Planned: recorded pain groans layered into the climax of the industrial track (b
 
 - **LibreQuake project:** viewmodel and gib models, palette (BSD-3-Clause). See `Assets/_Wrath/ThirdParty/LibreQuake/COPYING` and `ATTRIBUTION.txt`. Credit "LibreQuake project" in the game. Their GPL QuakeC code was not used.
 - **Music and thunder:** made by the team in LMMS and with Python scripts (`ArtSource/music/`). The drum and percussion one-shots come from the sample library bundled with LMMS; check their license before a public release.
-- **Sound effects:** synthesized from scratch by the team in Python (`ArtSource/sfx/`), no samples.
+- **Sound effects:** the core ones are CC0 recordings from [Freesound](https://freesound.org); the list of files and authors is in `ArtSource/sfx/CREDITS.md`. The rest are synthesized by the team in Python (`ArtSource/sfx/`).
 - **Phase 2 music instruments:** [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) SoundFont by S. Christian Collins (free; its license allows use in any music, commercial included).
 - **Inspirations:** ULTRAKILL and Quake. No ULTRAKILL code or assets are used: the decompiled source was deliberately left out (copyright). Game mechanics are not copyrightable, so everything was reimplemented from scratch.
