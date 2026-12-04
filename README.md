@@ -288,7 +288,9 @@ Act 3 has its own audio on top of that: `Scripts/Act3/ChaseAudio.cs` plays the i
 
 ### Sound effects in the game
 
-91 files, all synthesized from scratch in Python with numpy and scipy, no samples: `ArtSource/sfx/make_game_sfx.py`. These are first drafts.
+91 files. The core ones are real recordings; the rest are synthesized in Python:
+- **Recorded (54 files):** movement, pain, weapons, impacts, the Husk, gore, hitmarker and kill. They are CC0 sounds from Freesound, trimmed and leveled by `ArtSource/sfx/import_recorded.py`. Sources and authors are in `ArtSource/sfx/CREDITS.md`.
+- **Synthesized:** the angel, the cues that must end exactly on the hit (wind-up, charges), the heartbeat, the slide and rocket loops, UI stingers and ambience. They come from `ArtSource/sfx/make_game_sfx.py` (numpy + scipy), which skips the recorded names unless you pass `--synth-all`.
 
 - `python3 make_game_sfx.py` rebuilds all of them.
 - `python3 make_game_sfx.py shotgun` rebuilds only the names that contain "shotgun".
@@ -306,12 +308,13 @@ Act 3 has its own audio on top of that: `Scripts/Act3/ChaseAudio.cs` plays the i
 
 ### Audio so far
 
-All tracks are original, in A minor, and loop seamlessly (16 bars, peaks at about -1 dBFS). They are first drafts. `MusicPlayer` plays them like this, with a 1.5 s crossfade: menu → `music_sad`, intro and boss phase 1 → `music_industrial`, phase 2 → `music_epic`, victory → `music_sad`. Pause lowers the music, death fades it out. Change the order in the track names at the top of `MusicPlayer.cs`. Sources and how to re-render them: `ArtSource/music/README.md`.
+All tracks are original, in A minor (phase 2 in A Phrygian), and loop seamlessly (16 bars, peaks at about -1 dBFS). They are first drafts. `MusicPlayer` plays them like this, with a 1.5 s crossfade: menu → `music_sad`, intro and boss phase 1 → `music_industrial`, phase 2 → `music_wrath`, victory → `music_sad`. Pause lowers the music, death fades it out. Change the order in the track names at the top of `MusicPlayer.cs`. Sources and how to re-render them: `ArtSource/music/README.md`.
 
 | File (`Assets/_Wrath/Resources/Audio/…`) | What it is | Length |
 |---|---|---|
 | `music/music_industrial.ogg` | Dark industrial techno, 128 BPM: distorted kick, rolling bass, metal clanks, eerie synth stabs. The main direction: it should scare, not make you dance. Candidate for combat or the boss. | 30 s |
-| `music/music_epic.ogg` | Epic, 120 BPM: strings, pulsing bass, taiko-style drums, brass melody. | 32 s |
+| `music/music_wrath.ogg` | Phase 2, 140 BPM: it should scare you and make you want to keep hitting. A choir praying as if a god descends: it hums over a bass walking down A-G-F-E, then the full choir sings out (Am - Bb - Dm - E). Under it: a fast low piano, rare deep booms on the downbeat, timpani, taiko and a church organ. Sampled instruments (GeneralUser GS SoundFont). | 27 s |
+| `music/music_epic.ogg` | Epic, 120 BPM: strings, pulsing bass, taiko-style drums, brass melody. Not used now (it was phase 2). | 32 s |
 | `music/music_sad.ogg` | Slow sad ambient, 90 BPM: drone, organ chords, bell melody. Candidate for the menu or Limbo exploration. | 43 s |
 | `ambience/thunder_near_01.ogg` | Close lightning strike: crack, then a rolling rumble. Synthesized. | 6 s |
 | `ambience/thunder_far_01.ogg` | Distant thunder roll. Synthesized. | 7 s |
@@ -364,5 +367,6 @@ Newest first: what changed, what is half done and what comes next, so anyone can
 
 - **LibreQuake project:** viewmodel and gib models, palette (BSD-3-Clause). See `Assets/_Wrath/ThirdParty/LibreQuake/COPYING` and `ATTRIBUTION.txt`. Credit "LibreQuake project" in the game. Their GPL QuakeC code was not used.
 - **Music and thunder:** made by the team in LMMS and with Python scripts (`ArtSource/music/`). The drum and percussion one-shots come from the sample library bundled with LMMS; check their license before a public release.
-- **Sound effects:** synthesized from scratch by the team in Python (`ArtSource/sfx/`), no samples.
+- **Sound effects:** the core ones are CC0 recordings from [Freesound](https://freesound.org); the list of files and authors is in `ArtSource/sfx/CREDITS.md`. The rest are synthesized by the team in Python (`ArtSource/sfx/`).
+- **Phase 2 music instruments:** [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) SoundFont by S. Christian Collins (free; its license allows use in any music, commercial included).
 - **Inspirations:** ULTRAKILL and Quake. No ULTRAKILL code or assets are used: the decompiled source was deliberately left out (copyright). Game mechanics are not copyrightable, so everything was reimplemented from scratch.

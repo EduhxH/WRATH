@@ -16,7 +16,7 @@ namespace Wrath.Core
 
         public string menuTrack = "music_sad";
         public string fightTrack = "music_industrial";
-        public string phase2Track = "music_epic";
+        public string phase2Track = "music_wrath";
         public string victoryTrack = "music_sad";
         [Tooltip("Segundos do crossfade entre faixas.")]
         public float fadeTime = 1.5f;
