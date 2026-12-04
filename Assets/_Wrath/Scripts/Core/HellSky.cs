@@ -103,10 +103,20 @@ namespace Wrath.Core
         }
 
         /// <summary>Relâmpago agora (também usado pelo menu).</summary>
-        public void Strike(float strength) { flash = Mathf.Max(flash, strength); }
+        public void Strike(float strength)
+        {
+            flash = Mathf.Max(flash, strength);
+            Thunder(strength >= 0.9f);
+        }
+
+        /// <summary>Trovão depois do clarão: perto = logo em seguida, longe = com atraso e mais fraco.</summary>
+        static void Thunder(bool near) =>
+            Sfx.Play2D(near ? "ambience/thunder_near" : "ambience/thunder_far", delay: near ? Random.Range(0.05f, 0.35f) : Random.Range(0.8f, 2f),
+                pitchJitter: 0.08f, maxInstances: 2, priority: 120, ignorePause: true);
 
         IEnumerator Strike()
         {
+            Thunder(Random.value < 0.4f);
             int pulses = Random.Range(2, 4);
             for (int i = 0; i < pulses; i++)
             {

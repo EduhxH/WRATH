@@ -1,90 +1,159 @@
 using UnityEngine;
+using Wrath.Enemies;
 
 namespace Wrath.Core
 {
     /// <summary>
-    /// Música de fundo com troca suave (crossfade) entre faixas de Resources/Audio/music.
-    /// MusicPlayer.Play("music_sad") / MusicPlayer.Stop(). O volume segue Configurações → Áudio → Música
-    /// (o volume geral já vem do AudioListener). Um por cena: some junto com a cena.
+    /// Música da demo com crossfade: menu → luta (fase 1) → fase 2 do anjo → vitória.
+    /// Os clipes vêm de Resources/Audio/music/ pelo nome (troque os nomes no Inspector para testar outra ordem).
+    /// Volume = GameSettings.musicVolume (lido a cada frame, então o slider do menu vale na hora);
+    /// o master já é o AudioListener.volume. Na pausa a música abaixa, na morte some.
+    /// Criado pelo GameDirector; ouve GameEvents (BossDefeated, PlayerDied) e a fase do boss.
     /// </summary>
     public class MusicPlayer : MonoBehaviour
     {
-        static MusicPlayer instance;
+        public const string Folder = "Audio/music/";
+
+        public string menuTrack = "music_sad";
+        public string fightTrack = "music_industrial";
+        public string phase2Track = "music_epic";
+        public string victoryTrack = "music_sad";
+        [Tooltip("Segundos do crossfade entre faixas.")]
+        public float fadeTime = 1.5f;
+        [Range(0f, 1f)] public float pausedLevel = 0.35f;
+
+        public static MusicPlayer Instance { get; private set; }
 
         readonly AudioSource[] sources = new AudioSource[2];
-        readonly float[] targets = new float[2];
+        readonly float[] weights = new float[2];
         int active;
-        float fadeSpeed = 1f;
+        string current;
+        float level = 1f, targetLevel = 1f;   // pausa / morte
+        bool fighting;
+        FallenAngelBoss boss;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => instance = null;
+        static void ResetStatics() => Instance = null;
 
-        static MusicPlayer Get()
+        public static MusicPlayer Create()
         {
-            if (instance != null) return instance;
-            instance = new GameObject("[Music]").AddComponent<MusicPlayer>();
-            return instance;
+            if (Instance != null) return Instance;
+            return new GameObject("WRATH Music").AddComponent<MusicPlayer>();
         }
 
         void Awake()
         {
+            Instance = this;
             for (int i = 0; i < 2; i++)
             {
                 var s = gameObject.AddComponent<AudioSource>();
-                s.loop = true;
                 s.playOnAwake = false;
+                s.loop = true;
                 s.spatialBlend = 0f;
+                s.ignoreListenerPause = true;
+                s.reverbZoneMix = 0f;   // sem o eco da arena
                 s.volume = 0f;
                 sources[i] = s;
             }
         }
 
+        void OnEnable()
+        {
+            GameEvents.BossDefeated += OnBossDefeated;
+            GameEvents.PlayerDied += OnPlayerDied;
+        }
+
+        void OnDisable()
+        {
+            GameEvents.BossDefeated -= OnBossDefeated;
+            GameEvents.PlayerDied -= OnPlayerDied;
+        }
+
         void OnDestroy()
         {
-            if (instance == this) instance = null;
+            if (Instance == this) Instance = null;
         }
 
-        /// <summary>Toca a faixa (nome do arquivo em Resources/Audio/music, sem extensão). Se já estiver tocando, não reinicia.</summary>
-        public static void Play(string track, float fadeSeconds = 1.5f)
+        // =====================================================================
+        // API (GameDirector)
+        // =====================================================================
+
+        public void PlayMenu()
         {
-            var clip = Resources.Load<AudioClip>("Audio/music/" + track);
+            fighting = false;
+            targetLevel = 1f;
+            Play(menuTrack);
+        }
+
+        public void PlayFight(FallenAngelBoss b)
+        {
+            boss = b;
+            fighting = true;
+            targetLevel = 1f;
+            Play(boss != null && boss.Phase >= 2 ? phase2Track : fightTrack);
+        }
+
+        public void SetPaused(bool paused) => targetLevel = paused ? pausedLevel : 1f;
+
+        /// <summary>Some aos poucos e fica em silêncio (Ato 2: o chão quebrando antes do Ato 3).</summary>
+        public void FadeOut()
+        {
+            fighting = false;
+            targetLevel = 0f;
+        }
+
+        /// <summary>Troca de faixa com crossfade. Mesma faixa = não reinicia.</summary>
+        public void Play(string track)
+        {
+            if (string.IsNullOrEmpty(track) || track == current) return;
+            var clip = Resources.Load<AudioClip>(Folder + track);
             if (clip == null)
             {
-                Debug.LogWarning("[WRATH] Música não encontrada: Resources/Audio/music/" + track);
+                Debug.LogWarning("[WRATH] música não encontrada: Resources/" + Folder + track);
                 return;
             }
-            var m = Get();
-            m.fadeSpeed = 1f / Mathf.Max(0.05f, fadeSeconds);
-            if (m.sources[m.active].clip == clip && m.sources[m.active].isPlaying)
-            {
-                m.targets[m.active] = 1f;
-                return;
-            }
-            m.targets[m.active] = 0f;
-            m.active = 1 - m.active;
-            var s = m.sources[m.active];
+            current = track;
+            active = 1 - active;
+            var s = sources[active];
             s.clip = clip;
-            s.volume = 0f;
+            s.time = 0f;
             s.Play();
-            m.targets[m.active] = 1f;
         }
 
-        public static void Stop(float fadeSeconds = 1f)
+        // =====================================================================
+        // Eventos
+        // =====================================================================
+
+        void OnBossDefeated(EnemyHealth b)
         {
-            if (instance == null) return;
-            instance.fadeSpeed = 1f / Mathf.Max(0.05f, fadeSeconds);
-            instance.targets[0] = instance.targets[1] = 0f;
+            fighting = false;
+            Play(victoryTrack);
         }
+
+        void OnPlayerDied()
+        {
+            fighting = false;
+            targetLevel = 0f;
+        }
+
+        // =====================================================================
+        // Loop
+        // =====================================================================
 
         void Update()
         {
+            if (fighting && boss != null && boss.Phase >= 2) Play(phase2Track);
+
+            float dt = Time.unscaledDeltaTime;
+            float step = fadeTime > 0f ? dt / fadeTime : 1f;
+            level = Mathf.MoveTowards(level, targetLevel, step);
             float music = Mathf.Clamp01(GameSettings.Current.musicVolume);
             for (int i = 0; i < 2; i++)
             {
+                weights[i] = Mathf.MoveTowards(weights[i], i == active ? 1f : 0f, step);
                 var s = sources[i];
-                float v = Mathf.MoveTowards(s.volume, targets[i] * music, fadeSpeed * Time.unscaledDeltaTime);
-                s.volume = v;
-                if (v <= 0f && targets[i] <= 0f && s.isPlaying) s.Stop();
+                s.volume = weights[i] * level * music;
+                if (i != active && weights[i] <= 0f && s.isPlaying) s.Stop();
             }
         }
     }

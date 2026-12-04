@@ -51,6 +51,8 @@ namespace Wrath.Enemies
 
             p.beamLight = AngelFX.PointLight(go.transform, Vector3.up * 1.5f, pal.Glow, radius * 5f, 0f);
             p.UpdateTelegraph(0f);
+            // aviso que cresce enquanto o círculo enche e termina quando o feixe cai
+            Sfx.Play("boss/angel_pillar_mark", groundPos, range: 45f, fitTo: p.delay, maxInstances: 4, priority: 60, minInterval: 0.05f);
             return p;
         }
 
@@ -112,6 +114,7 @@ namespace Wrath.Enemies
             AngelFX.Burst(pos + Vector3.up * 0.2f, Vector3.up, 26, pal.Glow, 4f, 14f, 0.55f, 0.08f, 0.28f, 0.3f, 0.9f, radius * 0.6f);
             AngelFX.RingBurst(pos, radius, 22, pal.Fire, 1.5f, 6f, 0.2f, 0.45f);
             GoreSystem.Dust(pos, radius * 0.7f);
+            Sfx.Play("boss/angel_pillar_strike", pos, range: 70f, maxInstances: 4, priority: 30, minInterval: 0.05f);
             TryHit();
 
             var p = WrathPlayer.Instance;

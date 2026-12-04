@@ -185,7 +185,7 @@ namespace Wrath.Style
                 if (Vector3.Distance(p.Center, e.AimPoint) > 30f) AddStyle("HEAVEN SENT", 60);
             }
 
-            if (!string.IsNullOrEmpty(lastKillWeapon) && info.WeaponId != lastKillWeapon) AddStyle("ADAPTED", 50);
+            if (!string.IsNullOrEmpty(lastKillWeapon) && info.WeaponId != lastKillWeapon) { AddStyle("ADAPTED", 50); Sfx.Play2D("ui/ui_adapted", priority: 20); }
             lastKillWeapon = info.WeaponId;
 
             if (Time.time - lastKillTime < multikillWindow)

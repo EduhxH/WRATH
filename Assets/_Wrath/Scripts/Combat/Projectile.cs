@@ -64,6 +64,7 @@ namespace Wrath.Combat
             go.transform.position = position;
             go.transform.rotation = Quaternion.LookRotation(direction.normalized);
             p.BuildVisual();
+            if (kind == ProjectileKind.Rocket) Sfx.Attach(go, "weapons/rocket_flight_loop", 1f, 30f);   // some junto com o foguete
             return p;
         }
 
@@ -216,13 +217,19 @@ namespace Wrath.Combat
         {
             var type = DamageType.Projectile;
             if (HasBeenParried) type |= DamageType.Parried;
+            else if (FromPlayer && Kind != ProjectileKind.Rocket) ImpactAudio.Target(target, point, damage);   // foguete e devolvido: a explosão já soa
             target.TakeDamage(new DamageInfo(damage, point, dir, type, Owner, FromPlayer, knockback, weaponId));
         }
 
         void Impact(IDamageable target, Vector3 point, Vector3 normal, Vector3 dir)
         {
             if (target != null && !target.IsDead) ApplyDamage(target, point, dir);
-            else if (target == null) GoreSystem.Sparks(point, normal, Kind == ProjectileKind.Nail ? 4 : 10);
+            else if (target == null)
+            {
+                GoreSystem.Sparks(point, normal, Kind == ProjectileKind.Nail ? 4 : 10);
+                if (Kind == ProjectileKind.Nail) ImpactAudio.Surface(point, 0.55f, 1.25f);
+                else if (Kind == ProjectileKind.Feather) ImpactAudio.Surface(point, 0.35f, 1.6f, 0f, 0.08f);   // pena-lâmina de metal
+            }
 
             if (explosionRadius > 0f)
                 Explosion.Create(point + normal * 0.2f, explosionRadius, explosionDamage, Owner, FromPlayer, Kind == ProjectileKind.Rocket ? 24f : 14f, weaponId);
@@ -283,6 +290,7 @@ namespace Wrath.Combat
         /// <summary>A espada corta o projétil no ar (sem devolver).</summary>
         public void Cut()
         {
+            Sfx.Play("weapons/sword_cut_projectile", transform.position, range: 30f, maxInstances: 3, priority: 60);
             GoreSystem.Sparks(transform.position, -velocity.normalized, 12, new Color(1f, 0.9f, 0.6f));
             Destroy(gameObject);
         }

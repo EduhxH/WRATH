@@ -38,6 +38,7 @@ namespace Wrath.Player
             Health = GetComponent<PlayerHealth>();
             Weapons = GetComponent<PlayerWeapons>();
             Parry = GetComponent<PlayerParry>();
+            if (GetComponent<PlayerAudio>() == null) gameObject.AddComponent<PlayerAudio>();   // sons (a cena salva não tem o componente)
         }
 
         void OnDestroy()

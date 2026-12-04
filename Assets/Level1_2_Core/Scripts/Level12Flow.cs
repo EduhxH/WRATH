@@ -32,8 +32,6 @@ namespace Wrath.Levels
         public float emergeForward = 9f;
         [Tooltip("Segundos entre o grito do Anjo e o chão começar a cair.")]
         public float collapseDelay = 0.8f;
-        public string lobbyMusic = "music_sad";
-        public string arenaMusic = "music_industrial";
 
         static bool restartAtArena;
 
@@ -90,7 +88,7 @@ namespace Wrath.Levels
             }
             MovePlayer(world.LobbySpawn);
             world.Enter(Area.Lobby, Cam);
-            MusicPlayer.Play(lobbyMusic);
+            MusicPlayer.Instance?.PlayMenu();   // faixas no componente MusicPlayer ("WRATH Music")
             if (director.StartedFromRestart) director.BeginRun();
             else director.ShowTitle(world.MenuCameraPosition, world.MenuCameraTarget, c => world.Enter(Area.Lobby, Cam, c));
         }
@@ -120,7 +118,7 @@ namespace Wrath.Levels
                     inArena = true;
                     world.Enter(Area.Sanctuary, Cam);
                     director.Respawn = world.ArenaSpawn;
-                    MusicPlayer.Play(arenaMusic, 0.5f);
+                    MusicPlayer.Instance?.PlayFight(boss);
                 },
                 () =>
                 {
@@ -135,7 +133,7 @@ namespace Wrath.Levels
             inArena = true;
             MovePlayer(world.ArenaSpawn);
             world.Enter(Area.Sanctuary, Cam);
-            MusicPlayer.Play(arenaMusic);
+            MusicPlayer.Instance?.PlayFight(boss);
             StartCoroutine(BossIntro());
         }
 
@@ -156,7 +154,7 @@ namespace Wrath.Levels
             director.PauseBlocked = true;     // não dá para pausar/reiniciar com a cena do Ato 3 carregando
             director.KillPlaneEnabled = false;
             LevelHandoff.PreloadLevel3();
-            MusicPlayer.Stop(2f);
+            MusicPlayer.Instance?.FadeOut();
             StartCoroutine(Collapse());
         }
 

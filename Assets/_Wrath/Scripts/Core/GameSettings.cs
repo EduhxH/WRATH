@@ -38,7 +38,7 @@ namespace Wrath.Core
         public float gamepadSensitivity = 220f;
         public bool invertY;
 
-        // ---- áudio (o jogo ainda não tem som: os valores já ficam salvos) ----
+        // ---- áudio (música: MusicPlayer; efeitos: Sfx) ----
         public float masterVolume = 1f;
         public float musicVolume = 0.8f;
         public float sfxVolume = 1f;

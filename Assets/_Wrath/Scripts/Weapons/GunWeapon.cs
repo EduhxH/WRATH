@@ -41,6 +41,10 @@ namespace Wrath.Weapons
         public Color flashColor = new Color(1f, 0.7f, 0.3f);
         public Preset placeholderShape = Preset.Shotgun;
 
+        [Header("Som")]
+        [Tooltip("Som do tiro (Resources/Audio/...). Vazio = weapons/<weaponId>_fire.")]
+        public string fireSound = "";
+
         [Header("Quake MDL (opcional)")]
         public Quake.MdlAnimator mdlAnimator;
         [Tooltip("Nome de uma clip de tiro. Vazio = usa a faixa de frames abaixo.")]
@@ -59,6 +63,7 @@ namespace Wrath.Weapons
         float kick;
         Transform spinner;
         float spin;
+        string fireKey;
 
         readonly Dictionary<IDamageable, float> pelletDamage = new Dictionary<IDamageable, float>();
         readonly Dictionary<IDamageable, Vector3> pelletPoint = new Dictionary<IDamageable, Vector3>();
@@ -141,6 +146,7 @@ namespace Wrath.Weapons
                 if (muzzle == null) muzzle = Empty(model, "Muzzle", new Vector3(0f, 0f, 0.5f));
             }
             flash = MuzzleFlash.Create(muzzle, flashColor);
+            fireKey = string.IsNullOrEmpty(fireSound) ? "weapons/" + weaponId + "_fire" : fireSound;
         }
 
         public override void Tick()
@@ -204,6 +210,7 @@ namespace Wrath.Weapons
             player.Camera.AddRecoil(recoilDegrees);
             player.Camera.AddTrauma(screenShake);
             if (flash != null) flash.Fire();
+            Sfx.Play2D(fireKey, pitchJitter: automatic ? 0.06f : 0.03f, maxInstances: automatic ? 4 : 2, priority: 40, minInterval: 0f);
             PlayFireAnimation();
         }
 
@@ -211,6 +218,7 @@ namespace Wrath.Weapons
         {
             pelletDamage.Clear();
             pelletPoint.Clear();
+            int wallSounds = 0;   // poucas batidas por tiro: 12 chumbos = 12 sons embolados
             for (int i = 0; i < pellets; i++)
             {
                 Vector3 dir = Spread(aim, spreadDegrees);
@@ -225,7 +233,15 @@ namespace Wrath.Weapons
                         pelletDamage[d] = acc + damage;
                         if (!pelletPoint.ContainsKey(d)) pelletPoint[d] = hit.point;
                     }
-                    else GoreSystem.Sparks(hit.point, hit.normal, 3);
+                    else
+                    {
+                        GoreSystem.Sparks(hit.point, hit.normal, 3);
+                        if (wallSounds < 3 && (pellets == 1 || Random.value < 0.5f))
+                        {
+                            ImpactAudio.Surface(hit.point, 0.8f, 1f, 0.015f * wallSounds);
+                            wallSounds++;
+                        }
+                    }
                 }
                 TracerFX.Spawn(MuzzleWorld(origin), end,pellets > 1 ? 0.035f : 0.06f);
             }
@@ -234,6 +250,7 @@ namespace Wrath.Weapons
             {
                 if (kv.Key.IsDead) continue;
                 Vector3 p = pelletPoint[kv.Key];
+                ImpactAudio.Target(kv.Key, p, kv.Value);
                 kv.Key.TakeDamage(new DamageInfo(kv.Value, p, aim, DamageType.Hitscan, player.gameObject, true, knockback * (kv.Value / damage), weaponId));
             }
         }

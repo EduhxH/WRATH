@@ -38,6 +38,7 @@ namespace Wrath.Player
         Vector3 swayPos;
         Quaternion swayRot = Quaternion.identity;
         float bobPhase;
+        SfxHandle drawSound;
 
         void Start()
         {
@@ -142,6 +143,12 @@ namespace Wrath.Player
             current = index;
             Current.OnEquip();
             drawT = instant ? 1f : 0f;
+            if (!instant)
+            {
+                // som de sacar: weapons/<weaponId>_draw (girar a roda rápido corta o anterior)
+                Sfx.Stop(drawSound, 0.05f);
+                drawSound = Sfx.Play2D("weapons/" + Current.weaponId + "_draw", pitchJitter: 0.03f, maxInstances: 2, priority: 60);
+            }
         }
     }
 }
