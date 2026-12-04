@@ -352,22 +352,51 @@ O espelho troca E e D, inclusive o lado de onde a coluna tomba.
 
 ### Roteiro (34 módulos = 816 m)
 
-| Módulos | Conteúdo |
-|---|---|
-| 0–2 | pouso, o anjo chega (sem obstáculos) |
-| 3–10 | T1, T1, respiro, T1, T2, T1, T2, respiro |
-| 11 | **Selo 1** |
-| 12–19 | T2, T3, T2, T3, respiro, T3, T4, T3 |
-| 20 | **Selo 2** |
-| 21–30 | T4, T4, T5, respiro, T4, T5, T5, respiro, T5, T5 |
-| 31–32 | Up is Down: a subida até o templo (sem obstáculos) |
-| 33 | o templo |
+| Módulos | Conteúdo | Perigo novo (`ChunkPatterns.HazardTable`) |
+|---|---|---|
+| 0–1 | pouso, o anjo chega (sem obstáculos) | |
+| 2–10 | T1, T1, T1, T2, T1, T2, T2, T3, T2 | selo de luz em 5 e 8 |
+| 11 | **Selo 1** | |
+| 12–19 | T3, T3, T4, T3, respiro, T4, T4, T3 | viga 12 e 19, laser baixo 13, selo de luz 15, laser alto 17, laser que varre (baixo) 18; meteoros de 12 a 30 |
+| 20 | **Selo 2** | |
+| 21–30 | T4, T5, T4, T5, T5, T4, T5, T5, T5, T5 | laser que varre (alto) 21 e 29, laser baixo 22 e 27, selo de luz 23 e 30, gravidade baixa 24 e 28 (sem fileira), **inversão** 26 (sem fileira) |
+| 31–32 | Up is Down: a subida até o templo (sem obstáculos) | (continua invertido) |
+| 33 | o templo | |
 
 **Estilos dos módulos:**
 - Caminho (6 variações do vale, sorteadas com a seed): lajes irregulares de mármore em 3 faixas, borda em degraus, colunata dos dois lados (algumas colunas partidas ou faltando, às vezes com arquitrave), areia, grama e ruínas: tocos, esferas, pedestais, tambores caídos e, ao longe, colunas gigantes de 22–52 m, algumas tortas ou com uma esfera no topo.
 - Selo: portal de duas colunas de 10 m com lintel, braseiros de fogo branco e o selo gravado no chão.
 - Aproximação (2 variações): rachaduras acesas, esferas e tambores flutuando.
 - Templo: escadaria, seis colunas na frente, cela com a porta de luz (7,2 × 8,1 m), frontão.
+
+### Perigos novos (a dificuldade)
+
+Antes eram 7 respiros e só a fileira do chão; agora são 2 respiros e um perigo novo na maioria dos módulos. Todos em ouro pálido (o poder do anjo); o perigo do chão continua brasa. Cada um acorda pelo **tempo** até o jogador (como o aviso dos obstáculos) e mostra a dica do controle na primeira vez.
+
+| Perigo | Script | Como passa | Valores |
+|---|---|---|---|
+| Selo de luz | `DestructibleBarrier` | atirar no orbe (qualquer arma) antes de chegar; bater na parede é tropeço | acorda 5,5 s antes; orbe a 3,1 m, colisor 1,05 m |
+| Viga suspensa | `SweepingLaserHazard` (StoneBeam) | deslizar (CTRL) | de 1,2 a 2,0 m; a cápsula deslizando tem 0,9 m |
+| Laser baixo | `SweepingLaserHazard` (LaserLow) | pular | 0,45 m |
+| Laser alto | `SweepingLaserHazard` (LaserHigh) | deslizar, ou pular no tempo certo | 1,3 m |
+| Laser que varre | `SweepingLaserHazard` (SweepLaser) | o mesmo, mas ele vem a 7 m/s | pisca 0,6 s antes de andar |
+| Meteoros | `MeteorStrikeSpawner` | sair do anel dourado (1,4 s de aviso) ou estar no ar | intervalo 3,4 → 1,7 s; nunca a ±4,5 m de uma fileira |
+| Gravidade baixa | `GravityFlipZone` (LowGravity) | passar pelo anel e pular o vão de 16 m; desviar das pedras no ar | gravidade ×0,32 por 2,6 s (pulo ≈ 28 m) |
+| Inversão | `GravityFlipZone` (Invert) | atravessar o arco: a câmera gira 180° e A/D + mouse espelham | ilusão de câmera: a física não muda |
+
+Uma batida em qualquer perigo novo é o mesmo tropeço dos obstáculos (`ChaseRunner.HitObstacle(null, …)`): perde velocidade e vida, nunca mata direto.
+
+### Montagem e checklist (Inspector)
+
+Os perigos são criados por código (pool do `ChunkSpawner`, filhos do módulo): **não há prefab para montar**.
+
+- **Cena do Ato 3** (`Assets/_Wrath/Scenes/WRATH_Act3_RunForYourLife.unity`): rode **WRATH → Utilitários → Gerar Materiais do Ato 3** e depois **WRATH → Criar Ato 3**. Confira: `Spawn_Start` em (0; 0,05; LandingZ) com o Z para a frente; uma instância de `Player_Master` (armado); `Act3Director` com `player`, `angel` e `tuning`; `PostFX` global com `WRATH_Act3_PostFX`; a luz `Moon`.
+- **Tiro nos orbes:** o orbe tem um `SphereCollider` (não trigger) na camada **Default**; as armas usam `Physics.DefaultRaycastLayers` e ignoram triggers. Não mude a camada do orbe nem coloque triggers na frente dele. O orbe ignora a cápsula do jogador (`Physics.IgnoreCollision`).
+- **Lasers, vigas, pedras, meteoros:** sem colisor; a batida é analítica (caixa/esfera contra a cápsula do jogador).
+- **Cena dos Atos 1-2** (`Level1_2.unity`, índice 0): o `GameDirector` com `Level12Flow`; o `Trigger_To_Level3` embaixo da arena; nada a configurar para o Ato 3 (o `LevelHandoff` acha a cena pelo nome).
+- **Build Settings:** `Level1_2` (0), `WRATH_Act3_RunForYourLife` (já na lista). O Ato 4 entra com o nome `WRATH_Act4_UpIsDown`.
+- **Camadas 30 e 31:** reservadas para a transição Espelho d'Água. Não use.
+
 
 ---
 

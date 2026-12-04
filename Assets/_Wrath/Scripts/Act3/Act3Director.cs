@@ -496,7 +496,7 @@ namespace Wrath.Act3
             FlushPlayTime();
             WrathInput.GameplayEnabled = false;
             yield return new WaitForSecondsRealtime(5f);
-            ReturnToMenu();
+            GoToAct4();
         }
 
         // =====================================================================
@@ -580,6 +580,20 @@ namespace Wrath.Act3
 
         /// <summary>Tenta de novo a partir do último selo (o caminho é o mesmo: mesma seed).</summary>
         public void Restart() => LoadScene(SceneManager.GetActiveScene().path, SceneManager.GetActiveScene().buildIndex);
+
+        /// <summary>Nome da cena do Ato 4 "Up is Down". Enquanto ela não estiver na build, o fim do Ato 3 volta ao título.</summary>
+        public const string Act4Scene = "WRATH_Act4_UpIsDown";
+
+        /// <summary>Depois do card ACT IV: carrega o Ato 4 se a cena existir na build; senão, volta ao título.</summary>
+        void GoToAct4()
+        {
+            PendingCheckpoint = -1;
+            int act4 = -1;
+            for (int i = 0; i < SceneManager.sceneCountInBuildSettings; i++)
+                if (System.IO.Path.GetFileNameWithoutExtension(SceneUtility.GetScenePathByBuildIndex(i)) == Act4Scene) { act4 = i; break; }
+            if (act4 >= 0) LoadScene(null, act4);
+            else ReturnToMenu();
+        }
 
         public void ReturnToMenu()
         {

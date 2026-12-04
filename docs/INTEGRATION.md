@@ -10,7 +10,7 @@ e como o jogador chega à tua cena quando o chão da arena do Ato 2 cai.
 | `Assets/Shared/` | os dois (combinem antes de mudar) | `Prefabs/Player_Master.prefab`, `Scripts/LevelEvents.cs` (eventos), `Scripts/LevelHandoff.cs` (passagem de cena) |
 | `Assets/_Wrath/` | os dois (base do jogo) | movimento, armas, vida, HUD, menus, gore, o Anjo (`FallenAngelBoss`) |
 | `Assets/Level1_2_Core/` | Atos 1-2 | lobby, arena do Anjo, transição Espelho d'Água, quebra do chão, cena `Level1_2.unity` e a cena de teste `Level3_Stub.unity` |
-| `Assets/Level3_Backrooms/` | Ato 3 | a tua cena e os teus scripts (a pasta é tua, cria quando quiseres) |
+| `Assets/_Wrath/Scripts/Act3/`, `Assets/_Wrath/Scenes/` | Ato 3 | a cena `WRATH_Act3_RunForYourLife.unity` (montada por **WRATH → Criar Ato 3**), a perseguição e os perigos |
 
 Regra: não editar ficheiros da pasta do outro. Mudança em `Shared/` ou `_Wrath/` → avisar antes, porque afeta os dois níveis.
 
@@ -66,10 +66,10 @@ Os eventos de gameplay (dano, mortes, parry, mensagens no ecrã) estão em `Wrat
 
 ## O que a tua cena precisa ter
 
-1. Nome **`Level3_Backrooms`**, adicionada em **File → Build Profiles → Scene List** (qualquer posição depois da 0; a 0 é `Level1_2`).
+1. Nome **`WRATH_Act3_RunForYourLife`** (o `LevelHandoff` também aceita `Level3_Backrooms`), adicionada em **File → Build Profiles → Scene List** (qualquer posição depois da 0; a 0 é `Level1_2`). Já está na lista.
 2. Um GameObject chamado **`Spawn_Start`**. O eixo Z dele (seta azul) aponta para onde o jogador vai correr.
 3. Uma instância do **`Player_Master`**.
-4. Um GameObject com o componente **`GameDirector`** (deixa `autoStart` ligado e arrasta o jogador para o campo `player`). Ele dá HUD, pausa (Esc), configurações, ecrã de morte, reiniciar (R) e o save. Opcional: `RetroRenderSettings` no mesmo objeto (pixels estilo PS1 e névoa) e um `Volume` global com `_Wrath/Generated/WRATH_PostFX.asset`.
+4. Um GameObject com o componente **`GameDirector`** (deixa `autoStart` ligado e arrasta o jogador para o campo `player`). Ele dá HUD, pausa (Esc), configurações, ecrã de morte, reiniciar (R) e o save. Opcional: `RetroRenderSettings` no mesmo objeto (pixels estilo PS1 e névoa) e um `Volume` global com `_Wrath/Generated/WRATH_PostFX.asset`. No Ato 3 quem faz isso é o **`Act3Director`** (implementa `IGameFlow`, não usa o `GameDirector`).
 
 A cena `Assets/Level1_2_Core/Scenes/Level3_Stub.unity` é um exemplo mínimo com tudo isto.
 
@@ -82,6 +82,7 @@ Quando o jogador cai no `Trigger_To_Level3`:
 - recebe uma velocidade inicial de corrida (16 m/s) para a frente;
 - mantém a vida (e o "dano duro") e a arma na mão que tinha na arena;
 - é disparado `OnLevel3Spawned`.
+- o `Act3Director` ouve esse evento: a queda de entrada do Ato 3 fica mais curta e a tela abre mais rápido (o jogador já vem caindo).
 
 Abrir a tua cena diretamente no editor também funciona: o jogador começa onde o puseste, sem passagem.
 Na tua cena, **R** recarrega a tua cena e **Title Screen** (menu de pausa) volta à cena 0 (o lobby).
@@ -93,4 +94,8 @@ Enquanto a tua cena não estiver no Build Profile, o jogo usa a `Level3_Stub` pa
 1. Abre `Assets/Level1_2_Core/Scenes/Level1_2.unity`.
 2. No objeto `GameDirector`, liga **Start In Arena** (componente `Level12Flow`) para começar direto na arena.
 3. Play. Quando o Anjo descer, no Inspector do `FallenAngel_Boss` clica com o botão direito no componente → **Testar: Fim da Fase 1 (quebra o chão)**.
-4. O chão cai, o jogador cai no nevoeiro vermelho e chega ao `Spawn_Start` da tua cena (ou da `Level3_Stub`).
+4. O chão cai, o jogador cai no vazio estrelado (névoa azul-escura, partículas e raios dourados) e chega ao `Spawn_Start` do Ato 3 (ou da `Level3_Stub`).
+
+## Ato 3 → Ato 4
+
+A porta do templo é a saída: a sala de luz, a tela fica branca, a câmera gira 180° (ou mais 90° se o jogador já estava de cabeça para baixo) e aparece o card **ACT IV — UP IS DOWN**. Se a build tiver uma cena chamada **`WRATH_Act4_UpIsDown`**, ela é carregada (`Act3Director.Act4Scene`); senão, o jogo volta ao título.
