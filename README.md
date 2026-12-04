@@ -211,12 +211,14 @@ Music plays through `MusicPlayer` (it loads tracks from `Resources/Audio/music/`
   - `maxInstances` and `minInterval`: limit how many copies of one sound play at once, and how often it restarts.
   - `Sfx.Attach(gameObject, key)`: a looping 3D sound on an object, removed with it (braziers, rockets).
 - **Pause:** game sounds freeze; UI, ambience, thunder and music keep playing.
+- **Echo:** `GameAudio` covers the arena with an `AudioReverbZone` (StoneCorridor preset). UI, ambience, music and the heartbeat stay dry. To try another preset, change it live on the `Arena Reverb` object during Play.
+- **Changing a playing sound:** `Sfx.Set(handle, volume, pitch)` (the heartbeat gets louder and faster as health drops).
 - **Gameplay cues grow and end exactly on the hit** (`fitTo`): the Husk wind-up (its eyes glow: time to parry), the angel's dash aim line, the mark under each pillar of light, the halo nova charge and the Divine Judgement charge. The judgement file is 11 s long: the game skips its start, so it ends on the detonation at every difficulty.
 - **Licensing:** use only your own sounds or freely licensed ones (CC0, BSD…), and list any third-party sound in the Credits below. LibreQuake has BSD-3 sounds you can use as placeholders.
 
 ### Sound effects in the game
 
-79 files, all synthesized from scratch in Python with numpy and scipy, no samples: `ArtSource/sfx/make_game_sfx.py`. These are first drafts.
+91 files, all synthesized from scratch in Python with numpy and scipy, no samples: `ArtSource/sfx/make_game_sfx.py`. These are first drafts.
 
 - `python3 make_game_sfx.py` rebuilds all of them.
 - `python3 make_game_sfx.py shotgun` rebuilds only the names that contain "shotgun".
@@ -224,8 +226,8 @@ Music plays through `MusicPlayer` (it loads tracks from `Resources/Audio/music/`
 
 | Folder (`Resources/Audio/…`) | Sounds (×N = variations) | Played by |
 |---|---|---|
-| `player/` | `footstep` ×4, `jump`, `land`, `wall_jump`, `dash`, `slide_loop`, `slam_impact`, `hurt` ×3, `heal`, `death`, `parry_deflect`, `parry_punch`, `parry_stun` | `PlayerAudio` (steps follow the weapon bob; heavy landing above 10 m/s; heal only when enough blood healing adds up), `PlayerParry` |
-| `weapons/` | `sword_swing` ×3, `sword_hit_flesh` ×3, `sword_cut_projectile`, `sword_thrust_charge`, `sword_thrust_release`, `sword_radiant_wave`, `shotgun_fire`, `nailgun_fire` ×3, `rocket_fire`, `rocket_flight_loop`, `explosion` ×2 | `SwordOfEden`, `GunWeapon` (`weapons/<weaponId>_fire`, or its `fireSound` field), `Projectile`, `Explosion` |
+| `player/` | `footstep` ×4, `jump`, `land`, `wall_jump`, `dash`, `slide_loop`, `slam_impact`, `hurt` ×3, `heal`, `death`, `heartbeat_loop`, `parry_deflect`, `parry_punch`, `parry_stun` | `PlayerAudio` (steps follow the weapon bob; heavy landing above 10 m/s; heal only when enough blood healing adds up; heartbeat below 30% health), `PlayerParry` |
+| `weapons/` | `sword_swing` ×3, `sword_hit_flesh` ×3, `sword_cut_projectile`, `sword_thrust_charge`, `sword_thrust_release`, `sword_radiant_wave`, `shotgun_fire`, `nailgun_fire` ×3, `rocket_fire`, `rocket_flight_loop`, `explosion` ×2, `impact_stone` ×4, `impact_flesh` ×3, `sword_draw`, `shotgun_draw`, `nailgun_draw`, `rocket_draw` | `SwordOfEden`, `GunWeapon` (`weapons/<weaponId>_fire`, or its `fireSound` field), `Projectile`, `Explosion`, `ImpactAudio` (in `Combat/Effects.cs`: shots on walls, enemies and crystals), `PlayerWeapons` (`weapons/<weaponId>_draw` when you switch) |
 | `enemies/` | `husk_growl` ×2, `husk_windup`, `husk_lunge`, `husk_death` ×2 | `HuskEnemy` |
 | `boss/` | `angel_voice` ×3, `angel_feather_volley`, `angel_pillar_charge`, `angel_pillar_mark`, `angel_pillar_strike`, `angel_dash_charge`, `angel_dash_aim`, `angel_dash_fire`, `angel_sword_swing` ×2, `angel_shockwave`, `angel_halo_nova_charge`, `angel_halo_nova`, `angel_judgement_charge`, `angel_judgement_shatter`, `angel_judgement_blast`, `angel_summon`, `angel_teleport`, `angel_halo_cracks`, `angel_death` | `FallenAngelBoss`, `JudgementPillar`, `JudgementCrystal` |
 | `gore/` | `blood_spray` ×2, `gib_burst`, `gib_bounce` ×3 | `GoreSystem`, `Gib` |
