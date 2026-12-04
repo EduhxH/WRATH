@@ -71,7 +71,7 @@ namespace Wrath.Player
 
             // passos no ritmo do balanço da arma
             float speed = motor.HorizontalSpeed;
-            if (motor.IsGrounded && motor.State == MoveState.Normal && speed > 1.5f)
+            if (!InChase && motor.IsGrounded && motor.State == MoveState.Normal && speed > 1.5f)
             {
                 float k = Mathf.Clamp01(speed / motor.runSpeed);
                 stepPhase += Time.deltaTime * stepsPerSecond * k;
@@ -83,7 +83,7 @@ namespace Wrath.Player
             }
             else stepPhase = 0.6f;   // ao voltar a correr, o primeiro passo vem logo
 
-            if (slide.IsValid && !motor.IsSliding)
+            if (slide.IsValid && (!motor.IsSliding || InChase))
             {
                 Sfx.Stop(slide, 0.12f);
                 slide = default;
@@ -97,7 +97,7 @@ namespace Wrath.Player
         {
             float life = health.maxHealth > 0f ? health.Health / health.maxHealth : 1f;
             bool beating = Sfx.IsPlaying(heart);
-            if (life < heartbeatBelow || (beating && life < heartbeatBelow + 0.05f))
+            if (!InChase && life < heartbeatBelow || (beating && life < heartbeatBelow + 0.05f))
             {
                 float danger = Mathf.Clamp01(1f - life / Mathf.Max(0.01f, heartbeatBelow));   // 0 no limite, 1 quase morto
                 float volume = 0.5f + 0.5f * danger, pitch = 1f + 0.35f * danger;
@@ -111,6 +111,9 @@ namespace Wrath.Player
             }
         }
 
+        /// <summary>Ato 3: o ChaseAudio já toca os próprios passos, coração e atrito do slide (sem duplicar).</summary>
+        static bool InChase => Act3.ChaseAudio.Instance != null;
+
         static void Footstep(float volume) =>
             Sfx.Play2D("player/footstep", volume, pitchJitter: 0.08f, maxInstances: 2, priority: 150);
 
@@ -120,7 +123,7 @@ namespace Wrath.Player
 
         void OnSlideStarted()
         {
-            if (!Sfx.IsPlaying(slide))
+            if (!InChase && !Sfx.IsPlaying(slide))
                 slide = Sfx.Play2D("player/slide_loop", loop: true, pitchJitter: 0f, maxInstances: 1, priority: 70);
         }
 
@@ -129,7 +132,7 @@ namespace Wrath.Player
             stepPhase = 0f;
             if (impact >= heavyLandingSpeed)
                 Sfx.Play2D("player/land", Mathf.Lerp(0.5f, 1f, Mathf.InverseLerp(heavyLandingSpeed, 45f, impact)), priority: 80);
-            else if (impact > 4f) Footstep(0.9f);
+            else if (impact > 4f && !InChase) Footstep(0.9f);
         }
 
         void OnSlamLanded(float height) =>
