@@ -74,6 +74,36 @@ namespace Wrath.Player
             if (Health > before + 0.01f) GameEvents.RaisePlayerHealed(Health - before);
         }
 
+        /// <summary>
+        /// Dano "de cenário" já calculado por quem chama: ignora os i-frames do dash e o multiplicador de dificuldade.
+        /// Usado pelos tropeços do Ato 3 (obstáculo é parede, não um ataque que o dash atravessa).
+        /// </summary>
+        public void TakeDirectDamage(float amount)
+        {
+            if (IsDead || GodMode || amount <= 0f) return;
+            LastHitTime = Time.time;
+            Health -= amount;
+            HardDamage = Mathf.Min(HardDamage + amount * hardDamageFraction, Mathf.Max(0f, maxHealth - Health));
+            GameEvents.RaisePlayerDamaged(amount);
+            if (Health <= 0f) Die();
+        }
+
+        /// <summary>Cura contínua sem avisar o HUD (regeneração do Ato 3: o flash de cura piscaria todo frame).</summary>
+        public void Regenerate(float amount)
+        {
+            if (IsDead || amount <= 0f) return;
+            Health = Mathf.Min(Health + amount * Difficulty.Healing, Mathf.Max(Health, MaxHealable));
+        }
+
+        /// <summary>Morte imediata (o anjo alcança o jogador no Ato 3). Respeita o GodMode.</summary>
+        public void Kill()
+        {
+            if (IsDead || GodMode) return;
+            LastHitTime = Time.time;
+            GameEvents.RaisePlayerDamaged(Mathf.Max(1f, Health));
+            Die();
+        }
+
         /// <summary>Remove parte do dano duro (ex.: parry perfeito).</summary>
         public void RestoreHardDamage(float amount) => HardDamage = Mathf.Max(0f, HardDamage - amount);
 

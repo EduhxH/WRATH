@@ -48,7 +48,7 @@ namespace Wrath.UI
         float rankPunch;
 
         // arma (canto inferior direito, estilo ULTRAKILL)
-        RectTransform weaponPanel, weaponIconRt;
+        RectTransform weaponPanel, weaponIconRt, playerPanel;
         RawImage weaponIcon;
         Texture2D[] weaponIcons;
         int shownWeapon = -1;
@@ -162,7 +162,7 @@ namespace Wrath.UI
 
         void BuildPlayerPanel(RectTransform root)
         {
-            var panel = Rect("PlayerPanel", root, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(32f, 32f), new Vector2(470f, 138f));
+            var panel = playerPanel = Rect("PlayerPanel", root, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(32f, 32f), new Vector2(470f, 138f));
             Img("Bg", panel, Stretch(), Panel);
             Img("TopLine", panel, R(new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 3f)), Blood);
 
@@ -468,6 +468,9 @@ namespace Wrath.UI
         public void SetVisible(bool visible) { if (canvas != null) canvas.enabled = visible; }
         public void ShowPause(bool show) => pauseScreen.SetActive(show);
         public void SetCrosshairVisible(bool show) => crosshair.gameObject.SetActive(show);
+        /// <summary>Esconde o painel da arma (o Ato 3 não tem combate).</summary>
+        public void SetWeaponPanelVisible(bool show) { if (weaponPanel != null) weaponPanel.gameObject.SetActive(show); }
+        public void SetPlayerPanelVisible(bool show) { if (playerPanel != null) playerPanel.gameObject.SetActive(show); }
 
         public void ShowEnd(float seconds, int kills, int score, int highestRank, float damageTaken)
         {

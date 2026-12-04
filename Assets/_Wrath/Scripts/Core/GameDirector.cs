@@ -16,7 +16,7 @@ namespace Wrath.Core
     /// ativo (partidas, mortes, vitórias, relíquias, melhor tempo/rank, tempo jogado).
     /// </summary>
     [DefaultExecutionOrder(-80)]
-    public class GameDirector : MonoBehaviour
+    public class GameDirector : MonoBehaviour, IGameFlow
     {
         public WrathPlayer player;
         public FallenAngelBoss boss;

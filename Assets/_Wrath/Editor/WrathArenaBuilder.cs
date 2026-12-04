@@ -310,7 +310,7 @@ namespace Wrath.EditorTools
             flicker.pulseTarget = fire.transform;
         }
 
-        static WrathPlayer CreatePlayer(Transform spawn)
+        internal static WrathPlayer CreatePlayer(Transform spawn)
         {
             var go = new GameObject("Player");
             go.tag = "Player";
@@ -396,7 +396,7 @@ namespace Wrath.EditorTools
         }
 
         /// <summary>Se os gibs do LibreQuake estiverem no projeto, põe um GoreSystem na cena usando essas malhas.</summary>
-        static void CreateGoreSystem()
+        internal static void CreateGoreSystem()
         {
             var meshes = new List<Mesh>();
             var mats = new List<Material>();
@@ -441,7 +441,7 @@ namespace Wrath.EditorTools
         // Assets
         // =====================================================================
 
-        static void EnsureFolder(string path)
+        internal static void EnsureFolder(string path)
         {
             if (AssetDatabase.IsValidFolder(path)) return;
             string parent = Path.GetDirectoryName(path).Replace('\\', '/');
@@ -450,7 +450,7 @@ namespace Wrath.EditorTools
         }
 
         /// <summary>Texturas criadas em código precisam virar assets antes do material, senão a referência se perde.</summary>
-        static void PersistTextures(Material m, string folder)
+        internal static void PersistTextures(Material m, string folder)
         {
             foreach (var prop in m.GetTexturePropertyNames())
             {

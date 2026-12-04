@@ -42,8 +42,26 @@ namespace Wrath.Player
         public Transform ShakeRoot { get; private set; }
         public Transform ViewmodelRoot { get; private set; }
         public float Pitch => pitch;
+        public float Yaw => yaw;
         public Vector3 AimOrigin => Cam.transform.position;
         public Vector3 AimDirection => Cam.transform.forward;
+
+        // ---- Extras somados por outros sistemas (Ato 3: ChaseRunner / Act3Director). Padrão = sem efeito. ----
+        /// <summary>Graus somados ao FOV horizontal.</summary>
+        public float ExtraFov { get; set; }
+        /// <summary>Graus somados à inclinação lateral (roll).</summary>
+        public float ExtraRoll { get; set; }
+        /// <summary>Graus somados ao pitch só na imagem (a mira do mouse não muda).</summary>
+        public float ExtraPitch { get; set; }
+        /// <summary>Yaw só da câmera, em graus (olhar para trás sem virar o corpo).</summary>
+        public float ExtraYaw { get; set; }
+        /// <summary>Deslocamento local da cabeça (balanço de passada).</summary>
+        public Vector3 ExtraOffset { get; set; }
+        /// <summary>Multiplica o balanço padrão ao andar (0 = desliga).</summary>
+        public float HeadBobScale { get; set; } = 1f;
+
+        bool yawLimited;
+        float yawCenter, yawHalfRange;
 
         PlayerMotor motor;
         float yaw, pitch, roll;
@@ -125,6 +143,7 @@ namespace Wrath.Player
                 Vector2 look = WrathInput.LookDelta;
                 yaw += look.x;
                 pitch = Mathf.Clamp(pitch - look.y, -89f, 89f);
+                if (yawLimited) yaw = yawCenter + Mathf.Clamp(Mathf.DeltaAngle(yawCenter, yaw), -yawHalfRange, yawHalfRange);
             }
             transform.rotation = Quaternion.Euler(0f, yaw, 0f);
         }
@@ -166,8 +185,8 @@ namespace Wrath.Player
             // recoil volta sozinho
             recoil = Mathf.Lerp(recoil, 0f, 1f - Mathf.Exp(-12f * udt));
 
-            CameraRoot.localPosition = new Vector3(0f, eyeHeight + dip + bob, 0f);
-            CameraRoot.localRotation = Quaternion.Euler(pitch - recoil, 0f, roll);
+            CameraRoot.localPosition = new Vector3(0f, eyeHeight + dip + bob * HeadBobScale, 0f) + ExtraOffset;
+            CameraRoot.localRotation = Quaternion.Euler(pitch - recoil + ExtraPitch, ExtraYaw, roll + ExtraRoll);
 
             // tremor (usa tempo real para tremer até durante o hitstop)
             trauma = Mathf.Max(0f, trauma - traumaDecay * udt);
@@ -184,7 +203,7 @@ namespace Wrath.Player
             // FOV
             fovKick = Mathf.Lerp(fovKick, 0f, 1f - Mathf.Exp(-6f * udt));
             float speedFov = Mathf.Clamp((hSpeed - motor.runSpeed) * speedFovScale, 0f, maxSpeedFov);
-            float hfov = horizontalFov + speedFov + fovKick;
+            float hfov = horizontalFov + speedFov + fovKick + ExtraFov;
             float aspect = Cam.aspect > 0.01f ? Cam.aspect : 16f / 9f;
             Cam.fieldOfView = Camera.HorizontalToVerticalFieldOfView(Mathf.Clamp(hfov, 60f, 150f), aspect);
         }
@@ -206,6 +225,16 @@ namespace Wrath.Player
             pitch = newPitch;
             transform.rotation = Quaternion.Euler(0f, yaw, 0f);
         }
+
+        /// <summary>Limita o yaw do mouse a ±halfRange graus em volta de center (corredor do Ato 3).</summary>
+        public void LimitYaw(float center, float halfRange)
+        {
+            yawLimited = true;
+            yawCenter = center;
+            yawHalfRange = Mathf.Max(0f, halfRange);
+        }
+
+        public void ClearYawLimit() => yawLimited = false;
 
         void OnDashed() => fovKick += dashFovKick;
         void OnWallJumped() => AddTrauma(0.08f);

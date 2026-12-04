@@ -9,7 +9,7 @@ namespace Wrath.Core
     ///
     /// Teclado:  WASD mover | Espaço pular | Shift dash | Ctrl/C deslizar (no chão) e slam (no ar)
     ///           Mouse1 ataque | Mouse2 ataque alternativo | F aparar (parry) | 1-4 / roda armas
-    ///           Esc pausa | R reiniciar (na tela de morte/fim)
+    ///           Esc pausa | R reiniciar (na tela de morte/fim) | Q olhar para trás (Ato 3)
     /// </summary>
     public static class WrathInput
     {
@@ -20,12 +20,20 @@ namespace Wrath.Core
         /// <summary>Desliga o input de gameplay (pausa, morte, telas).</summary>
         public static bool GameplayEnabled = true;
 
+        /// <summary>Desliga só os ataques (armas, parry, troca de arma). O Ato 3 usa: a perseguição não tem combate.</summary>
+        public static bool CombatEnabled = true;
+
         static Keyboard K => Keyboard.current;
         static Mouse M => Mouse.current;
         static Gamepad G => Gamepad.current;
+        static bool Combat => GameplayEnabled && CombatEnabled;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => GameplayEnabled = true;
+        static void ResetStatics()
+        {
+            GameplayEnabled = true;
+            CombatEnabled = true;
+        }
 
         public static Vector2 Move
         {
@@ -77,19 +85,22 @@ namespace Wrath.Core
         public static bool SlidePressed => GameplayEnabled && (Pressed(K?.leftCtrlKey) || Pressed(K?.cKey) || Pressed(G?.buttonEast));
         public static bool SlideHeld => GameplayEnabled && (Held(K?.leftCtrlKey) || Held(K?.cKey) || Held(G?.buttonEast));
 
-        public static bool FirePressed => GameplayEnabled && (Pressed(M?.leftButton) || Pressed(G?.rightTrigger));
-        public static bool FireHeld => GameplayEnabled && (Held(M?.leftButton) || Held(G?.rightTrigger));
-        public static bool AltFirePressed => GameplayEnabled && (Pressed(M?.rightButton) || Pressed(G?.leftTrigger));
-        public static bool AltFireHeld => GameplayEnabled && (Held(M?.rightButton) || Held(G?.leftTrigger));
-        public static bool AltFireReleased => GameplayEnabled && (Released(M?.rightButton) || Released(G?.leftTrigger));
-        public static bool ParryPressed => GameplayEnabled && (Pressed(K?.fKey) || Pressed(G?.rightShoulder) || Pressed(M?.middleButton));
+        public static bool FirePressed => Combat && (Pressed(M?.leftButton) || Pressed(G?.rightTrigger));
+        public static bool FireHeld => Combat && (Held(M?.leftButton) || Held(G?.rightTrigger));
+        public static bool AltFirePressed => Combat && (Pressed(M?.rightButton) || Pressed(G?.leftTrigger));
+        public static bool AltFireHeld => Combat && (Held(M?.rightButton) || Held(G?.leftTrigger));
+        public static bool AltFireReleased => Combat && (Released(M?.rightButton) || Released(G?.leftTrigger));
+        public static bool ParryPressed => Combat && (Pressed(K?.fKey) || Pressed(G?.rightShoulder) || Pressed(M?.middleButton));
+
+        /// <summary>Segurar para olhar para trás (Q / R3). Usado na perseguição do Ato 3.</summary>
+        public static bool LookBackHeld => GameplayEnabled && (Held(K?.qKey) || Held(G?.rightStickButton));
 
         /// <summary>Slot de arma escolhido neste frame (0..3) ou -1.</summary>
         public static int WeaponSlotPressed
         {
             get
             {
-                if (!GameplayEnabled || K == null) return -1;
+                if (!Combat || K == null) return -1;
                 if (K.digit1Key.wasPressedThisFrame) return 0;
                 if (K.digit2Key.wasPressedThisFrame) return 1;
                 if (K.digit3Key.wasPressedThisFrame) return 2;
@@ -103,7 +114,7 @@ namespace Wrath.Core
         {
             get
             {
-                if (!GameplayEnabled) return 0;
+                if (!Combat) return 0;
                 if (M != null)
                 {
                     float y = M.scroll.ReadValue().y;

@@ -60,6 +60,29 @@ namespace Wrath.Player
         public float wallJumpOut = 15f;
         public float wallSlideMaxFall = 7f;
 
+        [Header("Corrida automática (Ato 3)")]
+        [Tooltip("Corre sozinho para a frente do MoveSpace (perseguição do Ato 3). Frente e lado são tratados separadamente: " +
+                 "W/S não existem aqui (quem quiser variar a velocidade muda autoRunSpeed), A/D andam de lado.")]
+        public bool autoRun;
+        public float autoRunSpeed = 15f;
+        public float strafeSpeed = 8.5f;
+        public float strafeAccel = 75f;
+        public float forwardAccel = 30f;
+        public float forwardDecel = 20f;
+        public float airStrafeAccel = 40f;
+
+        [Header("Slide com impulso (padrão: velocidade constante)")]
+        [Tooltip("Velocidade extra no começo do slide; decai com slideDecay (por segundo).")]
+        public float slideBoost;
+        public float slideDecay;
+        [Tooltip("Duração máxima do slide em segundos (0 = enquanto segurar).")]
+        public float slideMaxTime;
+        [Tooltip("O slide só começa num novo aperto (segurar não emenda um slide no outro).")]
+        public bool slideNeedsPress;
+        public float slideCooldown;
+        [Tooltip("Corrida automática: fração do controle lateral que sobra durante o slide.")]
+        [Range(0f, 1f)] public float slideStrafeControl = 0.6f;
+
         // ---------------- Estado público ----------------
         public MoveState State { get; private set; } = MoveState.Normal;
         public Vector3 Velocity => velocity;
@@ -77,6 +100,26 @@ namespace Wrath.Player
         public float CurrentHeight => controller.height;
         public float HorizontalSpeed => new Vector3(velocity.x, 0f, velocity.z).magnitude;
         public bool InputLocked { get; set; }
+        /// <summary>Mantém o slide mesmo sem a tecla e além do tempo máximo (Ato 3: viga logo à frente). Padrão: false.</summary>
+        public bool ForceSlide { get; set; }
+
+        /// <summary>Base do movimento (frente/direita). Vazio = o próprio jogador (segue o yaw da câmera).</summary>
+        public Transform MoveSpace { get; set; }
+        /// <summary>Multiplica as velocidades-alvo no chão (tropeço do Ato 3). 1 = normal.</summary>
+        public float SpeedScale { get; set; } = 1f;
+        /// <summary>Multiplica a gravidade (zona "Up is Down" do Ato 3). 1 = normal.</summary>
+        public float GravityScale { get; set; } = 1f;
+
+        /// <summary>Velocidade ao longo da frente do MoveSpace (sem MoveSpace: a velocidade horizontal).</summary>
+        public float ForwardSpeed
+        {
+            get
+            {
+                if (MoveSpace == null) return HorizontalSpeed;
+                Vector3 f = MoveSpace.forward; f.y = 0f;
+                return Vector3.Dot(velocity, f.normalized);
+            }
+        }
 
         // ---------------- Eventos (câmera/HUD/áudio) ----------------
         public event Action Jumped;
@@ -104,6 +147,9 @@ namespace Wrath.Player
         bool wasGrounded;
         float lungeSpeed;
         Action lungeEnded;
+        float slideBonus;            // impulso atual do slide (decai)
+        float lastSlidePress = -10f;
+        float lastSlideEnd = -10f;
 
         static readonly RaycastHit[] CastBuffer = new RaycastHit[16];
         static readonly IDamageable[] DamageBuffer = new IDamageable[32];
@@ -128,8 +174,9 @@ namespace Wrath.Player
             if (dt <= 0f) return;
 
             MoveInput = InputLocked ? Vector2.zero : WrathInput.Move;
-            Vector3 fwd = transform.forward; fwd.y = 0f; fwd.Normalize();
-            Vector3 right = transform.right; right.y = 0f; right.Normalize();
+            Transform basis = MoveSpace != null ? MoveSpace : transform;
+            Vector3 fwd = basis.forward; fwd.y = 0f; fwd.Normalize();
+            Vector3 right = basis.right; right.y = 0f; right.Normalize();
             Vector3 wishDir = fwd * MoveInput.y + right * MoveInput.x;
             if (wishDir.sqrMagnitude > 1f) wishDir.Normalize();
 
@@ -139,17 +186,19 @@ namespace Wrath.Player
 
             if (!InputLocked && WrathInput.JumpPressed) jumpBufferTimer = jumpBufferTime;
             else jumpBufferTimer -= dt;
+            if (!InputLocked && WrathInput.SlidePressed) lastSlidePress = Time.time;
 
             if (State != MoveState.Dash && State != MoveState.Lunge)
                 Stamina = Mathf.Min(staminaPips, Stamina + staminaRegenPerSecond * dt);
 
-            // Dash pode cancelar quase tudo
+            // Dash pode cancelar quase tudo. Na corrida automática ele vai para a frente e troca ~1,5 faixa para o lado.
+            Vector3 dashWish = autoRun ? (fwd + right * MoveInput.x * 0.45f).normalized : (wishDir.sqrMagnitude > 0.01f ? wishDir : fwd);
             if (!InputLocked && WrathInput.DashPressed && Stamina >= 1f && State != MoveState.Lunge)
-                StartDash(wishDir.sqrMagnitude > 0.01f ? wishDir : fwd);
+                StartDash(dashWish);
 
             switch (State)
             {
-                case MoveState.Normal: TickNormal(dt, wishDir, fwd); break;
+                case MoveState.Normal: TickNormal(dt, wishDir, fwd, right); break;
                 case MoveState.Dash: TickDash(dt); break;
                 case MoveState.Slide: TickSlide(dt, wishDir); break;
                 case MoveState.Slam: TickSlam(); break;
@@ -179,16 +228,24 @@ namespace Wrath.Player
 
         // ---------------- Estados ----------------
 
-        void TickNormal(float dt, Vector3 wishDir, Vector3 fwd)
+        void TickNormal(float dt, Vector3 wishDir, Vector3 fwd, Vector3 right)
         {
             Vector3 h = new Vector3(velocity.x, 0f, velocity.z);
 
             if (IsGrounded)
             {
                 WallJumpsLeft = maxWallJumps;
-                Vector3 target = wishDir * runSpeed;
-                float accel = h.magnitude > runSpeed + 0.5f ? overspeedDecel : groundAccel;
-                h = Vector3.MoveTowards(h, target, accel * dt);
+                if (autoRun)
+                {
+                    h = AutoRunStep(h, fwd, right, dt, true);
+                }
+                else
+                {
+                    float speed = runSpeed * SpeedScale;
+                    Vector3 target = wishDir * speed;
+                    float accel = h.magnitude > speed + 0.5f ? overspeedDecel : groundAccel;
+                    h = Vector3.MoveTowards(h, target, accel * dt);
+                }
                 velocity = new Vector3(h.x, -4f, h.z);
 
                 if (jumpBufferTimer > 0f)
@@ -199,24 +256,29 @@ namespace Wrath.Player
                     return;
                 }
 
-                if (!InputLocked && WrathInput.SlideHeld && Time.time > groundLockUntil)
+                if (!InputLocked && SlideRequested() && Time.time > groundLockUntil)
                 {
-                    StartSlide(wishDir.sqrMagnitude > 0.01f ? wishDir : (h.sqrMagnitude > 1f ? h.normalized : fwd));
+                    lastSlidePress = -10f;
+                    StartSlide(autoRun ? fwd : (wishDir.sqrMagnitude > 0.01f ? wishDir : (h.sqrMagnitude > 1f ? h.normalized : fwd)));
                     return;
                 }
             }
             else
             {
-                // controle no ar estilo Quake: acelera na direção desejada sem cortar o momento
-                if (wishDir.sqrMagnitude > 0.01f)
+                if (autoRun)
                 {
+                    h = AutoRunStep(h, fwd, right, dt, false);
+                }
+                else if (wishDir.sqrMagnitude > 0.01f)
+                {
+                    // controle no ar estilo Quake: acelera na direção desejada sem cortar o momento
                     float proj = Vector3.Dot(h, wishDir);
                     float add = Mathf.Clamp(airMaxSpeed - proj, 0f, airAccel * dt);
                     h += wishDir * add;
                 }
                 velocity.x = h.x;
                 velocity.z = h.z;
-                velocity.y = Mathf.Max(velocity.y - gravity * dt, -maxFallSpeed);
+                velocity.y = Mathf.Max(velocity.y - gravity * GravityScale * dt, -maxFallSpeed);
 
                 // wall slide
                 if (IsAgainstWall && velocity.y < -wallSlideMaxFall && Vector3.Dot(wishDir, -lastWallNormal) > 0.3f)
@@ -229,7 +291,8 @@ namespace Wrath.Player
                         DoJump(jumpSpeed);
                         return;
                     }
-                    if (WallJumpsLeft > 0 && FindWall(out Vector3 n))
+                    // na perseguição o wall jump jogaria o jogador de uma parede na outra: desligado
+                    if (!autoRun && WallJumpsLeft > 0 && FindWall(out Vector3 n))
                     {
                         DoWallJump(n);
                         return;
@@ -278,47 +341,100 @@ namespace Wrath.Player
         void TickSlide(float dt, Vector3 wishDir)
         {
             stateTimer += dt;
-            // o slide mantém a direção, com um leve controle lateral
-            if (wishDir.sqrMagnitude > 0.01f)
-                slideDir = Vector3.RotateTowards(slideDir, wishDir, 0.6f * dt, 0f).normalized;
+            if (slideDecay > 0f) slideBonus *= Mathf.Exp(-slideDecay * dt);
 
-            velocity.x = slideDir.x * slideSpeed;
-            velocity.z = slideDir.z * slideSpeed;
-            velocity.y = IsGrounded ? -6f : Mathf.Max(velocity.y - gravity * dt, -maxFallSpeed);
+            if (autoRun)
+            {
+                // perseguição: sempre para a frente do corredor (slideDir), com parte do controle lateral
+                Vector3 side = Vector3.Cross(Vector3.up, slideDir);
+                float s = Vector3.Dot(new Vector3(velocity.x, 0f, velocity.z), side);
+                s = Mathf.MoveTowards(s, InputLocked ? 0f : MoveInput.x * strafeSpeed * slideStrafeControl, strafeAccel * slideStrafeControl * dt);
+                float f = autoRunSpeed * SpeedScale + slideBonus;
+                velocity.x = slideDir.x * f + side.x * s;
+                velocity.z = slideDir.z * f + side.z * s;
+            }
+            else
+            {
+                // o slide mantém a direção, com um leve controle lateral
+                if (wishDir.sqrMagnitude > 0.01f)
+                    slideDir = Vector3.RotateTowards(slideDir, wishDir, 0.6f * dt, 0f).normalized;
+                velocity.x = slideDir.x * (slideSpeed + slideBonus);
+                velocity.z = slideDir.z * (slideSpeed + slideBonus);
+            }
+            velocity.y = IsGrounded ? -6f : Mathf.Max(velocity.y - gravity * GravityScale * dt, -maxFallSpeed);
 
             if (jumpBufferTimer > 0f && (IsGrounded || Time.time - lastGroundedTime < coyoteTime))
             {
                 // slide jump: pulo longo mantendo a velocidade do slide
                 if (TryStand())
                 {
+                    Vector3 keep = new Vector3(velocity.x, 0f, velocity.z);
                     State = MoveState.Normal;
+                    lastSlideEnd = Time.time;
                     DoJump(jumpSpeed);
-                    velocity.x = slideDir.x * slideSpeed;
-                    velocity.z = slideDir.z * slideSpeed;
+                    velocity.x = keep.x;
+                    velocity.z = keep.z;
                 }
                 return;
             }
 
-            bool wantsStop = InputLocked || !WrathInput.SlideHeld;
+            bool wantsStop = InputLocked || (!ForceSlide && (!WrathInput.SlideHeld || (slideMaxTime > 0f && stateTimer > slideMaxTime)));
             if ((wantsStop && stateTimer > slideMinTime) || (!IsGrounded && Time.time - lastGroundedTime > coyoteTime))
             {
-                if (TryStand()) State = MoveState.Normal;
+                if (TryStand())
+                {
+                    State = MoveState.Normal;
+                    lastSlideEnd = Time.time;
+                }
             }
         }
 
         void TickSlam()
         {
-            velocity = new Vector3(0f, -slamSpeed, 0f);
+            // na corrida automática o slam é uma "queda rápida" que mantém o momento para a frente
+            Vector3 h = autoRun ? new Vector3(velocity.x, 0f, velocity.z) : Vector3.zero;
+            velocity = h + Vector3.down * (autoRun ? slamSpeed * 0.55f : slamSpeed);
             if (IsGrounded)
             {
                 float height = Mathf.Max(0f, slamStartY - transform.position.y);
                 State = MoveState.Normal;
-                velocity = Vector3.zero;
+                velocity = h;
                 slamBounceUntil = Time.time + slamBounceWindow;
                 slamBounceBonus = Mathf.Min(height * 0.6f, slamBounceMaxBonus);
                 SlamShockwave(height);
                 SlamLanded?.Invoke(height);
+                // segurando o slide ao tocar o chão: já entra deslizando
+                if (autoRun && !InputLocked && WrathInput.SlideHeld && h.sqrMagnitude > 4f) StartSlide(h.normalized);
             }
+        }
+
+        /// <summary>
+        /// Corrida automática: a componente para a frente vai até autoRunSpeed (× SpeedScale) e a lateral segue A/D.
+        /// No ar quase não perde velocidade para a frente (pulo e vault mantêm o momento).
+        /// </summary>
+        Vector3 AutoRunStep(Vector3 h, Vector3 fwd, Vector3 right, float dt, bool grounded)
+        {
+            float f = Vector3.Dot(h, fwd);
+            float s = Vector3.Dot(h, right);
+            float targetF = InputLocked ? 0f : autoRunSpeed * SpeedScale;
+            float targetS = InputLocked ? 0f : MoveInput.x * strafeSpeed;
+            if (grounded)
+            {
+                f = Mathf.MoveTowards(f, targetF, (f < targetF ? forwardAccel : forwardDecel) * dt);
+                s = Mathf.MoveTowards(s, targetS, strafeAccel * dt);
+            }
+            else
+            {
+                if (f < targetF) f = Mathf.MoveTowards(f, targetF, forwardAccel * 0.35f * dt);
+                s = Mathf.MoveTowards(s, targetS, airStrafeAccel * dt);
+            }
+            return fwd * f + right * s;
+        }
+
+        bool SlideRequested()
+        {
+            if (!slideNeedsPress) return WrathInput.SlideHeld;
+            return Time.time - lastSlidePress < 0.15f && Time.time - lastSlideEnd > slideCooldown;
         }
 
         void TickLunge(float dt)
@@ -377,6 +493,7 @@ namespace Wrath.Player
         void StartSlide(Vector3 dir)
         {
             slideDir = dir.normalized;
+            slideBonus = slideBoost;
             stateTimer = 0f;
             State = MoveState.Slide;
             SetHeight(slideHeight);
@@ -432,6 +549,34 @@ namespace Wrath.Player
         }
 
         public void RefillStamina() => Stamina = staminaPips;
+
+        /// <summary>Pula agora (sai do slide se houver espaço). Usado pelo vault automático do Ato 3.</summary>
+        public bool TryJump(float speed)
+        {
+            if (State == MoveState.Slide)
+            {
+                if (!TryStand()) return false;
+                State = MoveState.Normal;
+                lastSlideEnd = Time.time;
+            }
+            if (State != MoveState.Normal) return false;
+            DoJump(speed);
+            return true;
+        }
+
+        /// <summary>Troca só a velocidade vertical, sem mudar de estado (vault, empurrões para cima).</summary>
+        public void SetVerticalSpeed(float vy)
+        {
+            velocity.y = vy;
+            if (vy > 0f) MarkJumped();
+        }
+
+        /// <summary>Troca a velocidade horizontal (aterrissar já correndo, tropeço, impulso do vault).</summary>
+        public void SetHorizontalVelocity(Vector3 h)
+        {
+            velocity.x = h.x;
+            velocity.z = h.z;
+        }
 
         void ExitToNormal()
         {

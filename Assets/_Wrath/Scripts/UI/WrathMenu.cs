@@ -15,7 +15,7 @@ namespace Wrath.UI
     /// telas que entram com fade e botões escalonados.
     /// - Principal (por cima da arena; a MenuCamera gira, segue o mouse e o anjo reage ao botão em foco).
     /// - Dificuldade, Saves (3 slots), Configurações (Tela, Iluminação, Controles, Áudio, Jogo) e Pausa.
-    /// O GameDirector abre/fecha os menus e trata o Esc (Back()).
+    /// O diretor da cena (IGameFlow: GameDirector ou Act3Director) abre/fecha os menus e trata o Esc (Back()).
     /// </summary>
     public class WrathMenu : MonoBehaviour
     {
@@ -24,7 +24,7 @@ namespace Wrath.UI
         public bool IsOpen => canvas != null && canvas.enabled;
         public bool InSubScreen => current != null && current != mainScreen && current != pauseScreen;
 
-        GameDirector director;
+        IGameFlow director;
         Canvas canvas;
         RectTransform root;
         GameObject mainScreen, difficultyScreen, savesScreen, settingsScreen, pauseScreen, vignette, pauseDim;
@@ -54,7 +54,7 @@ namespace Wrath.UI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => Instance = null;
 
-        public static WrathMenu Create(GameDirector director)
+        public static WrathMenu Create(IGameFlow director)
         {
             if (Instance != null) { Instance.director = director; return Instance; }
             UIKit.EnsureEventSystem();
@@ -79,7 +79,7 @@ namespace Wrath.UI
         }
 
         // =====================================================================
-        // API usada pelo GameDirector
+        // API usada pelo diretor da cena (GameDirector / Act3Director)
         // =====================================================================
 
         public void OpenMain()
@@ -292,17 +292,26 @@ namespace Wrath.UI
             float x = 150f, y = 360f, step = 98f;
             var play = MenuButton(t, "PLAY", x, y, () => director.StartRun());
             playLabel = UIKit.LabelOf(play);
+            // Ato 3 (perseguição): só aparece se a cena existir (WRATH > Criar Ato 3 a coloca na build)
+            Button act3 = null;
+            if (Act3.Act3Director.Available)
+            {
+                act3 = MenuButton(t, "ACT III", x, y += step, () => Act3.Act3Director.Launch());
+                SideValue(t, x, y).text = "RUN FOR YOUR LIFE";
+            }
             var diff = MenuButton(t, "DIFFICULTY", x, y += step, () => Open(difficultyScreen));
             difficultyValue = SideValue(t, x, y);
             var saves = MenuButton(t, "SAVES", x, y += step, () => Open(savesScreen));
             savesValue = SideValue(t, x, y);
             var settings = MenuButton(t, "SETTINGS", x, y += step, () => { Open(settingsScreen); SelectTab(currentTab, true); });
             var quit = MenuButton(t, "EXIT", x, y += step, () => director.Quit());
-            UIKit.ChainVertical(play, diff, saves, settings, quit);
+            if (act3 != null) UIKit.ChainVertical(play, act3, diff, saves, settings, quit);
+            else UIKit.ChainVertical(play, diff, saves, settings, quit);
             firstItem[mainScreen] = play;
 
             // o anjo reage ao botão em foco
             React(play, AngelVisual.Pose.Cast, 0.7f, 1.6f);
+            if (act3 != null) React(act3, AngelVisual.Pose.DashAim, 0.5f, 2f);
             React(diff, AngelVisual.Pose.OverheadWindup, 0f, 1.2f);
             React(saves, AngelVisual.Pose.Judgement, 1f, 0f);
             React(settings, AngelVisual.Pose.WingsSpread, 0.3f, 0f);
