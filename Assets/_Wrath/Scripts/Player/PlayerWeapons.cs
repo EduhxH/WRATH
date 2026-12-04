@@ -9,6 +9,7 @@ namespace Wrath.Player
     /// Inventário de armas: troca (1-4 / roda), animação de sacar e balanço do viewmodel.
     /// Se não houver armas como filhas do Viewmodel, cria o arsenal padrão:
     /// 1 Espada do Éden | 2 Escopeta | 3 Pregadora | 4 Lança-Foguetes.
+    /// Pode começar desarmado (startArmed = false): no Ato 1 as armas vêm do altar (Arm()).
     /// </summary>
     [RequireComponent(typeof(PlayerCamera))]
     public class PlayerWeapons : MonoBehaviour
@@ -20,12 +21,15 @@ namespace Wrath.Player
         [Tooltip("Encolhe as armas em volta do olho. Na tela fica idêntico (perspectiva), mas a arma fica a menos de 40 cm " +
                  "do olho e não atravessa paredes. Os modelos continuam sendo feitos/posicionados em escala real.")]
         [Range(0.05f, 1f)] public float viewmodelScale = 0.2f;
+        [Tooltip("Desligado = começa sem arma na mão (o Ato 1 entrega as armas no altar com Arm()).")]
+        public bool startArmed = true;
 
         public float ViewmodelScale => Mathf.Clamp(viewmodelScale, 0.05f, 1f);
         public List<Weapon> Weapons { get; } = new List<Weapon>();
         public Weapon Current => current >= 0 && current < Weapons.Count ? Weapons[current] : null;
         public int CurrentIndex => current;
         public SwordOfEden Sword { get; private set; }
+        public bool IsArmed { get; private set; }
 
         WrathPlayer player;
         PlayerCamera cam;
@@ -34,6 +38,7 @@ namespace Wrath.Player
         Vector3 swayPos;
         Quaternion swayRot = Quaternion.identity;
         float bobPhase;
+        SfxHandle drawSound;
 
         void Start()
         {
@@ -48,7 +53,21 @@ namespace Wrath.Player
                 w.Initialize(player);
                 if (w is SwordOfEden s && Sword == null) Sword = s;
             }
-            if (Weapons.Count > 0) Equip(0, true);
+            if (startArmed && Weapons.Count > 0)
+            {
+                IsArmed = true;
+                Equip(0, true);
+            }
+        }
+
+        /// <summary>Entrega as armas (altar do Ato 1). A primeira sobe na tela com a animação de sacar.</summary>
+        public void Arm()
+        {
+            if (IsArmed) return;
+            startArmed = true;
+            if (Weapons.Count == 0) return;   // o Start ainda não rodou: ele arma sozinho
+            IsArmed = true;
+            Equip(0);
         }
 
         void CreateDefaultArsenal()
@@ -68,7 +87,7 @@ namespace Wrath.Player
 
         void Update()
         {
-            if (player == null || player.Health.IsDead || TimeController.Paused) return;
+            if (player == null || !IsArmed || player.Health.IsDead || TimeController.Paused) return;
 
             int slot = WrathInput.WeaponSlotPressed;
             int cycle = WrathInput.WeaponCycle;
@@ -124,6 +143,12 @@ namespace Wrath.Player
             current = index;
             Current.OnEquip();
             drawT = instant ? 1f : 0f;
+            if (!instant)
+            {
+                // som de sacar: weapons/<weaponId>_draw (girar a roda rápido corta o anterior)
+                Sfx.Stop(drawSound, 0.05f);
+                drawSound = Sfx.Play2D("weapons/" + Current.weaponId + "_draw", pitchJitter: 0.03f, maxInstances: 2, priority: 60);
+            }
         }
     }
 }

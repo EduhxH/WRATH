@@ -13,8 +13,8 @@ A devout human carries the Sword of Eden down the nine circles of hell to kill t
 
 ## Status
 
-Playable prototype: **Circle I (Limbo)**, a boss arena against **THE FIRST FALLEN**, and **Act III: Run for Your Life**, a chase level.
-Code and gameplay are in place. Most arena visuals are placeholders built from primitives. The first music and ambience files are in (see [Audio so far](#audio-so-far)), but only Act III plays them so far: the arena's audio system is still to do.
+Playable prototype of **Acts 1, 2 and 3**: the lobby at the gate of hell, the first arena against the corrupted angel, **THE FIRST FALLEN**, and **Act 3: Run for Your Life**. When the angel loses its first health bar, the floor breaks and the player falls into Act 3: a chase on a night marble path that builds itself ahead of you and collapses behind the angel, up to a temple whose door of light leads to Act 4. How the levels connect: [docs/INTEGRATION.md](docs/INTEGRATION.md). Act 3 design: [docs/ACT3_RUN_FOR_YOUR_LIFE.md](docs/ACT3_RUN_FOR_YOUR_LIFE.md). Where the work stands: [Development log](#development-log).
+Code and gameplay are in place. Acts 1 to 3 are built in code with procedural PS1-style textures (no hand-made art yet); the weapons and the angel use the team's models. Music and sound effects are in: the music plays through `Scripts/Core/MusicPlayer.cs` and the effects through `Scripts/Core/Sfx.cs` (see [For the sound designer](#for-the-sound-designer)). Act 3 also synthesizes its own chase sounds (`Scripts/Act3/ChaseAudio.cs`).
 
 ## Getting started (Windows, Linux, macOS)
 
@@ -31,11 +31,11 @@ Code and gameplay are in place. Most arena visuals are placeholders built from p
    git clone https://github.com/EduhxH/WRATH.git
    ```
 4. In Unity Hub, choose **Add → Add project from disk** and select the `WRATH` folder. The first import takes a few minutes, because Unity rebuilds `Library/` locally.
-5. Open `Assets/_Wrath/Scenes/WRATH_Demo_Arena.unity` and press **Play**, or use the menu **WRATH → Jogar Demo** (Play Demo). The main menu opens first. To go straight into the fight while testing, untick **Show Main Menu** on the `GameDirector` object.
+5. Open `Assets/Level1_2_Core/Scenes/Level1_2.unity` and press **Play**, or use the menu **WRATH → Jogar** (Play). The game opens on the title over the lobby. To go straight into the fight while testing, tick **Start In Arena** on the `Level12Flow` component of the `GameDirector` object.
 
 The project has no Windows-only code: the importers and assets use portable paths, with the same letter case as on disk. So far it has only been run on Windows.
 
-**Making a build:** File → Build Profiles → pick Windows/Linux/macOS → Build. The demo scene is already first in the scene list.
+**Making a build:** File → Build Profiles → pick Windows/Linux/macOS → Build. `Level1_2` is first in the scene list, then `Level3_Stub` (the Act 3 test scene, until the real one is added as `Level3_Backrooms`).
 
 ## Controls
 
@@ -51,24 +51,51 @@ The project has no Windows-only code: the importers and assets use portable path
 | Switch weapon | 1-4 / mouse wheel | Y |
 | Pause menu / back one level in menus | Esc | Start |
 | Restart (paused, dead or at the end) | R | Select |
-| Main menu (dead or at the end) | Esc | Start |
+| Title screen (dead or at the end) | Esc | Start |
 | Menus | mouse, arrows + Enter | D-pad + A (LB / RB switch settings tabs) |
 
 ## What is in the demo
 
-- **Main menu:** it opens over the arena, with the camera slowly circling the room while the angel floats above the seal. Play flies the camera into the player's eyes.
-  - **Look:** glass buttons with glowing crimson borders. They glow, grow and get a light sweep on focus, and their letters spread and ripple. The "WRATH" title uses fire-gradient letters that flicker and glitch. Screens fade in with staggered buttons, and the menus use a custom cursor.
-  - **Living background:** the camera follows the mouse a little, and the angel looks at the cursor. Focusing a button makes the angel react: Play raises the sword, Saves calls the judgement, Settings spreads the wings, Exit folds them. Clicking the arena drops a pillar of light with lightning. Embers drift up through the room.
-  - **Difficulty:** PILGRIM, PENITENT, DAMNED, WRATH. Each level scales damage taken, healing, and the angel's health, speed and Divine Judgement charge time.
-  - **Saves:** 3 slots. They keep relics (a claimed relic is back on the sword at the start of the next run), best time, best rank, best style, runs, deaths and play time.
+- **No traditional menu:** the game opens in the lobby, seen from the high walkway with dust in the air, with the "WRATH" title over it and "PRESS ANY KEY". Any key flies the camera into the player's eyes and the game starts. Esc on the title opens the settings.
+  - **Look:** glass buttons with glowing crimson borders (settings and pause). They glow, grow and get a light sweep on focus, and their letters spread and ripple. The "WRATH" title uses fire-gradient letters that flicker and glitch. Screens fade in with staggered buttons, and the menus use a custom cursor.
+  - **Difficulty** (Settings → Game): PILGRIM, PENITENT, DAMNED, WRATH. Each level scales damage taken, healing, and the angel's health, speed and Divine Judgement charge time.
+  - **Saves:** the save keeps relics (a claimed relic is back on the sword at the start of the next run), best time, best rank, best style, runs, deaths and play time. `SaveSystem` still has 3 slots, but the menu no longer has a slot screen, so the game uses the active slot (slot 1 by default).
   - **Settings:** everything applies immediately and is saved.
     - Screen: resolution, window mode, V-Sync, FPS limit, FOV, render scale/pixels.
     - Lighting: brightness, bloom, shadows, fog, vignette.
     - Controls: mouse and gamepad sensitivity, invert Y.
     - Audio: volumes, stored for the future audio system.
     - Game: difficulty, screen shake, gore, subtitles.
-  - **Pause menu:** Resume, Settings, Restart, Main Menu.
-- **Sky:** an animated hell sky (`Shaders/HellSky.shader`). It has fire-lit clouds, a black eclipse with a burning corona, embers and lightning that lights the clouds and the arena. Strikes are frequent in the menu and rare during the fight.
+  - **Pause menu:** Resume, Settings, Restart, Title Screen.
+- **The acts** are built in code when the scene opens: `LobbyBuilder.cs` (Act 1) and `SanctuaryBuilder.cs` (Act 2), with the kit in `Level1_2_Core/Scripts/Kit/`:
+  - `ProcTex.cs` draws the textures (ashlar, flagstones, mossy stone, bark, carved bands, veined marble, glazed tiles, water, waterfall, leaves, grass, vines, banners, feathers);
+  - `LevelKit.cs` builds world-scale UV boxes and cylinders (so textures never stretch), fluted columns, real round arches and archivolts, two-sided plants, light shafts, particles and lights.
+  - `Level12World.cs` holds each area's atmosphere (fog, ambient light, sun colour and direction) and the triggers. The flow is in `Level12Flow.cs`.
+  - **Act 1, the lobby** (ruins at the gate of hell), also the tutorial:
+    - a stone hall with a mossy plinth, a carved cornice and pilasters. The slab ceiling on stone beams has caved in over the tree and over the altar: sunlight comes through the holes as **light shafts** and lights patches of the floor;
+    - three arched windows with iron bars on the west wall, bright outside;
+    - six drum-built pillars with carved capitals; one is broken, with its drums and capital lying on the floor;
+    - a **guide light** (`GuideWisp.cs`), a will-o'-the-wisp like Virgil leading Dante, flies ahead of you: first to the altar, then to the well. It moves only while you are within 8 m, waits and pulses brighter when you fall behind, circles the goal when it gets there, and dives into the well when the transition starts;
+    - you start **unarmed**. The **stone altar** at the end of the high walkway (with real stairs) glows between two braziers: walk up to it to take the Sword of Eden and the guns;
+    - taking the sword opens the **sword abilities panel** (`SwordTutorial.cs`) on the left: M1/RT slash (3-hit combo), M2/LT stab, hold M2/LT thrust, F/RB parry. A move's row lights up and gets a mark the first time you use it. The panel closes 1.6 s after you have used all four, after 20 s, or when you step into the water;
+    - three **kneeling penitent statues** bleed and burst like enemies (shooting tutorial);
+    - taking the weapons lights up the **octagonal well** at the foot of the dry tree in the middle (its roots climb over the rim, its branches go up through the hole in the ceiling) and sparks start to rise from it;
+    - torn banners, ivy, hanging vines, grass, dead leaves, puddles, rubble, fallen slabs, dust in the air and leaves falling through the hole.
+  - **Mirror Water transition** (about 5 s, `MirrorWaterTransition.cs`): step into the well's water.
+    - You kneel at the rim and look down. The water turns into a mirror and you see your reflection: a knight leaning over the well, framed by the tree and the hole in the ceiling, while a heartbeat plays.
+    - The reflection's eyes light up red and it reaches up toward you. A pale hand bursts out of the water with a splash and a ring wave, rises in front of your eyes and closes over the camera.
+    - It pulls you under: the camera turns 180°, the sound is muffled (low-pass filter), the screen goes teal with bubbles, then a white-cyan flash covers it. You burst up out of the pool of Act 2 with a splash and drops running down the screen.
+  - **Act 2, the sanctuary** (the angel's arena):
+    - glazed tiles with a dark marble band and a light marble surround, a shallow pool with a curb and urns;
+    - 8 fluted columns (cover) with bases and capitals; between them, round arches with archivolts and keystones; above, an entablature with a carved frieze, a cornice and 8 cherub statues;
+    - a two-layer animated waterfall all around (it is also the wall), with mist, splashes and a water channel at its base; teal mist overhead and floating sparks; a reflection probe makes the tiles shine.
+    - "CIRCLE I / LIMBO" shows and the angel descends. The fight timer starts here.
+  - **Floor collapse → Act 3** (`FloorCollapse.cs`): at 50% the angel screams ("REALITY SHATTERS") and leaves.
+    - The floor cracks with glowing red cracks, from the centre outward. Each piece shakes, floats up a little, puffs dust and stone chips and falls spinning, with the columns, arches and statues.
+    - Over 2.5 s the teal light sinks into red: red light rises from below, the waterfall turns red, layers of red fog and embers fill the abyss and streaks rush past you as you fall.
+    - Act 3 loads in the background while you fall. At 30 m down you reach `Trigger_To_Level3` and arrive at Act 3's `Spawn_Start`, running forward, with the same health and weapon (`Shared/Scripts/LevelHandoff.cs`).
+  - **Restart (R):** once you have entered the arena it restarts straight into the fight, armed; before that it restarts in the lobby.
+- **Sky:** an animated hell sky (`Shaders/HellSky.shader`): fire-lit clouds, a black eclipse with a burning corona, embers and lightning. Acts 1 and 2 don't use it (each has its own fog colour); it is kept for later circles.
 - **HUD:**
   - Boss bar: a pixel-art frame drawn in code (`UI/BossBar.cs`). Phase 1 uses bone with a winged halo. When the halo cracks it turns into dark iron with horned skulls.
     - The bar is animated: it drops in and fills up, and blood flows inside it with a passing sheen.
@@ -88,17 +115,20 @@ The project has no Windows-only code: the importers and assets use portable path
   - Killing the demo boss lights `Relic_1`.
 - **Parry:** sends projectiles back with aim assist and interrupts melee attacks.
 - **Style ranks:** D DAMNED → C CRUEL → B BLASPHEMOUS → A APOSTATE → S SACRILEGIOUS → **W WRATH**. Switching weapons between kills gives the ADAPTED bonus.
-- **Boss: THE FIRST FALLEN** (3500 HP, 2 phases). Low-poly model: `Resources/Models/fallen_angel.glb`, animated in code by `AngelVisual`.
+- **Boss: THE FIRST FALLEN** (3500 HP). Low-poly model: `Resources/Models/fallen_angel.glb`, animated in code by `AngelVisual`.
+  - **Weak point:** its halo takes 2.5x damage from precise shots (hitscan and projectiles), with a WEAK POINT style bonus (`Enemies/WeakPoint.cs`).
   - **Phase 1 (ranged, hovering):**
     - *Golden Feather Rain*: glowing feather-blades fired in a fan or a spiral. They can be parried.
     - *Pillars of Light*: glowing circles fill on the floor, then a beam drops from the sky (chase, scatter and ring patterns).
     - *Celestial Dash*: it backs off, aims the sword (aim line), then charges in a straight line and leaves fire behind. Parry the end of the aim or the charge itself to stun it (GRACE REVOKED).
-  - **Phase 2 (below 50%):** the halo cracks, gold turns crimson/violet and it lands to fight on foot.
+    - *Column Volley*: it teleports beside one of the columns and fires three volleys of corrupted light at you. Hide behind another column. It also teleports between columns when it repositions.
+  - **End of phase 1 (Act 2):** at 50% it raises `LevelEvents.OnBossPhase1Defeated`, screams and flies away; the floor breaks (see above). This is on while `endAfterPhase1` is ticked.
+  - **Phase 2 (below 50%, only with `endAfterPhase1` unticked, kept for a later act):** the halo cracks, gold turns crimson/violet and it lands to fight on foot.
     - *Flaming Blade Combo*: two horizontal cuts plus an overhead strike that sends a shockwave along the floor. Jump over it or step aside. Each wind-up can be parried.
     - *Halo Nova*: it folds its wings, rises and releases floor-level energy rings. Jump over them or dash through.
     - *Divine Judgement* (at 35% and 12%): it rises, turns invulnerable and charges an orb whose light casts the pillars' shadows. Stay in a shadow, or shatter the 4 crystals to cancel it and stun the angel (JUDGEMENT DENIED).
     - It still uses the phase 1 attacks, faster, and summons Husks at 25%.
-  - **Testing:** in Play Mode, right-click the `FallenAngelBoss` component and pick `Testar: …` to force any attack, or jump to phase 2.
+  - **Testing:** in Play Mode, right-click the `FallenAngelBoss` component and pick `Testar: …` to force any attack, end phase 1 (breaks the floor) or jump to phase 2.
   - It speaks an unreadable language.
   - It drops the **Halo Fragment**, which enchants the sword: the 3rd combo hit fires a radiant wave.
 
@@ -106,13 +136,13 @@ The project has no Windows-only code: the importers and assets use portable path
 
 A night chase on a marble path that **builds itself while you run**, across a valley of giant ruins. The Corrupted Angel is always right behind you, and the path collapses into the chasm behind him. At the end stands a Greek temple with a door full of light: run through it to reach Act IV, *Up is Down*.
 
-- **Play it:** the menu **WRATH → Criar Ato 3** (Build Act 3) builds `Scenes/WRATH_Act3_RunForYourLife.unity` and adds it to the build list. **WRATH → Jogar Ato 3** (Play Act 3) opens it and presses Play. With the scene in the build, the main menu gets an **ACT III** button.
+- **Play it:** the menu **WRATH → Criar Ato 3** (Build Act 3) builds `Scenes/WRATH_Act3_RunForYourLife.unity` and adds it to the build list. **WRATH → Jogar Ato 3** (Play Act 3) opens it and presses Play. Opened on its own, the scene starts with the default weapon and settings; in the full game you reach it by falling through the arena floor in Act 2.
 - **How it plays:**
   - You run on your own. A/D switch between 3 lanes, Space jumps (and vaults over fallen columns), Shift dashes, Ctrl slides for speed, hold Q to look back.
-  - The angel summons the obstacles out of the path itself: columns that topple across the lanes, holes that open in the floor, the floor rising like a step, columns rising from below. Each one warns you about 4 s ahead: the column wobbles, the slab shakes, the gold joints around it pulse.
+  - The angel summons the obstacles out of the path itself: columns that topple across the lanes, holes that open in the floor, the floor rising like a step, columns rising from below. Each one warns you about 4 s (60 m) ahead in the angel's ember red: the cursed column's veins light up and it wobbles, a red haze rises where something will come out or open, the joints around it pulse red.
   - The path assembles about 105 m ahead, inside the fog, so you watch it being built in the distance, never in your face. The pressure comes from the angel: he keeps about 11 m behind you, swoops past your side every few seconds and closes in after every mistake.
   - No instant death: a hit (or a fall into a hole) slows you down and hurts you, and only a second hit soon after lets the angel catch you. Two seals are checkpoints (R restarts from the last one).
-- **Look:** night with divine light. Starry sky, the moon behind you, silver fog and a near-monochrome image; gold shows up only on holy things (the joints of the assembling slabs, the warnings, the seals, the temple). Everything is generated in code, in the same PS1 style as the rest of the game.
+- **Look:** night with divine light. Starry sky, the moon behind you, silver fog and a near-monochrome image; gold shows up only on holy things (the joints of the assembling slabs, the seals, the temple) and danger is ember red, the angel's color. Everything is generated in code, in the same PS1 style as the rest of the game.
 - **Design and math:** [docs/ACT3_RUN_FOR_YOUR_LIFE.md](docs/ACT3_RUN_FOR_YOUR_LIFE.md) (in Portuguese) has the level flow, timings, obstacle patterns, rubber-band formulas, lighting and a map of the code.
 
 ## Protagonist knight (work in progress)
@@ -143,39 +173,62 @@ The knight is generated by code in `Tools/KnightGen/`, a .NET console app kept o
 ## Project layout
 
 ```
-Assets/_Wrath/
-  Scripts/      Core (input, damage, events, time, game flow), Player, Weapons, Combat,
+Assets/Shared/          shared by both levels (agree before changing): Player_Master prefab,
+                        LevelEvents (public events) and LevelHandoff (Act 2 → Act 3)
+Assets/Level1_2_Core/   Acts 1-2: Scripts/ (world, lobby and sanctuary builders, flow, altar, guide light,
+                        sword abilities panel, mirror transition, floor collapse) with Kit/ (procedural
+                        textures, meshes, particles), Resources/ (the mirror water shader)
+                        and Scenes/ (Level1_2.unity, Level3_Stub.unity)
+Assets/_Wrath/          the base game, used by every level:
+  Scripts/      Core (input, damage, events, time, game session, music), Player, Weapons, Combat,
                 Enemies, Gore, Style, UI (HUD built in code), Quake (.mdl animation),
-                Act3 (the chase level)
-  Shaders/      HellSky (arena sky), TempleNight (Act III night sky)
-  Editor/       WRATH menu: the arena and Act III builders, plus importers for .glb (glTF) and .mdl (Quake 1)
-  Scenes/       WRATH_Demo_Arena.unity, WRATH_Act3_RunForYourLife.unity
-  Resources/    Models/ (models loaded by the game), Audio/ (music, ambience)
+                Act3 (Run for Your Life: path, obstacles, angel pursuit, temple exit)
+  Shaders/      HellSky (arena sky), TempleNight (Act 3 night sky)
+  Editor/       WRATH menu: scene and prefab builders (arena, Act 3), plus importers for .glb (glTF) and .mdl (Quake 1)
+  Scenes/       WRATH_Act3_RunForYourLife.unity (Act 3)
+  Resources/    Models/ (models loaded by the game), Audio/ (music, sound effects, ambience)
                 and WrathMaterials/ (generated)
-  Generated/    environment materials, textures, meshes and post-processing (generated)
+  Generated/    post-processing profile (generated)
   ThirdParty/   LibreQuake models and palette (BSD-3)
 ArtSource/music/  LMMS projects and the Python scripts that generate the music
-docs/images/    README images
+ArtSource/sfx/    the Python script that synthesizes the sound effects
+docs/           INTEGRATION.md (contract between the levels) and README images
 ```
 
 ### Notes for the next developer
 
 - **Editor menus:**
-  - **WRATH → Criar Arena Demo** (Build Demo Arena) rebuilds the scene from code and **erases manual edits** to it. Put level changes in `WrathArenaBuilder.cs`, or make a new scene for hand-built levels.
+  - **WRATH → Criar Cena dos Atos 1-2** (Build Acts 1-2 Scene) rebuilds `Level1_2.unity` from code and **erases manual edits** to it. The scene only holds the player, the angel, lights and the `GameDirector`: the lobby and the sanctuary are built at runtime by `Level12World.cs`, so change the layout there.
+  - **WRATH → Gerar Player_Master (prefab)** regenerates `Shared/Prefabs/Player_Master.prefab` (erases manual edits to it).
+  - **WRATH → Criar Cena de Teste do Ato 3** rebuilds `Level3_Stub.unity`, a plain corridor with a `Spawn_Start`.
   - **WRATH → Utilitários → Gerar Materiais em Resources** regenerates the materials.
 - **Menus, settings and saves:**
   - The menus are built in code: `UI/WrathMenu.cs`, camera in `UI/MenuCamera.cs`.
+  - The lobby (x = 1000) and the sanctuary (x = 2000) are built in code by `Level1_2_Core/Scripts/Level12World.cs`.
   - `UI/UIKit.cs` holds the palette (bone, crimson, ember), the procedural glass sprites, the `GlowButton` and the `AnimatedText` letter effect. `AnimatedText` must sit before any `Outline`/`Shadow` on a text; `UIKit.Animate(text)` handles that.
   - `UI/HudArt.cs` draws the boss-bar frames pixel by pixel and makes the weapon icons.
-  - `GameDirector` drives the flow: menu, run, pause, death and end.
+  - `GameDirector` is the game session in every level: HUD, title screen, pause, death, restart and saves. Each level's flow is its own script: `Level12Flow` for Acts 1-2.
   - Settings live in `Core/GameSettings.cs`. Call `GameSettings.Apply()` after changing them. They are stored in `<persistentDataPath>/settings.json`.
   - Difficulty multipliers are in `Difficulty`, in the same file.
   - Saves live in `Core/SaveSystem.cs`, stored as `<persistentDataPath>/saves/slot_N.json`. On Linux that is `~/.config/unity3d/<company>/<product>/`.
   - To add a setting: add a field to `GameSettings`, apply it in `Apply()`, then add a row in the matching `Build...Rows` method of `WrathMenu`.
+- **Performance rules** (measured; keep them when adding content):
+  - Only the area the player is in is active (`Level12World.Enter`): the other area's renderers, lights, particles and colliders cost nothing.
+  - Static geometry is built in batch mode (`kit.BeginBatch(root)` … `kit.EndBatch()`): one mesh per material and shadow mode, and a collider-only object per piece that needs collision. The arena floor stays combined in distance bands while it is whole (`FloorCollapse.CombineStatic`); each band turns back into separate pieces only when the domino reaches it.
+  - Only objects whose shadow you can see cast shadows: floors, water, rubble, decals, plants and anything above the roof don't. The sky glow over the lobby must never cast shadows, or it blocks the sun.
+  - URP (`Assets/Settings/PC_RPAsset.asset`): SSAO, depth texture and opaque texture are off, and the sun uses 2 shadow cascades at 45 m with medium soft shadows. The LOW shadow setting uses 1 cascade at 30 m.
+  - UI: `AnimatedText` only rebuilds while something is animating (30 fps for continuous effects, never while invisible). Each HUD panel that changes every frame has its own nested `Canvas`, so changes don't rebuild the whole HUD.
+  - Procedural textures are generated in parallel and cached across scene reloads; their pixel functions must stay pure.
+- **Mirror water** (`MirrorWaterTransition.cs`):
+  - During the transition a second camera sits under the water, at the mirrored position of the player's camera, and renders into a small texture (640 px wide, PS1 style). `Level1_2_Core/Resources/WRATH_MirrorWater.shader` puts that image on the well's water, with ripples and the hand's ring wave. The water gets its normal material back at the end.
+  - The shader lives in `Resources` so that builds include it: the game loads it by name and no scene references it.
+  - The reflection's body is drawn only by the mirror camera (layer 31), and the weapons in hand move to layer 30 until the transition ends. Keep layers 30 and 31 unused.
+  - The timings are fields on the `MirrorWaterTransition` component (look, stare, hand, grab, pull, hold, emerge).
 - **Domain Reload is disabled** (Enter Play Mode settings). Static state must be reset in a `[RuntimeInitializeOnLoadMethod(SubsystemRegistration)]` method; see `GameEvents.cs`.
 - **Code structure:**
   - Gameplay talks through `Core/GameEvents.cs` (damage, kills, parries, style, subtitles, boss, enchantments).
   - Weapons derive from `Weapons/Weapon.cs`.
+  - Sounds: `Sfx.Play("category/name", position)` in the world, `Sfx.Play2D(...)` for the player and the UI (see [For the sound designer](#for-the-sound-designer)).
   - Enemies use `EnemyHealth` plus `IDamageable`/`IParryable` from `Core/Damage.cs`.
   - New relics: add a factory to `SwordEnchantment.cs`, set its `circle` (0-8) and handle its `EnchantEffect` in `SwordOfEden.cs`.
 - Code comments and Inspector tooltips are in Brazilian Portuguese.
@@ -208,32 +261,52 @@ docs/images/    README images
 
 ## For the sound designer
 
-The arena is silent today (Act III has its own audio: `Scripts/Act3/ChaseAudio.cs` plays the industrial track and the thunder, and synthesizes its sound effects). A developer still has to add the audio system that loads clips by name. You can produce the files now:
+Music plays through `MusicPlayer` (it loads tracks from `Resources/Audio/music/` by name) and sound effects through `Sfx` (`Scripts/Core/Sfx.cs`). In Acts 1-2 the menu track plays on the title and in the lobby, the fight track in the arena, and the music fades out while the floor collapses (`Level12Flow`).
+
+The Mirror Water transition borrows existing sounds for now: `player/heartbeat_loop` while you look at the reflection, `boss/angel_voice` when its eyes light up, `gore/blood_spray` and `player/land` when the hand breaks the water, `player/parry_punch` on the grab, `boss/angel_teleport` on the pull and `player/jump` when you surface in Act 2. Dedicated sounds would fit better: water breaking, a wet grab, an underwater rush. To use new files, change the keys in `MirrorWaterTransition.Run`.
+
+Act 3 has its own audio on top of that: `Scripts/Act3/ChaseAudio.cs` plays the industrial track and the thunder, and `ChaseSynth.cs` synthesizes the chase sound effects (stone, wind, the angel's scream).
 
 - **Where:** `Assets/_Wrath/Resources/Audio/<category>/`. Categories: `player`, `weapons`, `enemies`, `boss`, `gore`, `ui`, `music`, `ambience`.
 - **Names:** lowercase with underscores, no spaces or accents. Linux is case-sensitive. Number the variations: `husk_growl_01.wav`, `husk_growl_02.wav`.
 - **Formats:**
   - Sound effects: `.wav`, 48 kHz, 16-bit. Mono for sounds in the world, stereo for UI.
   - Music and ambience: `.ogg`, stereo, with seamless loops.
-- **Mixing:** no silence at the start of a file. Peaks at about -1 dBFS.
-- **Gameplay cues need distinct sounds:** the Husk wind-up (its eyes glow: time to parry), the angel's dash aim line, the pillar-of-light circles, the halo nova charge and the Divine Judgement charge.
-- **Sounds needed:**
-  - **Movement:** footsteps, jump, land, wall jump, dash, slide (loop), slam impact.
-  - **Player:** hurt, heal, death.
-  - **Parry:** deflect, punch, stun.
-  - **Sword:** 3 swings, flesh hits, projectile cut, thrust charge and release, radiant wave.
-  - **Guns:** shotgun, nailgun and rocket shots, rocket flight loop, explosion.
-  - **Husk:** growl, wind-up, lunge, death.
-  - **Boss:** an unintelligible voice, feather volley, pillar of light (charge + strike), dash (aim + charge + fire trail), sword swings and shockwave, halo nova, Divine Judgement (charge, crystals shattering, blast), summon, teleport, the phase change ("THE HALO CRACKS"), death.
-  - **Gore:** blood spray, gib burst and bounce.
-  - **UI:** hitmarker, kill, style rank up, ADAPTED, title cards, pause, death screen.
-  - **Music:** menu, boss phases 1 and 2, victory.
-  - **Ambience:** Limbo ambience, fire crackle.
+- **Mixing:** no silence at the start of a file. Peaks at about -1 dBFS. Balance the effects in the `Mix` table at the top of `Sfx.cs` (one volume per sound), not in each call.
+- **Replacing a sound:** overwrite the file and keep the name and its `.meta`. For more variations add `_02`, `_03`…: the game picks one at random, never the same one twice in a row.
+- **Playing a sound from code:** `Sfx.Play("enemies/husk_growl", position)` in the world, `Sfx.Play2D("ui/ui_kill")` for the player and the UI. A full name (`weapons/sword_swing_02`) plays that exact variation. Options:
+  - `follow`: the sound moves with an object.
+  - `loop`: keep the returned handle and stop it with `Sfx.Stop(handle)`.
+  - `fitTo`: skip the start so the sound ends exactly N seconds later.
+  - `maxInstances` and `minInterval`: limit how many copies of one sound play at once, and how often it restarts.
+  - `Sfx.Attach(gameObject, key)`: a looping 3D sound on an object, removed with it (braziers, rockets).
+- **Pause:** game sounds freeze; UI, ambience, thunder and music keep playing.
+- **Echo:** `GameAudio` covers the arena with an `AudioReverbZone` (StoneCorridor preset). UI, ambience, music and the heartbeat stay dry. To try another preset, change it live on the `Arena Reverb` object during Play.
+- **Changing a playing sound:** `Sfx.Set(handle, volume, pitch)` (the heartbeat gets louder and faster as health drops).
+- **Gameplay cues grow and end exactly on the hit** (`fitTo`): the Husk wind-up (its eyes glow: time to parry), the angel's dash aim line, the mark under each pillar of light, the halo nova charge and the Divine Judgement charge. The judgement file is 11 s long: the game skips its start, so it ends on the detonation at every difficulty.
 - **Licensing:** use only your own sounds or freely licensed ones (CC0, BSD…), and list any third-party sound in the Credits below. LibreQuake has BSD-3 sounds you can use as placeholders.
+
+### Sound effects in the game
+
+91 files, all synthesized from scratch in Python with numpy and scipy, no samples: `ArtSource/sfx/make_game_sfx.py`. These are first drafts.
+
+- `python3 make_game_sfx.py` rebuilds all of them.
+- `python3 make_game_sfx.py shotgun` rebuilds only the names that contain "shotgun".
+- `preview.wav` (not committed) plays every sound in a row.
+
+| Folder (`Resources/Audio/…`) | Sounds (×N = variations) | Played by |
+|---|---|---|
+| `player/` | `footstep` ×4, `jump`, `land`, `wall_jump`, `dash`, `slide_loop`, `slam_impact`, `hurt` ×3, `heal`, `death`, `heartbeat_loop`, `parry_deflect`, `parry_punch`, `parry_stun` | `PlayerAudio` (steps follow the weapon bob; heavy landing above 10 m/s; heal only when enough blood healing adds up; heartbeat below 30% health), `PlayerParry` |
+| `weapons/` | `sword_swing` ×3, `sword_hit_flesh` ×3, `sword_cut_projectile`, `sword_thrust_charge`, `sword_thrust_release`, `sword_radiant_wave`, `shotgun_fire`, `nailgun_fire` ×3, `rocket_fire`, `rocket_flight_loop`, `explosion` ×2, `impact_stone` ×4, `impact_flesh` ×3, `sword_draw`, `shotgun_draw`, `nailgun_draw`, `rocket_draw` | `SwordOfEden`, `GunWeapon` (`weapons/<weaponId>_fire`, or its `fireSound` field), `Projectile`, `Explosion`, `ImpactAudio` (in `Combat/Effects.cs`: shots on walls, enemies and crystals), `PlayerWeapons` (`weapons/<weaponId>_draw` when you switch) |
+| `enemies/` | `husk_growl` ×2, `husk_windup`, `husk_lunge`, `husk_death` ×2 | `HuskEnemy` |
+| `boss/` | `angel_voice` ×3, `angel_feather_volley`, `angel_pillar_charge`, `angel_pillar_mark`, `angel_pillar_strike`, `angel_dash_charge`, `angel_dash_aim`, `angel_dash_fire`, `angel_sword_swing` ×2, `angel_shockwave`, `angel_halo_nova_charge`, `angel_halo_nova`, `angel_judgement_charge`, `angel_judgement_shatter`, `angel_judgement_blast`, `angel_summon`, `angel_teleport`, `angel_halo_cracks`, `angel_death` | `FallenAngelBoss`, `JudgementPillar`, `JudgementCrystal` |
+| `gore/` | `blood_spray` ×2, `gib_burst`, `gib_bounce` ×3 | `GoreSystem`, `Gib` |
+| `ui/` | `ui_hitmarker`, `ui_kill`, `ui_rank_up`, `ui_adapted`, `ui_title_card`, `ui_pause`, `ui_death_screen` | `GameAudio` (created by `GameDirector`), `StyleMeter`, `GameDirector`, the EFFECTS slider |
+| `ambience/` | `limbo_ambience` (loop), `fire_crackle` (loop, on every brazier), `thunder_near`, `thunder_far` | `GameAudio`, `HellSky` (thunder after each lightning flash) |
 
 ### Audio so far
 
-All tracks are original, in A minor, and loop seamlessly (16 bars, peaks at about -1 dBFS). They are first drafts: the team still has to pick which one goes where (menu, boss phases, victory). Sources and how to re-render them: `ArtSource/music/README.md`.
+All tracks are original, in A minor, and loop seamlessly (16 bars, peaks at about -1 dBFS). They are first drafts. `MusicPlayer` plays them like this, with a 1.5 s crossfade: menu → `music_sad`, intro and boss phase 1 → `music_industrial`, phase 2 → `music_epic`, victory → `music_sad`. Pause lowers the music, death fades it out. Change the order in the track names at the top of `MusicPlayer.cs`. Sources and how to re-render them: `ArtSource/music/README.md`.
 
 | File (`Assets/_Wrath/Resources/Audio/…`) | What it is | Length |
 |---|---|---|
@@ -245,15 +318,37 @@ All tracks are original, in A minor, and loop seamlessly (16 bars, peaks at abou
 
 Planned: recorded pain groans layered into the climax of the industrial track (bars 9-16).
 
+## Development log
+
+Newest first: what changed, what is half done and what comes next, so anyone can pick the work up.
+
+### 2026-12-04: Act 3 merged with Acts 1-2
+
+- **Done**
+  - Act 3 "Run for Your Life" is in the repository: `Scripts/Act3/`, `Scenes/WRATH_Act3_RunForYourLife.unity`, `Editor/Act3SceneBuilder.cs` and the design doc `docs/ACT3_RUN_FOR_YOUR_LIFE.md`.
+  - Obstacles read from far away: danger uses the angel's ember red (veins in the cursed columns, cracks, a red haze where something will come out, red joints). Gold is kept for holy things.
+  - Temple exit: a room of light behind the door, the white builds up over the last 9 m, and the health panel hides under the Act IV card.
+  - Merged the teammate's Acts 1-2 (lobby, Mirror Water, sanctuary arena, floor collapse, `Player_Master`, `LevelHandoff`). Conflicts solved in `PlayerHealth`, `WrathHUD`, `WrathMenu` (their title screen kept; the old ACT III menu button is gone), `WrathArenaBuilder` (the Act 3 builder now places a `Player_Master`), the build list and this README.
+- **Next**
+  - Wire Act 2 → Act 3: the floor collapse must land in the Act 3 scene (`Spawn_Start`, running speed, `OnLevel3Spawned`) instead of `Level3_Stub`.
+  - Make Act 3 harder: new hazards (barriers with an orb to shoot, meteors, sweeping lasers, beams to slide under, low-gravity jumps, the ceiling run at the end) on a difficulty ramp.
+- **After pulling:** in Unity run **WRATH → Utilitários → Gerar Materiais do Ato 3**, then **WRATH → Criar Ato 3 (Run for Your Life)** to rebuild the scene with the shared `Player_Master`.
+
 ## Roadmap
 
-- [ ] Audio system plus hooks for the sounds above
+- [x] Music (menu, boss phases 1 and 2, victory)
+- [x] Sound effects, played by `Sfx` (`Scripts/Core/Sfx.cs`)
 - [x] Load the angel model the way the sword is loaded (`Resources/Models/fallen_angel.glb`), posed from named nodes by `AngelVisual`
 - [ ] Load the Husk model the same way
 - [ ] Protagonist model and first-person arms
 - [ ] PS1-style shader (vertex snapping) to finish the look
-- [x] Main menu, difficulty, save slots and settings (screen, lighting, controls, audio, game)
-- [x] Act III: Run for Your Life (chase level, ends at the door to Act IV)
+- [x] Title screen, difficulty, saves and settings (screen, lighting, controls, audio, game)
+- [x] Acts 1-2: lobby with weapon altar, Mirror Water transition, sanctuary arena, floor collapse into Act 3
+- [x] Act 1 guide light, sword abilities panel, and the mirror reflection with the hand that pulls you under
+- [x] Act 3: Run for Your Life (chase level, ends at the door of light to Act 4)
+- [ ] Dedicated sounds for the Mirror Water transition (see [For the sound designer](#for-the-sound-designer))
+- [ ] Act 4, the gravity flip ("Up is Down")
+- [ ] Hand-made art for the lobby and the sanctuary (the procedural textures and geometry stand in for now)
 - [ ] Circles II-IX: one level, fallen angel and relic each (`Bloodthirst` and `Wrathfire` are already coded)
 - [ ] The three-headed final boss and the ending
 - [ ] Set Product/Company name (Project Settings → Player): saves and settings are stored under them (today `DefaultCompany/My project`), so set it before players have saves. Also test Linux builds and choose a license for the project
@@ -269,4 +364,5 @@ Planned: recorded pain groans layered into the climax of the industrial track (b
 
 - **LibreQuake project:** viewmodel and gib models, palette (BSD-3-Clause). See `Assets/_Wrath/ThirdParty/LibreQuake/COPYING` and `ATTRIBUTION.txt`. Credit "LibreQuake project" in the game. Their GPL QuakeC code was not used.
 - **Music and thunder:** made by the team in LMMS and with Python scripts (`ArtSource/music/`). The drum and percussion one-shots come from the sample library bundled with LMMS; check their license before a public release.
+- **Sound effects:** synthesized from scratch by the team in Python (`ArtSource/sfx/`), no samples.
 - **Inspirations:** ULTRAKILL and Quake. No ULTRAKILL code or assets are used: the decompiled source was deliberately left out (copyright). Game mechanics are not copyrightable, so everything was reimplemented from scratch.

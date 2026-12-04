@@ -1,0 +1,1140 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &52065940787607934
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2671746194023653759}
+  m_Layer: 0
+  m_Name: Viewmodel
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2671746194023653759
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 52065940787607934}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2440466087240026212}
+  - {fileID: 6030180447145282699}
+  - {fileID: 7163129039146192330}
+  - {fileID: 6319348198153018117}
+  m_Father: {fileID: 7137182478184605918}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1043072700781384519
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8238730423594216196}
+  m_Layer: 0
+  m_Name: Muzzle
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8238730423594216196
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1043072700781384519}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.0006194023, y: -0.2705618, z: 0.6926758}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3524996483023771856}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1090582829188375779
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5868623280261997566}
+  m_Layer: 0
+  m_Name: CameraRoot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5868623280261997566
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1090582829188375779}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 1.65, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 3344464987900685903}
+  m_Father: {fileID: 849039098898115805}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2135494987412183781
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8612387559361850406}
+  m_Layer: 0
+  m_Name: Muzzle
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8612387559361850406
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2135494987412183781}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.00007890165, y: -0.4947605, z: 1.3855622}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3249564615371767900}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2973637239803096846
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7174821379354945787}
+  m_Layer: 0
+  m_Name: Pivot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7174821379354945787
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2973637239803096846}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 3249564615371767900}
+  m_Father: {fileID: 6319348198153018117}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2980127520414532919
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7163129039146192330}
+  - component: {fileID: 3992183388474288965}
+  m_Layer: 0
+  m_Name: 3_Nailgun
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7163129039146192330
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2980127520414532919}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 5086858137824841363}
+  m_Father: {fileID: 2671746194023653759}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3992183388474288965
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2980127520414532919}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1023799c4bc3b5a428be676beb68c9ab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Wrath.Weapons.GunWeapon
+  weaponId: nailgun
+  displayName: NAILGUN
+  model: {fileID: 8397451715458037913}
+  holdPosition: {x: 0, y: 0, z: 0}
+  holdEuler: {x: 0, y: 0, z: 0}
+  hitscan: 0
+  automatic: 1
+  fireInterval: 0.07
+  pellets: 1
+  spreadDegrees: 1.8
+  damage: 7
+  range: 250
+  knockback: 0.3
+  projectileKind: 2
+  projectileSpeed: 110
+  explosionRadius: 0
+  explosionDamage: 0
+  recoilDegrees: 0.6
+  kickBack: 0.012
+  screenShake: 0.02
+  flashColor: {r: 1, g: 0.5, b: 0.2, a: 1}
+  placeholderShape: 1
+  mdlAnimator: {fileID: 7398485184158640601}
+  fireAnimation: 
+  fireFrameStart: 1
+  fireFrameCount: 8
+  fireAnimationFps: 10
+--- !u!1 &3073568825739692097
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7137182478184605918}
+  - component: {fileID: 6012395554040128521}
+  - component: {fileID: 4527172284056253224}
+  - component: {fileID: 397503323381553407}
+  m_Layer: 0
+  m_Name: Main Camera
+  m_TagString: MainCamera
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7137182478184605918
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3073568825739692097}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2671746194023653759}
+  m_Father: {fileID: 3344464987900685903}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!20 &6012395554040128521
+Camera:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3073568825739692097}
+  m_Enabled: 1
+  serializedVersion: 2
+  m_ClearFlags: 2
+  m_BackGroundColor: {r: 0.09, g: 0.015, b: 0.01, a: 1}
+  m_projectionMatrixMode: 1
+  m_GateFitMode: 2
+  m_FOVAxisMode: 0
+  m_Iso: 200
+  m_ShutterSpeed: 0.005
+  m_Aperture: 16
+  m_FocusDistance: 10
+  m_FocalLength: 50
+  m_BladeCount: 5
+  m_Curvature: {x: 2, y: 11}
+  m_BarrelClipping: 0.25
+  m_Anamorphism: 0
+  m_SensorSize: {x: 36, y: 24}
+  m_LensShift: {x: 0, y: 0}
+  m_NormalizedViewPortRect:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 1
+    height: 1
+  near clip plane: 0.01
+  far clip plane: 600
+  field of view: 80
+  orthographic: 0
+  orthographic size: 5
+  m_Depth: 0
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_RenderingPath: -1
+  m_TargetTexture: {fileID: 0}
+  m_TargetDisplay: 0
+  m_TargetEye: 3
+  m_HDR: 1
+  m_AllowMSAA: 1
+  m_AllowDynamicResolution: 0
+  m_ForceIntoRT: 0
+  m_OcclusionCulling: 1
+  m_StereoConvergence: 10
+  m_StereoSeparation: 0.022
+--- !u!81 &4527172284056253224
+AudioListener:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3073568825739692097}
+  m_Enabled: 1
+--- !u!114 &397503323381553407
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3073568825739692097}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a79441f348de89743a2939f4d699eac1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalCameraData
+  m_RenderShadows: 1
+  m_RequiresDepthTextureOption: 2
+  m_RequiresOpaqueTextureOption: 2
+  m_CameraType: 0
+  m_Cameras: []
+  m_RendererIndex: -1
+  m_VolumeLayerMask:
+    serializedVersion: 2
+    m_Bits: 1
+  m_VolumeTrigger: {fileID: 0}
+  m_VolumeFrameworkUpdateModeOption: 2
+  m_RenderPostProcessing: 1
+  m_Antialiasing: 0
+  m_AntialiasingQuality: 2
+  m_StopNaN: 0
+  m_Dithering: 0
+  m_ClearDepth: 1
+  m_AllowXRRendering: 1
+  m_AllowHDROutput: 1
+  m_UseScreenCoordOverride: 0
+  m_ScreenSizeOverride: {x: 0, y: 0, z: 0, w: 0}
+  m_ScreenCoordScaleBias: {x: 0, y: 0, z: 0, w: 0}
+  m_RequiresDepthTexture: 0
+  m_RequiresColorTexture: 0
+  m_TaaSettings:
+    m_Quality: 3
+    m_FrameInfluence: 0.1
+    m_JitterScale: 1
+    m_MipBias: 0
+    m_VarianceClampScale: 0.9
+    m_ContrastAdaptiveSharpening: 0
+  m_Version: 2
+--- !u!1 &3429872461876526392
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3344464987900685903}
+  m_Layer: 0
+  m_Name: Shake
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3344464987900685903
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3429872461876526392}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 7137182478184605918}
+  m_Father: {fileID: 5868623280261997566}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &3470656634543185474
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6319348198153018117}
+  - component: {fileID: 1395885147711741058}
+  m_Layer: 0
+  m_Name: 4_RocketLauncher
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6319348198153018117
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3470656634543185474}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 7174821379354945787}
+  m_Father: {fileID: 2671746194023653759}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1395885147711741058
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3470656634543185474}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1023799c4bc3b5a428be676beb68c9ab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Wrath.Weapons.GunWeapon
+  weaponId: rocket
+  displayName: ROCKET LAUNCHER
+  model: {fileID: 3249564615371767900}
+  holdPosition: {x: 0, y: 0, z: 0}
+  holdEuler: {x: 0, y: 0, z: 0}
+  hitscan: 0
+  automatic: 0
+  fireInterval: 0.9
+  pellets: 1
+  spreadDegrees: 0
+  damage: 45
+  range: 250
+  knockback: 4
+  projectileKind: 3
+  projectileSpeed: 48
+  explosionRadius: 4.5
+  explosionDamage: 55
+  recoilDegrees: 4
+  kickBack: 0.072000004
+  screenShake: 0.14
+  flashColor: {r: 1, g: 0.45, b: 0.15, a: 1}
+  placeholderShape: 2
+  mdlAnimator: {fileID: 1789824390811308323}
+  fireAnimation: 
+  fireFrameStart: 1
+  fireFrameCount: 6
+  fireAnimationFps: 10
+--- !u!1 &3541119480912033403
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5116642100669057470}
+  m_Layer: 0
+  m_Name: Muzzle
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5116642100669057470
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3541119480912033403}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.014320024, y: -0.43721166, z: 1.1321398}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8397451715458037913}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &4800561177996597124
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 849039098898115805}
+  - component: {fileID: 6358920815946918142}
+  - component: {fileID: 5620079772289486368}
+  - component: {fileID: 7446195397583551183}
+  - component: {fileID: 620578186855919343}
+  - component: {fileID: 8718366739826137673}
+  - component: {fileID: 5296121470600631804}
+  - component: {fileID: 5256076165587400361}
+  m_Layer: 2
+  m_Name: Player_Master
+  m_TagString: Player
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &849039098898115805
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4800561177996597124}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 5868623280261997566}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!143 &6358920815946918142
+CharacterController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4800561177996597124}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Height: 1.9
+  m_Radius: 0.4
+  m_SlopeLimit: 45
+  m_StepOffset: 0.3
+  m_SkinWidth: 0.08
+  m_MinMoveDistance: 0.001
+  m_Center: {x: 0, y: 0.95, z: 0}
+--- !u!114 &5620079772289486368
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4800561177996597124}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 947ae1fb117c64c4180065648b47b612, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Wrath.Player.PlayerMotor
+  standHeight: 1.9
+  slideHeight: 0.9
+  radius: 0.4
+  runSpeed: 16
+  groundAccel: 140
+  overspeedDecel: 45
+  airAccel: 55
+  airMaxSpeed: 16
+  gravity: 42
+  maxFallSpeed: 75
+  jumpSpeed: 13.5
+  coyoteTime: 0.12
+  jumpBufferTime: 0.12
+  staminaPips: 3
+  staminaRegenPerSecond: 1.4
+  dashSpeed: 50
+  dashDuration: 0.18
+  dashJumpSpeed: 30
+  slideSpeed: 24
+  slideMinTime: 0.15
+  slamSpeed: 85
+  slamBounceWindow: 0.25
+  slamBounceMaxBonus: 22
+  slamShockwaveRadius: 4.5
+  slamShockwaveDamage: 15
+  maxWallJumps: 3
+  wallJumpUp: 14
+  wallJumpOut: 15
+  wallSlideMaxFall: 7
+--- !u!114 &7446195397583551183
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4800561177996597124}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2bfb01356739a584fb3ec16813e286e8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Wrath.Player.PlayerCamera
+  horizontalFov: 105
+  eyeHeightStand: 1.65
+  eyeHeightSlide: 0.65
+  strafeTilt: 1.5
+  slideTilt: 5
+  wallTilt: 7
+  dashFovKick: 10
+  speedFovScale: 0.35
+  maxSpeedFov: 14
+  headBobAmount: 0.03
+  headBobFrequency: 1.7
+  maxShakeAngle: 4
+  maxShakeOffset: 0.12
+  traumaDecay: 1.6
+--- !u!114 &620578186855919343
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4800561177996597124}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e8f16cafcf37ff649bc0690208edc29d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Wrath.Player.PlayerHealth
+  maxHealth: 100
+  hardDamageFraction: 0.35
+  hardDamageRecoveryDelay: 2.5
+  hardDamageRecoveryRate: 10
+  hitInvulnerability: 0.15
+--- !u!114 &8718366739826137673
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4800561177996597124}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d4cb4bafe168e949a5a10e299979bee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Wrath.Player.PlayerWeapons
+  swayAmount: 0.02
+  swayRotation: 2.5
+  bobAmount: 0.025
+  drawTime: 0.22
+  viewmodelScale: 0.2
+  startArmed: 1
+--- !u!114 &5296121470600631804
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4800561177996597124}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 720a624c829d88f49add44f30f32f603, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Wrath.Player.PlayerParry
+  cooldown: 0.32
+  projectileRange: 4.5
+  projectileAngle: 75
+  meleeRange: 3.2
+  healOnParry: 35
+  hardDamageRestore: 40
+  speedMultiplier: 2.2
+  damageMultiplier: 3
+  punchDamage: 12
+  punchKnockback: 10
+  parryHitstop: 0.14
+--- !u!114 &5256076165587400361
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4800561177996597124}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 366e0e07d2671294e84f8acdcb3d53fe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Wrath.Player.WrathPlayer
+--- !u!1 &5154919858136454065
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6030180447145282699}
+  - component: {fileID: 5997220342498210029}
+  m_Layer: 0
+  m_Name: 2_Shotgun
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6030180447145282699
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5154919858136454065}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 4629753983420251402}
+  m_Father: {fileID: 2671746194023653759}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5997220342498210029
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5154919858136454065}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1023799c4bc3b5a428be676beb68c9ab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Wrath.Weapons.GunWeapon
+  weaponId: shotgun
+  displayName: SHOTGUN
+  model: {fileID: 3524996483023771856}
+  holdPosition: {x: 0, y: 0, z: 0}
+  holdEuler: {x: 0, y: 0, z: 0}
+  hitscan: 1
+  automatic: 0
+  fireInterval: 0.85
+  pellets: 12
+  spreadDegrees: 6.5
+  damage: 7.5
+  range: 250
+  knockback: 1.2
+  projectileKind: 2
+  projectileSpeed: 90
+  explosionRadius: 0
+  explosionDamage: 0
+  recoilDegrees: 5
+  kickBack: 0.064
+  screenShake: 0.16
+  flashColor: {r: 1, g: 0.7, b: 0.3, a: 1}
+  placeholderShape: 0
+  mdlAnimator: {fileID: 2821614043169034103}
+  fireAnimation: 
+  fireFrameStart: 1
+  fireFrameCount: 6
+  fireAnimationFps: 10
+--- !u!1 &5451971155367684099
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5086858137824841363}
+  m_Layer: 0
+  m_Name: Pivot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5086858137824841363
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5451971155367684099}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 8397451715458037913}
+  m_Father: {fileID: 7163129039146192330}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &5726956659070152037
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2440466087240026212}
+  - component: {fileID: 8562783284414874045}
+  m_Layer: 0
+  m_Name: 1_SwordOfEden
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2440466087240026212
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5726956659070152037}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2671746194023653759}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8562783284414874045
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5726956659070152037}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c7c200be0996d8f4d831c780a2311858, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Wrath.Weapons.SwordOfEden
+  weaponId: sword
+  displayName: SWORD OF EDEN
+  model: {fileID: 0}
+  holdPosition: {x: 0.3, y: -0.32, z: 0.55}
+  holdEuler: {x: 0, y: 0, z: 0}
+  comboDamage:
+  - 28
+  - 28
+  - 48
+  swingDuration: 0.24
+  finisherDuration: 0.34
+  comboWindow: 0.35
+  range: 3.4
+  hitAngle: 70
+  knockback: 6
+  finisherKnockback: 16
+  thrustChargeTime: 0.35
+  thrustDamage: 70
+  thrustSpeed: 46
+  thrustDuration: 0.22
+  quickStabDamage: 22
+  enchantments: []
+  modelPrefab: {fileID: 0}
+--- !u!1 &6148337483793513448
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4629753983420251402}
+  m_Layer: 0
+  m_Name: Pivot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4629753983420251402
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6148337483793513448}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 3524996483023771856}
+  m_Father: {fileID: 6030180447145282699}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &5684052148881260432
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 7174821379354945787}
+    m_Modifications:
+    - target: {fileID: -2019571290096713780, guid: 2561fa964e83edd4f95cdd17435caa46, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2019571290096713780, guid: 2561fa964e83edd4f95cdd17435caa46, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2019571290096713780, guid: 2561fa964e83edd4f95cdd17435caa46, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2019571290096713780, guid: 2561fa964e83edd4f95cdd17435caa46, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -2019571290096713780, guid: 2561fa964e83edd4f95cdd17435caa46, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2019571290096713780, guid: 2561fa964e83edd4f95cdd17435caa46, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2019571290096713780, guid: 2561fa964e83edd4f95cdd17435caa46, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2019571290096713780, guid: 2561fa964e83edd4f95cdd17435caa46, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2019571290096713780, guid: 2561fa964e83edd4f95cdd17435caa46, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2019571290096713780, guid: 2561fa964e83edd4f95cdd17435caa46, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9187132648342542616, guid: 2561fa964e83edd4f95cdd17435caa46, type: 3}
+      propertyPath: m_Name
+      value: v_rock2
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: -2019571290096713780, guid: 2561fa964e83edd4f95cdd17435caa46, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8612387559361850406}
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: -9137962142385034750, guid: 2561fa964e83edd4f95cdd17435caa46, type: 3}
+--- !u!114 &1789824390811308323 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: -3010809610052325709, guid: 2561fa964e83edd4f95cdd17435caa46, type: 3}
+  m_PrefabInstance: {fileID: 5684052148881260432}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2256f23bf235ddd4c82d718c4828059c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Wrath.Quake.MdlAnimator
+--- !u!4 &3249564615371767900 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -2019571290096713780, guid: 2561fa964e83edd4f95cdd17435caa46, type: 3}
+  m_PrefabInstance: {fileID: 5684052148881260432}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &6181844681067885823
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 5086858137824841363}
+    m_Modifications:
+    - target: {fileID: -3763060019930823187, guid: bf07b9504ee0501438e22ad46c3bf0ab, type: 3}
+      propertyPath: m_Name
+      value: v_nail
+      objectReference: {fileID: 0}
+    - target: {fileID: 2397022398847028326, guid: bf07b9504ee0501438e22ad46c3bf0ab, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2397022398847028326, guid: bf07b9504ee0501438e22ad46c3bf0ab, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2397022398847028326, guid: bf07b9504ee0501438e22ad46c3bf0ab, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2397022398847028326, guid: bf07b9504ee0501438e22ad46c3bf0ab, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2397022398847028326, guid: bf07b9504ee0501438e22ad46c3bf0ab, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2397022398847028326, guid: bf07b9504ee0501438e22ad46c3bf0ab, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2397022398847028326, guid: bf07b9504ee0501438e22ad46c3bf0ab, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2397022398847028326, guid: bf07b9504ee0501438e22ad46c3bf0ab, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2397022398847028326, guid: bf07b9504ee0501438e22ad46c3bf0ab, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2397022398847028326, guid: bf07b9504ee0501438e22ad46c3bf0ab, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 2397022398847028326, guid: bf07b9504ee0501438e22ad46c3bf0ab, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5116642100669057470}
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: -9137962142385034750, guid: bf07b9504ee0501438e22ad46c3bf0ab, type: 3}
+--- !u!114 &7398485184158640601 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: -5519475874762302170, guid: bf07b9504ee0501438e22ad46c3bf0ab, type: 3}
+  m_PrefabInstance: {fileID: 6181844681067885823}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2256f23bf235ddd4c82d718c4828059c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Wrath.Quake.MdlAnimator
+--- !u!4 &8397451715458037913 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2397022398847028326, guid: bf07b9504ee0501438e22ad46c3bf0ab, type: 3}
+  m_PrefabInstance: {fileID: 6181844681067885823}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &6630339283550247076
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 4629753983420251402}
+    m_Modifications:
+    - target: {fileID: -1375568404232634252, guid: 7c4fb8915d7a1dc40bfcbf5a15dd7be4, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -1375568404232634252, guid: 7c4fb8915d7a1dc40bfcbf5a15dd7be4, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -1375568404232634252, guid: 7c4fb8915d7a1dc40bfcbf5a15dd7be4, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -1375568404232634252, guid: 7c4fb8915d7a1dc40bfcbf5a15dd7be4, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -1375568404232634252, guid: 7c4fb8915d7a1dc40bfcbf5a15dd7be4, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -1375568404232634252, guid: 7c4fb8915d7a1dc40bfcbf5a15dd7be4, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -1375568404232634252, guid: 7c4fb8915d7a1dc40bfcbf5a15dd7be4, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -1375568404232634252, guid: 7c4fb8915d7a1dc40bfcbf5a15dd7be4, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -1375568404232634252, guid: 7c4fb8915d7a1dc40bfcbf5a15dd7be4, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -1375568404232634252, guid: 7c4fb8915d7a1dc40bfcbf5a15dd7be4, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8430852667213842536, guid: 7c4fb8915d7a1dc40bfcbf5a15dd7be4, type: 3}
+      propertyPath: m_Name
+      value: v_shot
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: -1375568404232634252, guid: 7c4fb8915d7a1dc40bfcbf5a15dd7be4, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8238730423594216196}
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: -9137962142385034750, guid: 7c4fb8915d7a1dc40bfcbf5a15dd7be4, type: 3}
+--- !u!114 &2821614043169034103 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8875417799024744403, guid: 7c4fb8915d7a1dc40bfcbf5a15dd7be4, type: 3}
+  m_PrefabInstance: {fileID: 6630339283550247076}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2256f23bf235ddd4c82d718c4828059c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Wrath.Quake.MdlAnimator
+--- !u!4 &3524996483023771856 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -1375568404232634252, guid: 7c4fb8915d7a1dc40bfcbf5a15dd7be4, type: 3}
+  m_PrefabInstance: {fileID: 6630339283550247076}
+  m_PrefabAsset: {fileID: 0}

@@ -77,6 +77,7 @@ namespace Wrath.Gore
         /// <summary>Jorra sangue. amount ~ dano causado. healAmount = cura se o jogador estiver perto.</summary>
         public static void Blood(Vector3 pos, Vector3 dir, float amount, float healAmount)
         {
+            if (amount >= 14f) Sfx.Play("gore/blood_spray", pos, Mathf.Clamp01(0.4f + amount / 80f), range: 30f, maxInstances: 3, priority: 180, minInterval: 0.06f);
             var g = I;
             int count = Mathf.Clamp(Mathf.RoundToInt(amount * 0.9f * GoreMultiplier), 5, 220);
             Vector3 d = dir.sqrMagnitude > 0.01f ? dir.normalized : Vector3.up;
@@ -109,6 +110,7 @@ namespace Wrath.Gore
         /// <summary>Explosão de carne: gibs + muito sangue + manchas em volta. Use na morte dos inimigos.</summary>
         public static void Explode(Vector3 pos, float size, int gibCount)
         {
+            Sfx.Play("gore/gib_burst", pos, Mathf.Clamp01(0.7f + 0.15f * size), range: 50f, maxInstances: 3, priority: 50);
             int n = Mathf.RoundToInt(gibCount * GoreMultiplier);
             Gibs(pos, n, 9f * Mathf.Sqrt(size), size);
             for (int i = 0; i < 4; i++)

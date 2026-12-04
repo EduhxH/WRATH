@@ -472,6 +472,8 @@ namespace Wrath.UI
 
         float startTime;
         float glitchUntil;
+        float nextDirty;
+        bool settled;
         static readonly List<UIVertex> Verts = new List<UIVertex>();
 
         public void Restart(float delay = 0f)
@@ -487,11 +489,39 @@ namespace Wrath.UI
             startTime = Time.unscaledTime;
         }
 
+        /// <summary>
+        /// Só refaz a malha do texto quando há algo animando: revelação das letras, onda, cintilar, tremida ou glitch.
+        /// Efeitos contínuos rodam a 30 quadros por segundo; texto invisível (alfa herdado zero) não é refeito.
+        /// Refazer texto todo frame obrigava o canvas inteiro a ser remontado (era o maior custo da interface).
+        /// </summary>
         void Update()
         {
-            if (glitchChance > 0f && Time.unscaledTime > glitchUntil && UnityEngine.Random.value < glitchChance * Time.unscaledDeltaTime)
-                glitchUntil = Time.unscaledTime + UnityEngine.Random.Range(0.08f, 0.22f);
-            if (graphic != null) graphic.SetVerticesDirty();
+            float now = Time.unscaledTime;
+            if (glitchChance > 0f && now > glitchUntil && UnityEngine.Random.value < glitchChance * Time.unscaledDeltaTime)
+                glitchUntil = now + UnityEngine.Random.Range(0.08f, 0.22f);
+            if (graphic == null) return;
+            bool revealing = reveal && now - startTime < RevealEnd();
+            bool continuous = waveAmp != 0f || flicker > 0f || jitter > 0f || now < glitchUntil;
+            if (!revealing && !continuous)
+            {
+                if (!settled)
+                {
+                    settled = true;
+                    graphic.SetVerticesDirty();   // uma última vez: letras na posição final
+                }
+                return;
+            }
+            settled = false;
+            if (graphic.canvasRenderer.GetInheritedAlpha() <= 0.001f) return;
+            if (!revealing && now < nextDirty) return;
+            nextDirty = now + 1f / 30f;
+            graphic.SetVerticesDirty();
+        }
+
+        float RevealEnd()
+        {
+            int letters = graphic is Text t && t.text != null ? t.text.Length : 32;
+            return revealDelay + letters * revealStagger + revealDuration;
         }
 
         static float Hash(int a, int b)

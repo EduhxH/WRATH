@@ -70,7 +70,7 @@ namespace Wrath.EditorTools
                 // o Act3Director põe o jogador no céu (queda de entrada) ou no selo do checkpoint ao começar
                 var spawn = new GameObject("PlayerSpawn").transform;
                 spawn.SetPositionAndRotation(new Vector3(0f, 0.05f, TempleKit.LandingZ), Quaternion.identity);
-                var player = WrathArenaBuilder.CreatePlayer(spawn);
+                var player = WrathArenaBuilder.InstantiatePlayerMaster(spawn.position, spawn.rotation);
                 var cam = player.GetComponentInChildren<Camera>(true);
                 if (cam != null)
                 {

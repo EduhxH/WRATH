@@ -14,6 +14,7 @@ namespace Wrath.Combat
 
         public static void Create(Vector3 pos, float radius, float damage, GameObject source, bool fromPlayer, float knockback = 22f, string weaponId = "explosion")
         {
+            Sfx.Play("weapons/explosion", pos, Mathf.Clamp(0.55f + radius / 10f, 0.6f, 1f), range: 70f, maxInstances: 3, priority: 20, minInterval: 0.02f);
             ExplosionVisual.Spawn(pos, radius);
             GoreSystem.Sparks(pos, Vector3.up, 30, new Color(1f, 0.6f, 0.2f));
             GoreSystem.Dust(pos, radius * 0.4f);
@@ -62,6 +63,23 @@ namespace Wrath.Combat
                 float dist = Vector3.Distance(player.Center, pos);
                 player.Camera.AddTrauma(Mathf.Clamp01(1f - dist / (radius * 4f)) * 0.6f);
             }
+        }
+    }
+
+    /// <summary>Sons de impacto de tiros, pregos e penas: pedra (às vezes com ricochete), carne e cristal.</summary>
+    public static class ImpactAudio
+    {
+        /// <summary>Bala/prego/pena batendo numa superfície (parede, chão, pilar).</summary>
+        public static void Surface(Vector3 point, float volume = 0.8f, float pitch = 1f, float delay = 0f, float minInterval = 0f) =>
+            Sfx.Play("weapons/impact_stone", point, volume, pitch, 30f, delay: delay, pitchJitter: 0.08f, maxInstances: 6, priority: 150, minInterval: minInterval);
+
+        /// <summary>Tiro acertando um alvo: carne nos inimigos, estalo de vidro nos cristais (o jogador já tem o próprio som).</summary>
+        public static void Target(IDamageable target, Vector3 point, float damage)
+        {
+            if (target is Enemies.EnemyHealth)
+                Sfx.Play("weapons/impact_flesh", point, Mathf.Clamp(0.45f + damage / 60f, 0.45f, 1f), range: 30f, pitchJitter: 0.08f, maxInstances: 4, priority: 90, minInterval: 0.04f);
+            else if (!(target is PlayerHealth))
+                Surface(point, 0.9f, 1.4f);
         }
     }
 

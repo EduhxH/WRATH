@@ -24,8 +24,8 @@ namespace Wrath.Act3
         public ChaseTuning tuning = new ChaseTuning();
         [Tooltip("Seed do caminho (cenário e padrões). O checkpoint recria o mesmo caminho.")]
         public int seed = 666;
-        [Tooltip("Cena do menu principal (a arena do Ato 1).")]
-        public string menuScenePath = "Assets/_Wrath/Scenes/WRATH_Demo_Arena.unity";
+        [Tooltip("Cena do título (o lobby dos Atos 1-2), usada só se a build não tiver cenas.")]
+        public string menuScenePath = "Assets/Level1_2_Core/Scenes/Level1_2.unity";
         [Tooltip("Começa já correndo, sem a queda de entrada (testes).")]
         public bool skipIntro;
         [Tooltip("Começa neste módulo, já correndo (testes; 31 = Up is Down, 32 = antes do templo). -1 = normal.")]
@@ -513,9 +513,6 @@ namespace Wrath.Act3
         // IGameFlow
         // =====================================================================
 
-        /// <summary>O Ato 3 não abre o menu principal (começa já na queda).</summary>
-        public void StartRun() { }
-
         public void SetPaused(bool paused)
         {
             if (dead || ended) return;
@@ -535,9 +532,10 @@ namespace Wrath.Act3
         public void ReturnToMenu()
         {
             PendingCheckpoint = -1;
-            GameDirector.SkipMenuOnce = false;
-            int index = SceneUtility.GetBuildIndexByScenePath(menuScenePath);
-            LoadScene(menuScenePath, index);
+            GameDirector.SkipTitleOnce = false;
+            // o título é a cena 0 da build (o lobby dos Atos 1-2); fora da build, a cena configurada
+            if (SceneManager.sceneCountInBuildSettings > 0 && SceneManager.GetActiveScene().buildIndex != 0) { LoadScene(null, 0); return; }
+            LoadScene(menuScenePath, SceneUtility.GetBuildIndexByScenePath(menuScenePath));
         }
 
         public void Quit()

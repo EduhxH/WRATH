@@ -20,6 +20,7 @@ namespace Wrath.Core
 
         UniversalRenderPipelineAsset asset;
         float prevScale, prevShadowDistance;
+        int prevCascades;
 #pragma warning disable 0618
         UpscalingFilterSelection prevFilter;
 #pragma warning restore 0618
@@ -32,6 +33,7 @@ namespace Wrath.Core
             {
                 prevScale = asset.renderScale;
                 prevShadowDistance = asset.shadowDistance;
+                prevCascades = asset.shadowCascadeCount;
 #pragma warning disable 0618
                 prevFilter = asset.upscalingFilter;
 #pragma warning restore 0618
@@ -51,6 +53,15 @@ namespace Wrath.Core
             ApplyFog();
         }
 
+        /// <summary>Névoa da área atual (lobby, antessala, arena). Continua respeitando a opção de névoa das Configurações.</summary>
+        public void SetFog(Color color, float start, float end)
+        {
+            fogColor = color;
+            fogStart = start;
+            fogEnd = end;
+            ApplyFog();
+        }
+
         void ApplyAsset(int shadows)
         {
             if (!applied || asset == null) return;
@@ -58,7 +69,12 @@ namespace Wrath.Core
 #pragma warning disable 0618
             asset.upscalingFilter = pixelatedUpscale ? UpscalingFilterSelection.Point : prevFilter;
 #pragma warning restore 0618
-            if (shadows >= 0) asset.shadowDistance = shadows == 0 ? 0f : shadows == 1 ? Mathf.Min(prevShadowDistance, 35f) : prevShadowDistance;
+            if (shadows >= 0)
+            {
+                // baixas: uma cascata só e mais perto (metade do custo das sombras do sol)
+                asset.shadowDistance = shadows == 0 ? 0f : shadows == 1 ? Mathf.Min(prevShadowDistance, 30f) : prevShadowDistance;
+                asset.shadowCascadeCount = shadows == 1 ? 1 : prevCascades;
+            }
         }
 
         void ApplyFog()
@@ -81,6 +97,7 @@ namespace Wrath.Core
             if (!applied || asset == null) return;
             asset.renderScale = prevScale;
             asset.shadowDistance = prevShadowDistance;
+            asset.shadowCascadeCount = prevCascades;
 #pragma warning disable 0618
             asset.upscalingFilter = prevFilter;
 #pragma warning restore 0618
