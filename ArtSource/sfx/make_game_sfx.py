@@ -2,7 +2,7 @@
 Run with a Python that has numpy + scipy:  python3 make_game_sfx.py   (optional: names to build, e.g. shotgun)
 Rules from the README: .wav 48 kHz 16-bit, mono in the world, stereo for UI; loops as .ogg (needs ffmpeg);
 no silence at the start; peaks at about -1 dBFS. Also writes preview.wav here: every sound in a row."""
-import numpy as np, wave, pathlib, subprocess, sys
+import numpy as np, wave, pathlib, re, subprocess, sys
 from scipy.signal import butter, sosfilt, fftconvolve, resample_poly
 
 SR = 48000
@@ -712,9 +712,14 @@ SOUNDS = [
 LOOPS = {'slide_loop', 'rocket_flight_loop', 'limbo_ambience', 'fire_crackle', 'heartbeat_loop'}
 
 if __name__ == '__main__':
-    only = sys.argv[1:]
+    # The core sounds are now real recordings (import_recorded.py): skip them unless --synth-all is given
+    from import_recorded import SOURCES
+    recorded = {t.split('/')[1] for t, *_ in SOURCES}
+    synth_all = '--synth-all' in sys.argv
+    only = [a for a in sys.argv[1:] if not a.startswith('--')]
     for cat, name, fn in SOUNDS:
         if only and not any(o in name for o in only): continue
+        if not synth_all and re.sub(r'_\d+$', '', name) in recorded: continue
         save(cat, name, fn(), stereo=(cat == 'ui' or cat == 'ambience'), loop=name in LOOPS)
     if only: sys.exit()
     # preview.wav: every sound in a row with a short gap, to audition outside Unity
