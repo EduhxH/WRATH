@@ -38,6 +38,7 @@ namespace Wrath.UI
         Text weaponText, slotText;
         Image[] relicSlots = new Image[9];
         float hpGhostValue = 1f;
+        int shownHp = int.MinValue;   // só reescreve o texto quando o número muda (sem lixo de memória por frame)
 
         // estilo
         CanvasGroup styleGroup;
@@ -45,6 +46,8 @@ namespace Wrath.UI
         RectTransform rankFill;
         Image rankFillImg;
         Text[] feedLines = new Text[8];
+        readonly string[] feedShownLabel = new string[8];
+        readonly int[] feedShownCount = new int[8];
         float rankPunch;
 
         // arma (canto inferior direito, estilo ULTRAKILL)
@@ -163,6 +166,7 @@ namespace Wrath.UI
         void BuildPlayerPanel(RectTransform root)
         {
             var panel = Rect("PlayerPanel", root, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(32f, 32f), new Vector2(470f, 138f));
+            Isolate(panel);
             Img("Bg", panel, Stretch(), Panel);
             Img("TopLine", panel, R(new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 3f)), Blood);
 
@@ -197,6 +201,7 @@ namespace Wrath.UI
         void BuildWeaponPanel(RectTransform root)
         {
             weaponPanel = Rect("WeaponPanel", root, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-36f, 30f), new Vector2(460f, 250f));
+            Isolate(weaponPanel);
             var glow = Img("Glow", weaponPanel, R(new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 44f), new Vector2(0f, 200f)), new Color(0.9f, 0.1f, 0.05f, 0.22f));
             glow.sprite = RadialGlowSprite();
             weaponIconRt = Rect("Icon", weaponPanel, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 52f), new Vector2(0f, 200f));
@@ -264,6 +269,7 @@ namespace Wrath.UI
         void BuildStylePanel(RectTransform root)
         {
             var panel = Rect("StylePanel", root, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-32f, 90f), new Vector2(340f, 420f));
+            Isolate(panel);
             styleGroup = panel.gameObject.AddComponent<CanvasGroup>();
             Img("Bg", panel, R(new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 190f)), Panel);
             rankLetter = Txt("Letter", panel, R(new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -4f), new Vector2(-20f, 120f)), "D", 112, TextAnchor.MiddleCenter, Color.white);
@@ -379,7 +385,12 @@ namespace Wrath.UI
             SetFill(hpHard, 1f - hard, 1f);
             hpGhostValue = Mathf.Max(hp, Mathf.MoveTowards(hpGhostValue, hp, dt * 0.6f));
             SetFill(hpGhost, 0f, hpGhostValue);
-            hpText.text = Mathf.CeilToInt(h.Health).ToString();
+            int hpInt = Mathf.CeilToInt(h.Health);
+            if (hpInt != shownHp)
+            {
+                shownHp = hpInt;
+                hpText.text = hpInt.ToString();
+            }
             hpText.color = hp < 0.3f ? Color.Lerp(Color.white, Blood, Mathf.PingPong(Time.unscaledTime * 4f, 1f)) : Color.white;
 
             float st = p.Motor.Stamina;
@@ -411,15 +422,27 @@ namespace Wrath.UI
                 rankFillImg.color = c;
                 SetFill(rankFill, 0f, s.Fill);
             }
-            rankPunch = Mathf.MoveTowards(rankPunch, 0f, dt * 3f);
-            rankLetter.rectTransform.localScale = Vector3.one * (1f + rankPunch * 0.35f);
+            if (rankPunch > 0f || rankLetter.rectTransform.localScale != Vector3.one)
+            {
+                rankPunch = Mathf.MoveTowards(rankPunch, 0f, dt * 3f);
+                rankLetter.rectTransform.localScale = Vector3.one * (1f + rankPunch * 0.35f);
+            }
 
             for (int i = 0; i < feedLines.Length; i++)
             {
                 int idx = s.Feed.Count - 1 - i;
-                if (idx < 0) { feedLines[i].text = ""; continue; }
+                if (idx < 0)
+                {
+                    if (feedShownLabel[i] != null) { feedLines[i].text = ""; feedShownLabel[i] = null; }
+                    continue;
+                }
                 var e = s.Feed[idx];
-                feedLines[i].text = "+ " + e.label + (e.count > 1 ? " x" + e.count : "");
+                if (!ReferenceEquals(feedShownLabel[i], e.label) || feedShownCount[i] != e.count)
+                {
+                    feedShownLabel[i] = e.label;
+                    feedShownCount[i] = e.count;
+                    feedLines[i].text = "+ " + e.label + (e.count > 1 ? " x" + e.count : "");
+                }
                 float age = Time.time - e.time;
                 feedLines[i].color = new Color(1f, 1f, 1f, Mathf.Clamp01(3.5f - age));
             }
@@ -436,8 +459,12 @@ namespace Wrath.UI
                 float hp = p.Health.Health / p.Health.maxHealth;
                 if (hp < 0.3f) low = (0.3f - hp) / 0.3f * (0.25f + 0.15f * Mathf.Sin(Time.unscaledTime * 6f));
             }
-            damageVignette.color = new Color(Blood.r, Blood.g, Blood.b, Mathf.Clamp01(damageT * 0.7f + low));
-            healFlash.color = new Color(1f, 0.3f, 0.25f, healT * 0.25f);
+            // vinhetas de tela cheia: desligadas quando invisíveis (o GPU não desenha à toa)
+            float vigA = Mathf.Clamp01(damageT * 0.7f + low);
+            damageVignette.enabled = vigA > 0.002f;
+            if (damageVignette.enabled) damageVignette.color = new Color(Blood.r, Blood.g, Blood.b, vigA);
+            healFlash.enabled = healT > 0.002f;
+            if (healFlash.enabled) healFlash.color = new Color(1f, 0.3f, 0.25f, healT * 0.25f);
 
             hitT = Mathf.MoveTowards(hitT, 1f, dt * 6f);
             bool showHit = hitT < 1f;
@@ -453,11 +480,19 @@ namespace Wrath.UI
 
         static void SetFill(RectTransform rt, float from, float to)
         {
-            rt.anchorMin = new Vector2(Mathf.Clamp01(from), 0f);
-            rt.anchorMax = new Vector2(Mathf.Clamp01(Mathf.Max(from, to)), 1f);
+            var min = new Vector2(Mathf.Clamp01(from), 0f);
+            var max = new Vector2(Mathf.Clamp01(Mathf.Max(from, to)), 1f);
+            if (rt.anchorMin == min && rt.anchorMax == max) return;   // sem mudança: não suja o canvas
+            rt.anchorMin = min;
+            rt.anchorMax = max;
             rt.offsetMin = Vector2.zero;
             rt.offsetMax = Vector2.zero;
         }
+
+        /// <summary>
+        /// Canvas próprio para um painel que muda todo frame: só ele é remontado, não o HUD inteiro.
+        /// </summary>
+        static void Isolate(RectTransform rt) => rt.gameObject.AddComponent<Canvas>();
 
         // =====================================================================
         // API usada pelo GameDirector

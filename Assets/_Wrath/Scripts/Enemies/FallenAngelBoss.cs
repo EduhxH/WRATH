@@ -6,6 +6,7 @@ using Wrath.Combat;
 using Wrath.Core;
 using Wrath.Gore;
 using Wrath.Player;
+using Wrath.Shared;
 using Wrath.Weapons;
 using Pose = Wrath.Enemies.AngelVisual.Pose;
 
@@ -19,6 +20,12 @@ namespace Wrath.Enemies
     ///   • Pilares de Luz: círculos luminosos se enchem no chão e um feixe cai do céu (perseguição, chuva, anel).
     ///   • Investida Celestial: recua, aponta a espada (linha de mira) e avança em linha reta deixando fogo.
     ///     Aparar no fim da mira ou durante a investida atordoa (GRACE REVOKED).
+    ///   • Rajada da Coluna (se coverAnchors estiver preenchido): teleporta para o lado de fora de uma coluna e dispara
+    ///     rajadas de luz corrompida mirando no jogador; as colunas servem de cobertura. Também se teleporta entre
+    ///     as colunas ao reposicionar.
+    ///   Ponto fraco: a auréola (WeakPoint) recebe dano x2,5 de tiros certeiros.
+    /// Fim da fase 1 com endAfterPhase1 (Ato 2): aos 50% ele grita, fica invulnerável, dispara
+    /// LevelEvents.OnBossPhase1Defeated (o chão da arena quebra) e some no alto. A perseguição continua no Ato 3.
     /// Fase 2 (&lt;50%), a auréola racha, as cores viram carmesim/violeta e ele desce ao chão:
     ///   • Combo da Lâmina Flamejante: 2 cortes horizontais + golpe vertical que solta uma onda de choque linear.
     ///   • Explosão da Auréola: recolhe as asas, flutua e solta anéis de energia rentes ao chão (pule por cima).
@@ -32,7 +39,7 @@ namespace Wrath.Enemies
     [RequireComponent(typeof(EnemyHealth))]
     public class FallenAngelBoss : MonoBehaviour, IParryable
     {
-        public enum Attack { FeatherRain, PillarsOfLight, CelestialDash, BladeCombo, HaloNova, DivineJudgement }
+        public enum Attack { FeatherRain, PillarsOfLight, CelestialDash, BladeCombo, HaloNova, DivineJudgement, CoverVolley }
 
         [Header("Identidade")]
         public string bossName = "THE FIRST FALLEN";
@@ -42,6 +49,15 @@ namespace Wrath.Enemies
         [Header("Arena")]
         public Transform arenaCenter;
         public float arenaRadius = 26f;
+        [Tooltip("Pontos ao lado das colunas para onde ele se teleporta na fase 1 (o Level12World preenche em runtime).")]
+        public Transform[] coverAnchors;
+
+        [Header("Fluxo dos atos")]
+        [Tooltip("Ligado (Ato 2): aos 50% ele grita, o chão quebra e o jogo segue para o Ato 3 (LevelEvents.OnBossPhase1Defeated). " +
+                 "Desligado: segue para a fase 2 corpo a corpo, como na luta antiga.")]
+        public bool endAfterPhase1 = true;
+        [Tooltip("Multiplicador de dano na auréola (só tiros certeiros).")]
+        public float weakPointMultiplier = 2.5f;
 
         [Header("Movimento")]
         public float hoverHeight = 6.5f;
@@ -81,6 +97,8 @@ namespace Wrath.Enemies
 
         public bool IsStarted { get; private set; }
         public int Phase { get; private set; }
+        /// <summary>A 1ª barra acabou (Ato 2): ele está gritando ou já foi embora.</summary>
+        public bool Phase1Over { get; private set; }
         public EnemyHealth Health => health;
 
         EnemyHealth health;
@@ -102,6 +120,7 @@ namespace Wrath.Enemies
         bool summonedAt25;
         int judgementsDone;
         float groundY;
+        int lastAnchor = -1;
         LineRenderer aimLine;
         JudgementOrbFX activeOrb;
         readonly List<JudgementCrystal> crystals = new List<JudgementCrystal>();
@@ -142,6 +161,7 @@ namespace Wrath.Enemies
 
             visual = GetComponentInChildren<AngelVisual>();
             if (visual == null) visual = gameObject.AddComponent<AngelVisual>();
+            WeakPoint.Create(health, 0.6f, weakPointMultiplier, () => visual.HaloPosition);
 
             var trailGo = new GameObject("DashTrail");
             trailGo.transform.SetParent(transform, false);
@@ -229,7 +249,11 @@ namespace Wrath.Enemies
         {
             while (!health.IsDead)
             {
-                if (Phase == 1 && health.Normalized <= 0.5f) yield return PhaseTransition();
+                if (Phase == 1 && health.Normalized <= 0.5f)
+                {
+                    if (endAfterPhase1) { yield return Phase1Shatter(); yield break; }
+                    yield return PhaseTransition();
+                }
                 if (Phase == 2)
                 {
                     if (judgementThresholds != null && judgementsDone < judgementThresholds.Length && health.Normalized <= judgementThresholds[judgementsDone])
@@ -258,7 +282,12 @@ namespace Wrath.Enemies
             Attack pick;
             if (Phase == 1)
             {
-                do pick = (Attack)Random.Range(0, 3); while (pick == lastAttack);
+                bool cover = HasCover;
+                do
+                {
+                    int r = Random.Range(0, cover ? 4 : 3);
+                    pick = r < 3 ? (Attack)r : Attack.CoverVolley;
+                } while (pick == lastAttack);
             }
             else
             {
@@ -292,7 +321,105 @@ namespace Wrath.Enemies
                 case Attack.BladeCombo: yield return BladeCombo(); break;
                 case Attack.HaloNova: yield return HaloNova(); break;
                 case Attack.DivineJudgement: yield return DivineJudgement(); break;
+                case Attack.CoverVolley: yield return CoverVolley(); break;
             }
+        }
+
+        bool HasCover => coverAnchors != null && coverAnchors.Length > 0;
+
+        /// <summary>
+        /// Rajada da Coluna: teleporta para o lado de fora de uma coluna e dispara 3 rajadas de luz corrompida
+        /// mirando no jogador. Atrás de uma coluna, o jogador fica protegido.
+        /// </summary>
+        IEnumerator CoverVolley()
+        {
+            yield return TeleportToCover();
+            var pal = Pal;
+            visual.SetPose(Pose.Cast, 10f);
+            visual.SetFireBoost(1.2f);
+            yield return new WaitForSeconds(0.45f / speedMul);
+            for (int b = 0; b < 3; b++)
+            {
+                Vector3 origin = visual.ChestPosition;
+                Vector3 aim = (PredictPlayer(0.25f) - origin).normalized;
+                for (int i = 0; i < 5; i++)
+                {
+                    float spread = (i - 2) * 4f;
+                    SpawnFeather(origin, Quaternion.AngleAxis(spread, Vector3.up) * aim, featherSpeed * 1.15f * speedMul);
+                }
+                visual.Flash(0.06f);
+                AngelFX.Flash(origin, 1.6f, pal.Glow, 0.12f, 0f);
+                yield return new WaitForSeconds(0.5f / speedMul);
+            }
+            visual.SetFireBoost(0f);
+            visual.SetPose(IdlePose, 6f);
+        }
+
+        /// <summary>Some num clarão e reaparece ao lado de uma coluna longe do jogador (nunca a mesma da última vez).</summary>
+        IEnumerator TeleportToCover()
+        {
+            if (!HasCover) yield break;
+            var p = WrathPlayer.Instance;
+            int pick = -1;
+            for (int tries = 0; tries < 12; tries++)
+            {
+                int i = Random.Range(0, coverAnchors.Length);
+                if (i == lastAnchor || coverAnchors[i] == null) continue;
+                pick = i;
+                if (p == null || Vector3.Distance(coverAnchors[i].position, p.transform.position) > 9f) break;
+            }
+            if (pick < 0) yield break;
+            lastAnchor = pick;
+            var pal = Pal;
+            visual.Flash(0.15f);
+            AngelFX.Flash(visual.ChestPosition, 2.5f, pal.Glow, 0.2f, 8f);
+            AngelFX.Burst(transform.position, Vector3.up, 30, pal.Fire, 2f, 9f);
+            Vector3 pos = coverAnchors[pick].position;
+            transform.position = pos;
+            targetPos = pos;
+            moveVel = Vector3.zero;
+            FacePlayer(9999f);
+            AngelFX.Flash(visual.ChestPosition, 2.5f, pal.Glow, 0.2f, 8f);
+            AngelFX.Burst(transform.position, Vector3.up, 30, pal.Fire, 2f, 9f);
+            yield return new WaitForSeconds(0.25f);
+        }
+
+        /// <summary>
+        /// Fim da 1ª barra no Ato 2: grito que estilhaça a arena. Fica invulnerável, avisa o contrato
+        /// (LevelEvents.OnBossPhase1Defeated: o chão começa a cair) e sobe até sumir.
+        /// </summary>
+        IEnumerator Phase1Shatter()
+        {
+            if (Phase1Over) yield break;
+            Phase1Over = true;
+            health.Invulnerable = true;
+            staggered = false;
+            ResetTransient();
+            LevelEvents.RaiseBossPhase1Defeated();   // na hora do grito: o chão começa a rachar e o Ato 3 a carregar
+            var pal = Pal;
+            visual.SetPose(Pose.Judgement, 8f);
+            visual.SetCorrupted();
+            visual.Flash(0.5f);
+            TimeController.SlowMotion(0.35f, 1.2f);
+            Speak(3f);
+            GameEvents.RaiseBigMessage("", "REALITY SHATTERS");
+            AngelFX.Flash(visual.HaloPosition, 6f, pal.Core, 0.5f, 25f);
+            AngelFX.Burst(visual.HaloPosition, Vector3.up, 90, pal.Glow, 4f, 18f, 1f, 0.1f, 0.4f, 0.5f, 1.2f);
+            var p = WrathPlayer.Instance;
+            if (p != null) p.Camera.AddTrauma(0.9f);
+            yield return new WaitForSeconds(0.6f);
+
+            manualMove = true;
+            Vector3 start = transform.position, end = start + Vector3.up * 30f;
+            for (float t = 0f; t < 2f; t += Time.deltaTime)
+            {
+                float k = t / 2f;
+                transform.position = Vector3.Lerp(start, end, k * k);
+                FacePlayer(90f);
+                yield return null;
+            }
+            AngelFX.Flash(transform.position, 4f, pal.Core, 0.3f, 0f);
+            gameObject.SetActive(false);
         }
 
         IEnumerator PhaseTransition()
@@ -1035,6 +1162,13 @@ namespace Wrath.Enemies
 
         IEnumerator Reposition(float duration)
         {
+            // fase 1 com colunas: às vezes se teleporta para outra coluna em vez de deslizar
+            if (Phase == 1 && HasCover && Random.value < 0.4f)
+            {
+                yield return TeleportToCover();
+                yield return new WaitForSeconds(duration * 0.5f);
+                yield break;
+            }
             var p = WrathPlayer.Instance;
             Vector3 c = p != null ? p.transform.position : Center();
             Vector3 from = transform.position - c; from.y = 0f;
@@ -1076,6 +1210,13 @@ namespace Wrath.Enemies
 
         void OnDamaged(DamageInfo info)
         {
+            // Ato 2: a 1ª barra acabou → grita na hora (não espera o ataque atual terminar)
+            if (endAfterPhase1 && Phase == 1 && !Phase1Over && !health.IsDead && health.Normalized <= 0.5f)
+            {
+                if (brain != null) StopCoroutine(brain);
+                brain = StartCoroutine(Phase1Shatter());
+                return;
+            }
             // projétil devolvido acertou: tranco rápido (no máximo a cada 3s)
             if (info.Has(DamageType.Parried) && !staggered && !dashing && Time.time - lastFlinch > 3f && !health.IsDead && Phase > 0 && !health.Invulnerable)
             {
@@ -1328,6 +1469,15 @@ namespace Wrath.Enemies
         [ContextMenu("Testar: Explosão da Auréola")] void TestNova() => ForceAttack(Attack.HaloNova);
         [ContextMenu("Testar: Julgamento Divino")] void TestJudgement() => ForceAttack(Attack.DivineJudgement);
         [ContextMenu("Testar: Ir para a Fase 2")] void TestPhase2() => ForcePhase2();
+        [ContextMenu("Testar: Teleporte + Rajada da Coluna")] void TestCoverVolley() => ForceAttack(Attack.CoverVolley);
+        [ContextMenu("Testar: Fim da Fase 1 (quebra o chão)")] void TestPhase1End()
+        {
+            if (!Application.isPlaying || health.IsDead || Phase1Over) return;
+            if (brain != null) StopCoroutine(brain);
+            IsStarted = true;
+            Phase = 1;
+            brain = StartCoroutine(Phase1Shatter());
+        }
     }
 
     /// <summary>A língua dos anjos: o humano ouve, mas não entende.</summary>

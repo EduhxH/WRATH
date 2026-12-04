@@ -74,6 +74,14 @@ namespace Wrath.Player
             if (Health > before + 0.01f) GameEvents.RaisePlayerHealed(Health - before);
         }
 
+        /// <summary>Define a vida (passagem entre cenas: a vida continua a mesma no nível seguinte).</summary>
+        public void SetHealth(float health, float hardDamage = 0f)
+        {
+            if (IsDead) return;
+            Health = Mathf.Clamp(health, 1f, maxHealth);
+            HardDamage = Mathf.Clamp(hardDamage, 0f, maxHealth - Health);
+        }
+
         /// <summary>Remove parte do dano duro (ex.: parry perfeito).</summary>
         public void RestoreHardDamage(float amount) => HardDamage = Mathf.Max(0f, HardDamage - amount);
 

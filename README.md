@@ -13,8 +13,8 @@ A devout human carries the Sword of Eden down the nine circles of hell to kill t
 
 ## Status
 
-Playable prototype: **Circle I (Limbo)**, a boss arena against **THE FIRST FALLEN**.
-Code and gameplay are in place. Most visuals are placeholders built from primitives. The first music and ambience files are in (see [Audio so far](#audio-so-far)), but **nothing plays them yet**: the audio system is still to do.
+Playable prototype of **Acts 1 and 2**: the lobby at the gate of hell and the first arena against the corrupted angel, **THE FIRST FALLEN**. When the angel loses its first health bar, the floor breaks and the player falls into **Act 3** ("Run for Your Life"), which a teammate is building in a separate scene. How the two halves connect: [docs/INTEGRATION.md](docs/INTEGRATION.md).
+Code and gameplay are in place. Acts 1 and 2 are built in code with procedural PS1-style textures (no hand-made art yet); the weapons and the angel use the team's models. Music plays in the lobby and the arena (`Core/MusicPlayer.cs`); sound effects are still to do (see [Audio so far](#audio-so-far)).
 
 ## Getting started (Windows, Linux, macOS)
 
@@ -31,11 +31,11 @@ Code and gameplay are in place. Most visuals are placeholders built from primiti
    git clone https://github.com/EduhxH/WRATH.git
    ```
 4. In Unity Hub, choose **Add → Add project from disk** and select the `WRATH` folder. The first import takes a few minutes, because Unity rebuilds `Library/` locally.
-5. Open `Assets/_Wrath/Scenes/WRATH_Demo_Arena.unity` and press **Play**, or use the menu **WRATH → Jogar Demo** (Play Demo). The main menu opens first. To go straight into the fight while testing, untick **Show Main Menu** on the `GameDirector` object.
+5. Open `Assets/Level1_2_Core/Scenes/Level1_2.unity` and press **Play**, or use the menu **WRATH → Jogar** (Play). The game opens on the title over the lobby. To go straight into the fight while testing, tick **Start In Arena** on the `Level12Flow` component of the `GameDirector` object.
 
 The project has no Windows-only code: the importers and assets use portable paths, with the same letter case as on disk. So far it has only been run on Windows.
 
-**Making a build:** File → Build Profiles → pick Windows/Linux/macOS → Build. The demo scene is already first in the scene list.
+**Making a build:** File → Build Profiles → pick Windows/Linux/macOS → Build. `Level1_2` is first in the scene list, then `Level3_Stub` (the Act 3 test scene, until the real one is added as `Level3_Backrooms`).
 
 ## Controls
 
@@ -51,24 +51,46 @@ The project has no Windows-only code: the importers and assets use portable path
 | Switch weapon | 1-4 / mouse wheel | Y |
 | Pause menu / back one level in menus | Esc | Start |
 | Restart (paused, dead or at the end) | R | Select |
-| Main menu (dead or at the end) | Esc | Start |
+| Title screen (dead or at the end) | Esc | Start |
 | Menus | mouse, arrows + Enter | D-pad + A (LB / RB switch settings tabs) |
 
 ## What is in the demo
 
-- **Main menu:** it opens over the arena, with the camera slowly circling the room while the angel floats above the seal. Play flies the camera into the player's eyes.
-  - **Look:** glass buttons with glowing crimson borders. They glow, grow and get a light sweep on focus, and their letters spread and ripple. The "WRATH" title uses fire-gradient letters that flicker and glitch. Screens fade in with staggered buttons, and the menus use a custom cursor.
-  - **Living background:** the camera follows the mouse a little, and the angel looks at the cursor. Focusing a button makes the angel react: Play raises the sword, Saves calls the judgement, Settings spreads the wings, Exit folds them. Clicking the arena drops a pillar of light with lightning. Embers drift up through the room.
-  - **Difficulty:** PILGRIM, PENITENT, DAMNED, WRATH. Each level scales damage taken, healing, and the angel's health, speed and Divine Judgement charge time.
-  - **Saves:** 3 slots. They keep relics (a claimed relic is back on the sword at the start of the next run), best time, best rank, best style, runs, deaths and play time.
+- **No traditional menu:** the game opens in the lobby, seen from the high walkway with dust in the air, with the "WRATH" title over it and "PRESS ANY KEY". Any key flies the camera into the player's eyes and the game starts. Esc on the title opens the settings.
+  - **Look:** glass buttons with glowing crimson borders (settings and pause). They glow, grow and get a light sweep on focus, and their letters spread and ripple. The "WRATH" title uses fire-gradient letters that flicker and glitch. Screens fade in with staggered buttons, and the menus use a custom cursor.
+  - **Difficulty** (Settings → Game): PILGRIM, PENITENT, DAMNED, WRATH. Each level scales damage taken, healing, and the angel's health, speed and Divine Judgement charge time.
+  - **Saves:** the save keeps relics (a claimed relic is back on the sword at the start of the next run), best time, best rank, best style, runs, deaths and play time. `SaveSystem` still has 3 slots, but the menu no longer has a slot screen, so the game uses the active slot (slot 1 by default).
   - **Settings:** everything applies immediately and is saved.
     - Screen: resolution, window mode, V-Sync, FPS limit, FOV, render scale/pixels.
     - Lighting: brightness, bloom, shadows, fog, vignette.
     - Controls: mouse and gamepad sensitivity, invert Y.
     - Audio: volumes, stored for the future audio system.
     - Game: difficulty, screen shake, gore, subtitles.
-  - **Pause menu:** Resume, Settings, Restart, Main Menu.
-- **Sky:** an animated hell sky (`Shaders/HellSky.shader`). It has fire-lit clouds, a black eclipse with a burning corona, embers and lightning that lights the clouds and the arena. Strikes are frequent in the menu and rare during the fight.
+  - **Pause menu:** Resume, Settings, Restart, Title Screen.
+- **The acts** are built in code when the scene opens: `LobbyBuilder.cs` (Act 1) and `SanctuaryBuilder.cs` (Act 2), with the kit in `Level1_2_Core/Scripts/Kit/`:
+  - `ProcTex.cs` draws the textures (ashlar, flagstones, mossy stone, bark, carved bands, veined marble, glazed tiles, water, waterfall, leaves, grass, vines, banners, feathers);
+  - `LevelKit.cs` builds world-scale UV boxes and cylinders (so textures never stretch), fluted columns, real round arches and archivolts, two-sided plants, light shafts, particles and lights.
+  - `Level12World.cs` holds each area's atmosphere (fog, ambient light, sun colour and direction) and the triggers. The flow is in `Level12Flow.cs`.
+  - **Act 1, the lobby** (ruins at the gate of hell), also a silent tutorial with no text:
+    - a stone hall with a mossy plinth, a carved cornice and pilasters. The slab ceiling on stone beams has caved in over the tree and over the altar: sunlight comes through the holes as **light shafts** and lights patches of the floor;
+    - three arched windows with iron bars on the west wall, bright outside;
+    - six drum-built pillars with carved capitals; one is broken, with its drums and capital lying on the floor;
+    - you start **unarmed**. The **stone altar** at the end of the high walkway (with real stairs) glows between two braziers: walk up to it to take the Sword of Eden and the guns;
+    - three **kneeling penitent statues** bleed and burst like enemies (shooting tutorial);
+    - taking the weapons lights up the **octagonal well** at the foot of the dry tree in the middle (its roots climb over the rim, its branches go up through the hole in the ceiling) and sparks start to rise from it;
+    - torn banners, ivy, hanging vines, grass, dead leaves, puddles, rubble, fallen slabs, dust in the air and leaves falling through the hole.
+  - **Mirror Water transition** (3 s, `MirrorWaterTransition.cs`): step into the well's water. A splash, the camera dives and turns 180°, the sound is muffled (low-pass filter), the screen goes teal with bubbles rising, then a white-cyan flash covers it. You burst up out of the pool of Act 2 with a splash and drops running down the screen, as if through a mirror.
+  - **Act 2, the sanctuary** (the angel's arena):
+    - glazed tiles with a dark marble band and a light marble surround, a shallow pool with a curb and urns;
+    - 8 fluted columns (cover) with bases and capitals; between them, round arches with archivolts and keystones; above, an entablature with a carved frieze, a cornice and 8 cherub statues;
+    - a two-layer animated waterfall all around (it is also the wall), with mist, splashes and a water channel at its base; teal mist overhead and floating sparks; a reflection probe makes the tiles shine.
+    - "CIRCLE I / LIMBO" shows and the angel descends. The fight timer starts here.
+  - **Floor collapse → Act 3** (`FloorCollapse.cs`): at 50% the angel screams ("REALITY SHATTERS") and leaves.
+    - The floor cracks with glowing red cracks, from the centre outward. Each piece shakes, floats up a little, puffs dust and stone chips and falls spinning, with the columns, arches and statues.
+    - Over 2.5 s the teal light sinks into red: red light rises from below, the waterfall turns red, layers of red fog and embers fill the abyss and streaks rush past you as you fall.
+    - Act 3 loads in the background while you fall. At 30 m down you reach `Trigger_To_Level3` and arrive at Act 3's `Spawn_Start`, running forward, with the same health and weapon (`Shared/Scripts/LevelHandoff.cs`).
+  - **Restart (R):** once you have entered the arena it restarts straight into the fight, armed; before that it restarts in the lobby.
+- **Sky:** an animated hell sky (`Shaders/HellSky.shader`): fire-lit clouds, a black eclipse with a burning corona, embers and lightning. Acts 1 and 2 don't use it (each has its own fog colour); it is kept for later circles.
 - **HUD:**
   - Boss bar: a pixel-art frame drawn in code (`UI/BossBar.cs`). Phase 1 uses bone with a winged halo. When the halo cracks it turns into dark iron with horned skulls.
     - The bar is animated: it drops in and fills up, and blood flows inside it with a passing sheen.
@@ -88,17 +110,20 @@ The project has no Windows-only code: the importers and assets use portable path
   - Killing the demo boss lights `Relic_1`.
 - **Parry:** sends projectiles back with aim assist and interrupts melee attacks.
 - **Style ranks:** D DAMNED → C CRUEL → B BLASPHEMOUS → A APOSTATE → S SACRILEGIOUS → **W WRATH**. Switching weapons between kills gives the ADAPTED bonus.
-- **Boss: THE FIRST FALLEN** (3500 HP, 2 phases). Low-poly model: `Resources/Models/fallen_angel.glb`, animated in code by `AngelVisual`.
+- **Boss: THE FIRST FALLEN** (3500 HP). Low-poly model: `Resources/Models/fallen_angel.glb`, animated in code by `AngelVisual`.
+  - **Weak point:** its halo takes 2.5x damage from precise shots (hitscan and projectiles), with a WEAK POINT style bonus (`Enemies/WeakPoint.cs`).
   - **Phase 1 (ranged, hovering):**
     - *Golden Feather Rain*: glowing feather-blades fired in a fan or a spiral. They can be parried.
     - *Pillars of Light*: glowing circles fill on the floor, then a beam drops from the sky (chase, scatter and ring patterns).
     - *Celestial Dash*: it backs off, aims the sword (aim line), then charges in a straight line and leaves fire behind. Parry the end of the aim or the charge itself to stun it (GRACE REVOKED).
-  - **Phase 2 (below 50%):** the halo cracks, gold turns crimson/violet and it lands to fight on foot.
+    - *Column Volley*: it teleports beside one of the columns and fires three volleys of corrupted light at you. Hide behind another column. It also teleports between columns when it repositions.
+  - **End of phase 1 (Act 2):** at 50% it raises `LevelEvents.OnBossPhase1Defeated`, screams and flies away; the floor breaks (see above). This is on while `endAfterPhase1` is ticked.
+  - **Phase 2 (below 50%, only with `endAfterPhase1` unticked, kept for a later act):** the halo cracks, gold turns crimson/violet and it lands to fight on foot.
     - *Flaming Blade Combo*: two horizontal cuts plus an overhead strike that sends a shockwave along the floor. Jump over it or step aside. Each wind-up can be parried.
     - *Halo Nova*: it folds its wings, rises and releases floor-level energy rings. Jump over them or dash through.
     - *Divine Judgement* (at 35% and 12%): it rises, turns invulnerable and charges an orb whose light casts the pillars' shadows. Stay in a shadow, or shatter the 4 crystals to cancel it and stun the angel (JUDGEMENT DENIED).
     - It still uses the phase 1 attacks, faster, and summons Husks at 25%.
-  - **Testing:** in Play Mode, right-click the `FallenAngelBoss` component and pick `Testar: …` to force any attack, or jump to phase 2.
+  - **Testing:** in Play Mode, right-click the `FallenAngelBoss` component and pick `Testar: …` to force any attack, end phase 1 (breaks the floor) or jump to phase 2.
   - It speaks an unreadable language.
   - It drops the **Halo Fragment**, which enchants the sword: the 3rd combo hit fires a radiant wave.
 
@@ -130,33 +155,48 @@ The knight is generated by code in `Tools/KnightGen/`, a .NET console app kept o
 ## Project layout
 
 ```
-Assets/_Wrath/
-  Scripts/      Core (input, damage, events, time, game flow), Player, Weapons, Combat,
+Assets/Shared/          shared by both levels (agree before changing): Player_Master prefab,
+                        LevelEvents (public events) and LevelHandoff (Act 2 → Act 3)
+Assets/Level1_2_Core/   Acts 1-2: Scripts/ (world, lobby and sanctuary builders, flow, altar, mirror transition,
+                        floor collapse) with Kit/ (procedural textures, meshes, particles)
+                        and Scenes/ (Level1_2.unity, Level3_Stub.unity)
+Assets/Level3_Backrooms/  Act 3, the teammate's level (see docs/INTEGRATION.md)
+Assets/_Wrath/          the base game, used by every level:
+  Scripts/      Core (input, damage, events, time, game session, music), Player, Weapons, Combat,
                 Enemies, Gore, Style, UI (HUD built in code), Quake (.mdl animation)
-  Editor/       WRATH menu: the arena builder, plus importers for .glb (glTF) and .mdl (Quake 1)
-  Scenes/       WRATH_Demo_Arena.unity
+  Editor/       WRATH menu: scene and prefab builder, plus importers for .glb (glTF) and .mdl (Quake 1)
   Resources/    Models/ (models loaded by the game), Audio/ (music, ambience)
                 and WrathMaterials/ (generated)
-  Generated/    environment materials, textures, meshes and post-processing (generated)
+  Generated/    post-processing profile (generated)
   ThirdParty/   LibreQuake models and palette (BSD-3)
 ArtSource/music/  LMMS projects and the Python scripts that generate the music
-docs/images/    README images
+docs/           INTEGRATION.md (contract between the levels) and README images
 ```
 
 ### Notes for the next developer
 
 - **Editor menus:**
-  - **WRATH → Criar Arena Demo** (Build Demo Arena) rebuilds the scene from code and **erases manual edits** to it. Put level changes in `WrathArenaBuilder.cs`, or make a new scene for hand-built levels.
+  - **WRATH → Criar Cena dos Atos 1-2** (Build Acts 1-2 Scene) rebuilds `Level1_2.unity` from code and **erases manual edits** to it. The scene only holds the player, the angel, lights and the `GameDirector`: the lobby and the sanctuary are built at runtime by `Level12World.cs`, so change the layout there.
+  - **WRATH → Gerar Player_Master (prefab)** regenerates `Shared/Prefabs/Player_Master.prefab` (erases manual edits to it).
+  - **WRATH → Criar Cena de Teste do Ato 3** rebuilds `Level3_Stub.unity`, a plain corridor with a `Spawn_Start`.
   - **WRATH → Utilitários → Gerar Materiais em Resources** regenerates the materials.
 - **Menus, settings and saves:**
   - The menus are built in code: `UI/WrathMenu.cs`, camera in `UI/MenuCamera.cs`.
+  - The lobby (x = 1000) and the sanctuary (x = 2000) are built in code by `Level1_2_Core/Scripts/Level12World.cs`.
   - `UI/UIKit.cs` holds the palette (bone, crimson, ember), the procedural glass sprites, the `GlowButton` and the `AnimatedText` letter effect. `AnimatedText` must sit before any `Outline`/`Shadow` on a text; `UIKit.Animate(text)` handles that.
   - `UI/HudArt.cs` draws the boss-bar frames pixel by pixel and makes the weapon icons.
-  - `GameDirector` drives the flow: menu, run, pause, death and end.
+  - `GameDirector` is the game session in every level: HUD, title screen, pause, death, restart and saves. Each level's flow is its own script: `Level12Flow` for Acts 1-2.
   - Settings live in `Core/GameSettings.cs`. Call `GameSettings.Apply()` after changing them. They are stored in `<persistentDataPath>/settings.json`.
   - Difficulty multipliers are in `Difficulty`, in the same file.
   - Saves live in `Core/SaveSystem.cs`, stored as `<persistentDataPath>/saves/slot_N.json`. On Linux that is `~/.config/unity3d/<company>/<product>/`.
   - To add a setting: add a field to `GameSettings`, apply it in `Apply()`, then add a row in the matching `Build...Rows` method of `WrathMenu`.
+- **Performance rules** (measured; keep them when adding content):
+  - Only the area the player is in is active (`Level12World.Enter`): the other area's renderers, lights, particles and colliders cost nothing.
+  - Static geometry is built in batch mode (`kit.BeginBatch(root)` … `kit.EndBatch()`): one mesh per material and shadow mode, and a collider-only object per piece that needs collision. The arena floor stays combined in distance bands while it is whole (`FloorCollapse.CombineStatic`); each band turns back into separate pieces only when the domino reaches it.
+  - Only objects whose shadow you can see cast shadows: floors, water, rubble, decals, plants and anything above the roof don't. The sky glow over the lobby must never cast shadows, or it blocks the sun.
+  - URP (`Assets/Settings/PC_RPAsset.asset`): SSAO, depth texture and opaque texture are off, and the sun uses 2 shadow cascades at 45 m with medium soft shadows. The LOW shadow setting uses 1 cascade at 30 m.
+  - UI: `AnimatedText` only rebuilds while something is animating (30 fps for continuous effects, never while invisible). Each HUD panel that changes every frame has its own nested `Canvas`, so changes don't rebuild the whole HUD.
+  - Procedural textures are generated in parallel and cached across scene reloads; their pixel functions must stay pure.
 - **Domain Reload is disabled** (Enter Play Mode settings). Static state must be reset in a `[RuntimeInitializeOnLoadMethod(SubsystemRegistration)]` method; see `GameEvents.cs`.
 - **Code structure:**
   - Gameplay talks through `Core/GameEvents.cs` (damage, kills, parries, style, subtitles, boss, enchantments).
@@ -193,7 +233,7 @@ docs/images/    README images
 
 ## For the sound designer
 
-The game is silent today. A developer still has to add the audio system that loads clips by name. You can produce the files now:
+Only music plays today (`Core/MusicPlayer.cs`: `music_sad` in the lobby, `music_industrial` in the arena). A developer still has to add the sound-effect system that loads clips by name. You can produce the files now:
 
 - **Where:** `Assets/_Wrath/Resources/Audio/<category>/`. Categories: `player`, `weapons`, `enemies`, `boss`, `gore`, `ui`, `music`, `ambience`.
 - **Names:** lowercase with underscores, no spaces or accents. Linux is case-sensitive. Number the variations: `husk_growl_01.wav`, `husk_growl_02.wav`.
@@ -237,7 +277,10 @@ Planned: recorded pain groans layered into the climax of the industrial track (b
 - [ ] Load the Husk model the same way
 - [ ] Protagonist model and first-person arms
 - [ ] PS1-style shader (vertex snapping) to finish the look
-- [x] Main menu, difficulty, save slots and settings (screen, lighting, controls, audio, game)
+- [x] Title screen, difficulty, saves and settings (screen, lighting, controls, audio, game)
+- [x] Acts 1-2: lobby with weapon altar, Mirror Water transition, sanctuary arena, floor collapse into Act 3
+- [ ] Act 3 "Run for Your Life" (teammate) and Act 4, the gravity flip ("Up is Down")
+- [ ] Hand-made art for the lobby and the sanctuary (the procedural textures and geometry stand in for now)
 - [ ] Circles II-IX: one level, fallen angel and relic each (`Bloodthirst` and `Wrathfire` are already coded)
 - [ ] The three-headed final boss and the ending
 - [ ] Set Product/Company name (Project Settings → Player): saves and settings are stored under them (today `DefaultCompany/My project`), so set it before players have saves. Also test Linux builds and choose a license for the project

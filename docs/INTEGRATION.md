@@ -1,0 +1,94 @@
+# Contrato de integração: Atos 1-2 ↔ Ato 3 ("Run for Your Life")
+
+Este documento é para quem faz o Ato 3. Explica o que o jogador partilhado faz, os eventos públicos
+e como o jogador chega à tua cena quando o chão da arena do Ato 2 cai.
+
+## Pastas: quem mexe em quê
+
+| Pasta | Dono | O que tem |
+|---|---|---|
+| `Assets/Shared/` | os dois (combinem antes de mudar) | `Prefabs/Player_Master.prefab`, `Scripts/LevelEvents.cs` (eventos), `Scripts/LevelHandoff.cs` (passagem de cena) |
+| `Assets/_Wrath/` | os dois (base do jogo) | movimento, armas, vida, HUD, menus, gore, o Anjo (`FallenAngelBoss`) |
+| `Assets/Level1_2_Core/` | Atos 1-2 | lobby, arena do Anjo, transição Espelho d'Água, quebra do chão, cena `Level1_2.unity` e a cena de teste `Level3_Stub.unity` |
+| `Assets/Level3_Backrooms/` | Ato 3 | a tua cena e os teus scripts (a pasta é tua, cria quando quiseres) |
+
+Regra: não editar ficheiros da pasta do outro. Mudança em `Shared/` ou `_Wrath/` → avisar antes, porque afeta os dois níveis.
+
+## O jogador partilhado: `Player_Master`
+
+`Assets/Shared/Prefabs/Player_Master.prefab`. Arrasta-o para a tua cena. Componentes principais:
+
+- **`PlayerMotor`** (movimento, `CharacterController`, pivô nos pés):
+  - correr: 16 m/s (o jogo é rápido, não há tecla de correr: andar já é correr);
+  - salto (Espaço) com coyote time, 3 saltos na parede;
+  - dash (Shift), 3 cargas, invulnerável durante o dash;
+  - **slide (Ctrl ou C, segurar)**:
+    - o collider baixa de 1,9 m para 0,9 m (`slideHeight`);
+    - os olhos descem de 1,65 m para 0,65 m e a câmara inclina 5° (`PlayerCamera.slideTilt`);
+    - a velocidade sobe para 24 m/s (`slideSpeed`); saltar durante o slide mantém essa velocidade;
+    - para passar por baixo de obstáculos do teto, deixa pelo menos 1 m livre.
+  - API útil: `IsSliding`, `IsGrounded`, `IsDashing`, `Velocity`, `CurrentHeight`, eventos `SlideStarted`, `Jumped`, `Dashed`, `Landed`.
+  - `AddImpulse(Vector3)` empurra o jogador (knockback, "rubber banding"); `Teleport(pos, rot)` move-o sem física.
+- **`PlayerHealth`**: 100 de vida, `TakeDamage(DamageInfo)`, `Heal`, `IsDead`. A morte dispara `GameEvents.PlayerDied`.
+- **`PlayerWeapons`**: Espada do Éden, escopeta, pregadora e lança-foguetes (teclas 1-4). `startArmed` diz se começa com arma na mão; na passagem do Ato 2 isso vem do estado do jogador.
+- **`PlayerParry`** (F): devolve projéteis.
+- `WrathPlayer.Instance` dá acesso a tudo: `.Motor`, `.Camera`, `.Health`, `.Weapons`.
+
+O prefab é gerado por código (menu **WRATH → Gerar Player_Master (prefab)**). Se precisares de mudar algo nele, combina primeiro: gerar de novo apaga mudanças feitas à mão.
+
+Para causar dano ao jogador a partir de um obstáculo:
+
+```csharp
+var p = Wrath.Player.WrathPlayer.Instance;
+p.Health.TakeDamage(new Wrath.Core.DamageInfo(25f, hitPoint, pushDirection, Wrath.Core.DamageType.Environment, gameObject, false, 12f));
+```
+
+## Eventos públicos (`Wrath.Shared.LevelEvents`)
+
+| Evento | Quando | Quem dispara |
+|---|---|---|
+| `OnLevel1WaterEntered` | o jogador, já armado, entra na água do poço do lobby | Atos 1-2 (`Level12Flow`) |
+| `OnBossPhase1Defeated` | o Anjo perde a 1ª barra de vida (50%) e grita; o chão começa a cair e a tua cena começa a carregar | o Anjo (`FallenAngelBoss`) |
+| `OnTriggerLevel3Transition` | o jogador cai no `Trigger_To_Level3`, 30 m abaixo da arena; a tua cena é ativada | Atos 1-2 (`Level12Flow`) |
+| `OnLevel3Spawned(Transform spawn)` | o jogador já está no teu `Spawn_Start` | `LevelHandoff` |
+
+Ouvir um evento (lembra de cancelar no `OnDisable`):
+
+```csharp
+void OnEnable()  => Wrath.Shared.LevelEvents.OnLevel3Spawned += StartChase;
+void OnDisable() => Wrath.Shared.LevelEvents.OnLevel3Spawned -= StartChase;
+void StartChase(Transform spawn) { /* o Anjo começa a perseguir */ }
+```
+
+Os eventos de gameplay (dano, mortes, parry, mensagens no ecrã) estão em `Wrath.Core.GameEvents`.
+
+## O que a tua cena precisa ter
+
+1. Nome **`Level3_Backrooms`**, adicionada em **File → Build Profiles → Scene List** (qualquer posição depois da 0; a 0 é `Level1_2`).
+2. Um GameObject chamado **`Spawn_Start`**. O eixo Z dele (seta azul) aponta para onde o jogador vai correr.
+3. Uma instância do **`Player_Master`**.
+4. Um GameObject com o componente **`GameDirector`** (deixa `autoStart` ligado e arrasta o jogador para o campo `player`). Ele dá HUD, pausa (Esc), configurações, ecrã de morte, reiniciar (R) e o save. Opcional: `RetroRenderSettings` no mesmo objeto (pixels estilo PS1 e névoa) e um `Volume` global com `_Wrath/Generated/WRATH_PostFX.asset`.
+
+A cena `Assets/Level1_2_Core/Scenes/Level3_Stub.unity` é um exemplo mínimo com tudo isto.
+
+## O que chega à tua cena (`LevelHandoff`)
+
+Quando o jogador cai no `Trigger_To_Level3`:
+
+- a tua cena é ativada (já foi pré-carregada em segundo plano durante a queda do chão);
+- o teu `Player_Master` vai para o `Spawn_Start`, virado para o Z dele, com a câmara 8° inclinada para baixo;
+- recebe uma velocidade inicial de corrida (16 m/s) para a frente;
+- mantém a vida (e o "dano duro") e a arma na mão que tinha na arena;
+- é disparado `OnLevel3Spawned`.
+
+Abrir a tua cena diretamente no editor também funciona: o jogador começa onde o puseste, sem passagem.
+Na tua cena, **R** recarrega a tua cena e **Title Screen** (menu de pausa) volta à cena 0 (o lobby).
+
+Enquanto a tua cena não estiver no Build Profile, o jogo usa a `Level3_Stub` para testar a queda.
+
+## Testar a passagem
+
+1. Abre `Assets/Level1_2_Core/Scenes/Level1_2.unity`.
+2. No objeto `GameDirector`, liga **Start In Arena** (componente `Level12Flow`) para começar direto na arena.
+3. Play. Quando o Anjo descer, no Inspector do `FallenAngel_Boss` clica com o botão direito no componente → **Testar: Fim da Fase 1 (quebra o chão)**.
+4. O chão cai, o jogador cai no nevoeiro vermelho e chega ao `Spawn_Start` da tua cena (ou da `Level3_Stub`).

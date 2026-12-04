@@ -1,5 +1,6 @@
-using System.Collections;
+using System;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using Wrath.Enemies;
 using Wrath.Player;
@@ -10,29 +11,42 @@ using Wrath.Weapons;
 namespace Wrath.Core
 {
     /// <summary>
-    /// Fluxo da demo: menu principal (câmera girando pela arena) → título → anjo desce → luta → relíquia → tela final.
-    /// Esc: pausa (menu de pausa) / volta um nível nos menus / na morte e no fim, volta ao menu principal.
-    /// R: tenta de novo (sem passar pelo menu). Também cuida da queda fora do mapa, do cursor e do save do slot
-    /// ativo (partidas, mortes, vitórias, relíquias, melhor tempo/rank, tempo jogado).
+    /// Sessão de jogo, igual em qualquer nível (Atos 1-2 e o Ato 3 do parceiro): HUD, pausa (Esc), morte, reiniciar (R),
+    /// voltar ao título, queda fora do mapa, cursor e save do slot ativo (partidas, mortes, vitórias, relíquias,
+    /// melhor tempo/rank, tempo jogado).
+    ///
+    /// O fluxo de cada nível fica num script próprio (Atos 1-2: Level1_2_Core/Level12Flow), que usa esta API:
+    ///   ShowTitle()   — título por cima do cenário, sem menu: qualquer tecla começa, Esc abre as Configurações.
+    ///   BeginRun()    — a partida começa (jogador controla, HUD aparece).
+    ///   Respawn, KillPlaneEnabled, PauseBlocked, MarkFightStart().
+    /// Cena avulsa (ex.: o Ato 3 do parceiro): deixe autoStart ligado e a partida começa sozinha.
     /// </summary>
     [DefaultExecutionOrder(-80)]
     public class GameDirector : MonoBehaviour
     {
         public WrathPlayer player;
-        public FallenAngelBoss boss;
-        public Transform playerSpawn;
-        public float bossIntroDelay = 3f;
         public float killPlaneY = -40f;
-        [Tooltip("Abre o menu principal ao entrar na cena. Desligado = a luta começa direto (testes).")]
-        public bool showMainMenu = true;
+        [Tooltip("Ligado = a partida começa sozinha ao abrir a cena (cenas avulsas, como o Ato 3). " +
+                 "Desligado = o script de fluxo do nível chama ShowTitle()/BeginRun() (Atos 1-2).")]
+        public bool autoStart = true;
 
-        /// <summary>Pula o menu na próxima vez que a cena carregar (Reiniciar / Tentar de novo).</summary>
-        public static bool SkipMenuOnce;
+        /// <summary>Pula o título na próxima vez que a cena carregar (Reiniciar / Tentar de novo).</summary>
+        public static bool SkipTitleOnce;
+        /// <summary>Avisa antes de recarregar a cena. true = reiniciar (sem título), false = voltar ao título.</summary>
+        public static event Action<bool> Reloading;
 
         public bool IsPaused { get; private set; }
+        /// <summary>Na tela de título (ou nas Configurações abertas a partir dela).</summary>
         public bool InMenu { get; private set; }
+        /// <summary>A cena abriu por um Reiniciar: o fluxo do nível deve pular o título.</summary>
+        public bool StartedFromRestart { get; private set; }
+        /// <summary>Para onde a queda fora do mapa leva o jogador. Sem valor: onde ele começou.</summary>
+        public Transform Respawn { get; set; }
+        public bool KillPlaneEnabled { get; set; } = true;
+        /// <summary>Bloqueia pausa e reinício (transições e troca de cena).</summary>
+        public bool PauseBlocked { get; set; }
 
-        float startTime;
+        float fightStartTime;
         bool ended;
         bool dead;
         bool relicClaimed;
@@ -40,11 +54,17 @@ namespace Wrath.Core
         bool running;
         bool restoringRelics;
         float sessionPlayTime;
+        Vector3 startPos;
+        Quaternion startRot;
         WrathMenu menu;
         MenuCamera menuCam;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => SkipMenuOnce = false;
+        static void ResetStatics()
+        {
+            SkipTitleOnce = false;
+            Reloading = null;
+        }
 
         void Awake()
         {
@@ -53,7 +73,13 @@ namespace Wrath.Core
             WrathHUD.Create();
             menu = WrathMenu.Create(this);
             if (player == null) player = FindAnyObjectByType<WrathPlayer>();
-            if (boss == null) boss = FindAnyObjectByType<FallenAngelBoss>();
+            if (player != null)
+            {
+                startPos = player.transform.position;
+                startRot = player.transform.rotation;
+            }
+            StartedFromRestart = SkipTitleOnce;
+            SkipTitleOnce = false;
         }
 
         void OnEnable()
@@ -71,27 +97,24 @@ namespace Wrath.Core
             SetCursorLocked(false);
         }
 
-        IEnumerator Start()
+        void OnDestroy() => FlushPlayTime();
+
+        void Start()
         {
             GameSettings.Apply(true);
-            HellSky.Install();
-            HellSky.UseSkyOn(PlayerCam());
-            if (showMainMenu && !SkipMenuOnce)
-            {
-                EnterMainMenu();
-                yield break;
-            }
-            SkipMenuOnce = false;
-            SetCursorLocked(true);
-            BeginRun();
-            yield return Intro();
+            if (autoStart) BeginRun();
         }
 
         // =====================================================================
-        // Menu principal → partida
+        // Título → partida
         // =====================================================================
 
-        void EnterMainMenu()
+        /// <summary>
+        /// Título por cima do cenário (sem menu tradicional): a câmera mostra o nível de camPosition e o título aparece.
+        /// Qualquer tecla/clique começa (a câmera voa até os olhos do jogador); Esc abre as Configurações.
+        /// onCamera recebe a câmera do título (para o nível ajustar fundo/névoa nela).
+        /// </summary>
+        public void ShowTitle(Vector3 camPosition, Vector3 camTarget, Action<Camera> onCamera = null)
         {
             InMenu = true;
             WrathInput.GameplayEnabled = false;
@@ -99,13 +122,12 @@ namespace Wrath.Core
             WrathHUD.Instance?.SetVisible(false);
             var cam = PlayerCam();
             if (cam != null) cam.enabled = false;
-            Vector3 center = boss != null && boss.arenaCenter != null ? boss.arenaCenter.position : Vector3.zero;
-            menuCam = MenuCamera.Create(center, true);
-            menu.OpenMain();
+            menuCam = MenuCamera.Create(camPosition, camTarget);
+            onCamera?.Invoke(menuCam.Cam);
+            menu.OpenTitle();
         }
 
-        /// <summary>Botão JOGAR/CONTINUAR: a câmera voa até o jogador e a luta começa.</summary>
-        public void StartRun()
+        void StartFromTitle()
         {
             if (!InMenu || running) return;
             running = true;
@@ -118,23 +140,20 @@ namespace Wrath.Core
         {
             InMenu = false;
             menuCam = null;
+            BeginRun();
+        }
+
+        /// <summary>A partida começa: jogador no controle, HUD visível, save conta mais uma partida.</summary>
+        public void BeginRun()
+        {
+            InMenu = false;
             var cam = PlayerCam();
             if (cam != null) cam.enabled = true;
             WrathHUD.Instance?.SetVisible(true);
             WrathInput.GameplayEnabled = true;
             SetCursorLocked(true);
             GameSettings.Apply();
-            BeginRun();
-            StartCoroutine(Intro());
-        }
-
-        Camera PlayerCam() => player != null && player.Camera != null ? player.Camera.Cam : null;
-
-        void BeginRun()
-        {
             running = true;
-            if (HellSky.Instance != null) HellSky.Instance.SetFrequency(16f, 32f);   // na luta, relâmpagos raros
-            startTime = Time.time;
             var save = SaveSystem.Active;
             save.runs++;
             save.lastPlayed = SaveSystem.Now();
@@ -142,6 +161,11 @@ namespace Wrath.Core
             SaveSystem.SaveActive();
             RestoreRelics(save);
         }
+
+        /// <summary>Marca o começo da luta (o melhor tempo conta daqui).</summary>
+        public void MarkFightStart() => fightStartTime = Time.time;
+
+        Camera PlayerCam() => player != null && player.Camera != null ? player.Camera.Cam : null;
 
         /// <summary>Relíquias já conquistadas neste save voltam para a espada no começo da partida.</summary>
         void RestoreRelics(SaveData save)
@@ -157,15 +181,6 @@ namespace Wrath.Core
             restoringRelics = false;
         }
 
-        IEnumerator Intro()
-        {
-            GameEvents.RaiseBigMessage("WRATH", "ADAPT OR DIE");
-            yield return new WaitForSeconds(bossIntroDelay);
-            GameEvents.RaiseBigMessage("CIRCLE I", "LIMBO");
-            yield return new WaitForSeconds(1.5f);
-            if (boss != null) boss.Begin();
-        }
-
         // =====================================================================
         // Loop
         // =====================================================================
@@ -174,32 +189,49 @@ namespace Wrath.Core
         {
             if (InMenu)
             {
-                if (WrathInput.PausePressed) menu.Back();
+                if (WrathInput.PausePressed)
+                {
+                    if (menu.OnTitle) menu.OpenSettings();
+                    else menu.Back();
+                }
+                else if (menu.OnTitle && menu.ScreenAge > 0.3f && AnyStartInput()) StartFromTitle();
                 return;
             }
 
-            if (WrathInput.PausePressed)
+            if (WrathInput.PausePressed && !PauseBlocked)
             {
                 if (dead || ended) { ReturnToMenu(); return; }
                 if (!IsPaused) SetPaused(true);
                 else if (!menu.Back()) SetPaused(false);
             }
-            if (WrathInput.RestartPressed && (dead || ended || (IsPaused && !menu.InSubScreen))) Restart();
+            if (WrathInput.RestartPressed && !PauseBlocked && (dead || ended || (IsPaused && !menu.InSubScreen))) Restart();
 
             if (running && !IsPaused && !dead && !ended) sessionPlayTime += Time.unscaledDeltaTime;
 
             // clique na janela recaptura o mouse (o editor solta o cursor com Esc)
-            if (!IsPaused && !dead && !ended && Cursor.lockState != CursorLockMode.Locked && UnityEngine.InputSystem.Mouse.current != null
-                && UnityEngine.InputSystem.Mouse.current.leftButton.wasPressedThisFrame)
+            if (!IsPaused && !dead && !ended && Cursor.lockState != CursorLockMode.Locked && Mouse.current != null
+                && Mouse.current.leftButton.wasPressedThisFrame)
                 SetCursorLocked(true);
 
-            if (player != null && !dead && player.transform.position.y < killPlaneY)
+            if (KillPlaneEnabled && player != null && !dead && player.transform.position.y < killPlaneY)
             {
-                var spawn = playerSpawn != null ? playerSpawn : transform;
-                player.Motor.Teleport(spawn.position, spawn.rotation);
-                player.Camera.SetLook(spawn.eulerAngles.y, 0f);
+                Vector3 pos = Respawn != null ? Respawn.position : startPos;
+                Quaternion rot = Respawn != null ? Respawn.rotation : startRot;
+                player.Motor.Teleport(pos, rot);
+                player.Camera.SetLook(rot.eulerAngles.y, 0f);
                 player.Health.TakeDamage(new DamageInfo(20f, player.Center, Vector3.up, DamageType.Environment, null, false));
             }
+        }
+
+        /// <summary>Qualquer tecla (menos Esc), clique ou A no controle.</summary>
+        static bool AnyStartInput()
+        {
+            var k = Keyboard.current;
+            if (k != null && k.anyKey.wasPressedThisFrame && !k.escapeKey.wasPressedThisFrame) return true;
+            var m = Mouse.current;
+            if (m != null && (m.leftButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame)) return true;
+            var g = Gamepad.current;
+            return g != null && g.buttonSouth.wasPressedThisFrame;
         }
 
         public void SetPaused(bool paused)
@@ -228,7 +260,7 @@ namespace Wrath.Core
             StartCoroutine(ShowDeathLater());
         }
 
-        IEnumerator ShowDeathLater()
+        System.Collections.IEnumerator ShowDeathLater()
         {
             TimeController.SlowMotion(0.3f, 1f);
             yield return new WaitForSecondsRealtime(1.1f);
@@ -242,7 +274,7 @@ namespace Wrath.Core
             bossDown = true;
             var save = SaveSystem.Active;
             var s = StyleMeter.Instance;
-            float time = Time.time - startTime;
+            float time = Time.time - fightStartTime;
             save.clears++;
             if (save.bestTime < 0f || time < save.bestTime) save.bestTime = time;
             if (s != null)
@@ -255,7 +287,7 @@ namespace Wrath.Core
             StartCoroutine(RelicReminder());
         }
 
-        IEnumerator RelicReminder()
+        System.Collections.IEnumerator RelicReminder()
         {
             yield return new WaitForSecondsRealtime(4f);
             if (!relicClaimed && !dead) GameEvents.RaiseBigMessage("", "CLAIM THE RELIC");
@@ -271,22 +303,22 @@ namespace Wrath.Core
             if (bossDown) StartCoroutine(EndLater());
         }
 
-        IEnumerator EndLater()
+        System.Collections.IEnumerator EndLater()
         {
             yield return new WaitForSecondsRealtime(4f);
             if (dead) yield break;
             ended = true;
             WrathInput.GameplayEnabled = false;
             var s = StyleMeter.Instance;
-            WrathHUD.Instance?.ShowEnd(Time.time - startTime, s != null ? s.Kills : 0, s != null ? s.TotalScore : 0, s != null ? s.HighestRank : -1, s != null ? s.DamageTaken : 0f);
+            WrathHUD.Instance?.ShowEnd(Time.time - fightStartTime, s != null ? s.Kills : 0, s != null ? s.TotalScore : 0, s != null ? s.HighestRank : -1, s != null ? s.DamageTaken : 0f);
             WrathHUD.Instance?.SetCrosshairVisible(false);
             SetCursorLocked(false);
         }
 
-        /// <summary>Soma o tempo jogado desta sessão ao save e grava.</summary>
-        void FlushPlayTime()
+        /// <summary>Soma o tempo jogado desta sessão ao save e grava (chame antes de trocar de cena).</summary>
+        public void FlushPlayTime()
         {
-            if (!running) return;
+            if (!running || sessionPlayTime <= 0f) return;
             var save = SaveSystem.Active;
             save.playTime += sessionPlayTime;
             sessionPlayTime = 0f;
@@ -296,19 +328,29 @@ namespace Wrath.Core
         void OnApplicationQuit() => FlushPlayTime();
 
         // =====================================================================
-        // Reiniciar / menu / sair
+        // Reiniciar / título / sair
         // =====================================================================
 
+        /// <summary>Recarrega este nível sem passar pelo título.</summary>
         public void Restart()
         {
-            SkipMenuOnce = true;
-            ReloadScene();
+            Reloading?.Invoke(true);
+            SkipTitleOnce = true;
+            LoadScene(SceneManager.GetActiveScene());
         }
 
+        /// <summary>Volta à tela de título (a primeira cena do Build Profile).</summary>
         public void ReturnToMenu()
         {
-            SkipMenuOnce = false;
-            ReloadScene();
+            Reloading?.Invoke(false);
+            SkipTitleOnce = false;
+            if (SceneManager.sceneCountInBuildSettings > 0 && SceneManager.GetActiveScene().buildIndex != 0)
+            {
+                PrepareLoad();
+                SceneManager.LoadScene(0);
+                return;
+            }
+            LoadScene(SceneManager.GetActiveScene());
         }
 
         public void Quit()
@@ -322,13 +364,17 @@ namespace Wrath.Core
 #endif
         }
 
-        void ReloadScene()
+        void PrepareLoad()
         {
             FlushPlayTime();
             TimeController.Paused = false;
             Time.timeScale = 1f;
             WrathInput.GameplayEnabled = true;
-            var scene = SceneManager.GetActiveScene();
+        }
+
+        void LoadScene(Scene scene)
+        {
+            PrepareLoad();
             if (scene.buildIndex >= 0)
             {
                 SceneManager.LoadScene(scene.buildIndex);

@@ -44,6 +44,7 @@ namespace Wrath.UI
         {
             var panel = UIKit.Rect("BossBar", root, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -16f),
                 new Vector2(HudArt.FrameW * S, HudArt.FrameH * S + 44f));
+            panel.gameObject.AddComponent<Canvas>();   // anima todo frame (sangue, brilho): só ela é remontada
             var bar = panel.gameObject.AddComponent<BossBar>();
             bar.Build(panel);
             return bar;
