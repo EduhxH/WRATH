@@ -624,6 +624,34 @@ def impact_flesh(i):
     wet = lp(noise(d) * (1 + np.sign(np.sin(2 * np.pi * (45 + 12 * i) * T(d)))), 2500) * dec(d, 0.04)
     return mix((thud, 1, 0), (slap, 0.7, 0), (wet, 0.6, 0.004))
 
+# ---------- weapon switch (weapons/<weaponId>_draw) ----------
+def clack(f, d=0.12):
+    # a small metal part locking into place
+    return mix((hp(noise(0.02), 2000) * dec(0.02, 0.003), 1, 0), (bell(f, d, 0.05), 0.4, 0), (lp(noise(d), 1500) * dec(d, 0.015), 0.6, 0))
+
+def sword_draw():
+    # the blade leaves the sheath: a rising metal scrape, then a holy ring
+    d = 1.0; ts = 0.35
+    scrape = bp(noise(ts), 2500, 8000) * env(ts, [(0, 0), (0.05, 0.5), (0.3, 1), (ts, 0)]) * (1 + 0.5 * np.sin(2 * np.pi * 90 * T(ts)))
+    return verb(mix((scrape, 0.6, 0), (bell(1568, d, 0.6, 1.2), 0.5, 0.3)), 0.8, 0.2, 9000)
+
+def shotgun_draw():
+    # pump: back, then forward
+    slide = bp(noise(0.12), 800, 3000) * env(0.12, [(0, 0), (0.06, 0.5), (0.12, 0)])
+    return mix((clack(2600), 1, 0), (slide, 0.6, 0.03), (clack(2200), 1.1, 0.18))
+
+def nailgun_draw():
+    # latch, then the barrels spin up
+    d = 0.6
+    whir = bp(osc(sweep(80, 420, d, 0.6), d, 'saw'), 200, 3000) * env(d, [(0, 0), (0.1, 0.6), (0.45, 1), (d, 0)])
+    return mix((clack(3000, 0.1), 0.8, 0), (whir, 0.5, 0.02))
+
+def rocket_draw():
+    # the heavy tube goes onto the shoulder, then the latch
+    clunk = mix((osc(sweep(160, 70, 0.2), 0.2) * dec(0.2, 0.05), 1, 0), (lp(noise(0.2), 1200) * dec(0.2, 0.03), 0.8, 0))
+    hiss = hp(noise(0.3), 3000) * env(0.3, [(0, 0), (0.1, 0.3), (0.3, 0)])
+    return mix((clunk, 1, 0), (clack(1800, 0.15), 0.7, 0.15), (hiss, 0.5, 0.2))
+
 # ---------- the list ----------
 SOUNDS = [
     ('player', 'footstep_01', lambda: footstep(0)), ('player', 'footstep_02', lambda: footstep(1)),
@@ -644,6 +672,8 @@ SOUNDS = [
     ('weapons', 'impact_stone_01', lambda: impact_stone(0)), ('weapons', 'impact_stone_02', lambda: impact_stone(1)),
     ('weapons', 'impact_stone_03', lambda: impact_stone(2)), ('weapons', 'impact_stone_04', lambda: impact_stone(3)),
     ('weapons', 'impact_flesh_01', lambda: impact_flesh(0)), ('weapons', 'impact_flesh_02', lambda: impact_flesh(1)), ('weapons', 'impact_flesh_03', lambda: impact_flesh(2)),
+    ('weapons', 'sword_draw_01', sword_draw), ('weapons', 'shotgun_draw_01', shotgun_draw),
+    ('weapons', 'nailgun_draw_01', nailgun_draw), ('weapons', 'rocket_draw_01', rocket_draw),
     ('enemies', 'husk_growl_01', lambda: husk_growl(0)), ('enemies', 'husk_growl_02', lambda: husk_growl(1)),
     ('enemies', 'husk_windup_01', husk_windup), ('enemies', 'husk_lunge_01', husk_lunge),
     ('enemies', 'husk_death_01', lambda: husk_death(0)), ('enemies', 'husk_death_02', lambda: husk_death(1)),
