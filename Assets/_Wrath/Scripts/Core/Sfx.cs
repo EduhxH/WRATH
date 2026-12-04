@@ -182,6 +182,7 @@ namespace Wrath.Core
             s.maxDistance = Mathf.Max(s.minDistance + 1f, range);
             s.priority = Mathf.Clamp(priority, 0, 256);
             s.ignoreListenerPause = ignorePause || key.StartsWith("ui/");
+            s.reverbZoneMix = IsDry(mixKey) ? 0f : 1f;
             s.transform.position = follow != null ? follow.position : position;
 
             v.key = mixKey;
@@ -358,6 +359,9 @@ namespace Wrath.Core
         // =====================================================================
 
         static float MixOf(string key) => Mix.TryGetValue(key, out float m) ? m : 1f;
+
+        /// <summary>Sons sem o eco da arena (AudioReverbZone): UI, ambiente (já tem eco próprio) e o que soa "dentro da cabeça".</summary>
+        static bool IsDry(string key) => key.StartsWith("ui/") || key.StartsWith("ambience/") || key == "player/heartbeat_loop";
 
         static AudioClip Pick(string key, out string mixKey)
         {
