@@ -23,6 +23,9 @@ namespace Wrath.Core
         /// <summary>Desliga só os ataques (armas, parry, troca de arma). O Ato 3 usa: a perseguição não tem combate.</summary>
         public static bool CombatEnabled = true;
 
+        /// <summary>Espelha o eixo X (andar de lado e olhar): reta final do Ato 3, de cabeça para baixo (a câmera gira 180°).</summary>
+        public static bool MirrorX;
+
         static Keyboard K => Keyboard.current;
         static Mouse M => Mouse.current;
         static Gamepad G => Gamepad.current;
@@ -33,6 +36,7 @@ namespace Wrath.Core
         {
             GameplayEnabled = true;
             CombatEnabled = true;
+            MirrorX = false;
         }
 
         public static Vector2 Move
@@ -55,6 +59,7 @@ namespace Wrath.Core
                     Vector2 s = g.leftStick.ReadValue();
                     if (s.sqrMagnitude > 0.04f) v += s;
                 }
+                if (MirrorX) v.x = -v.x;
                 return Vector2.ClampMagnitude(v, 1f);
             }
         }
@@ -75,6 +80,7 @@ namespace Wrath.Core
                     if (s.sqrMagnitude > 0.02f) d += s * GamepadLookSpeed * Time.unscaledDeltaTime;
                 }
                 if (InvertY) d.y = -d.y;
+                if (MirrorX) d.x = -d.x;
                 return d;
             }
         }
