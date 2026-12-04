@@ -603,6 +603,66 @@ def fire_crackle():
         pops[a:a + L] += hp(rng.standard_normal(L), 1500) * np.exp(-np.arange(L) / (L / 4)) * rng.uniform(0.3, 1.5)
     return loopify(mix((roar, 0.8, 0), (hiss, 1, 0), (pops, 0.9, 0)), 0.5)
 
+# ---------- impacts (bullets, nails, feathers) ----------
+def impact_stone(i):
+    # chip of stone: sharp click + gritty debris; odd variations add a ricochet whine
+    d = 0.4
+    click = hp(noise(0.02), 2500) * dec(0.02, 0.002)
+    chip = bp(noise(d), 1500 + 400 * i, 7000) * dec(d, 0.02)
+    grit = lp(hp(noise(d) * (rng.random(int(d * SR)) < 0.03), 2000), 8000) * dec(d, 0.06)
+    out = mix((click, 1, 0), (chip, 0.8, 0), (grit, 1.2, 0.005))
+    if i % 2 == 1:
+        whine = osc(sweep(3200 + 300 * i, 1700, 0.32), 0.32) * env(0.32, [(0, 0), (0.01, 1), (0.32, 0)])
+        out = mix((out, 1, 0), (whine, 0.22, 0.012))
+    return out
+
+def impact_flesh(i):
+    # bullet into flesh: short wet thud, lighter than the sword's chop
+    d = 0.3
+    thud = drive(osc(sweep(150 - 15 * i, 60, d), d) * dec(d, 0.03), 3)
+    slap = bp(noise(d), 600, 3500) * dec(d, 0.012)
+    wet = lp(noise(d) * (1 + np.sign(np.sin(2 * np.pi * (45 + 12 * i) * T(d)))), 2500) * dec(d, 0.04)
+    return mix((thud, 1, 0), (slap, 0.7, 0), (wet, 0.6, 0.004))
+
+# ---------- weapon switch (weapons/<weaponId>_draw) ----------
+def clack(f, d=0.12):
+    # a small metal part locking into place
+    return mix((hp(noise(0.02), 2000) * dec(0.02, 0.003), 1, 0), (bell(f, d, 0.05), 0.4, 0), (lp(noise(d), 1500) * dec(d, 0.015), 0.6, 0))
+
+def sword_draw():
+    # the blade leaves the sheath: a rising metal scrape, then a holy ring
+    d = 1.0; ts = 0.35
+    scrape = bp(noise(ts), 2500, 8000) * env(ts, [(0, 0), (0.05, 0.5), (0.3, 1), (ts, 0)]) * (1 + 0.5 * np.sin(2 * np.pi * 90 * T(ts)))
+    return verb(mix((scrape, 0.6, 0), (bell(1568, d, 0.6, 1.2), 0.5, 0.3)), 0.8, 0.2, 9000)
+
+def shotgun_draw():
+    # pump: back, then forward
+    slide = bp(noise(0.12), 800, 3000) * env(0.12, [(0, 0), (0.06, 0.5), (0.12, 0)])
+    return mix((clack(2600), 1, 0), (slide, 0.6, 0.03), (clack(2200), 1.1, 0.18))
+
+def nailgun_draw():
+    # latch, then the barrels spin up
+    d = 0.6
+    whir = bp(osc(sweep(80, 420, d, 0.6), d, 'saw'), 200, 3000) * env(d, [(0, 0), (0.1, 0.6), (0.45, 1), (d, 0)])
+    return mix((clack(3000, 0.1), 0.8, 0), (whir, 0.5, 0.02))
+
+def rocket_draw():
+    # the heavy tube goes onto the shoulder, then the latch
+    clunk = mix((osc(sweep(160, 70, 0.2), 0.2) * dec(0.2, 0.05), 1, 0), (lp(noise(0.2), 1200) * dec(0.2, 0.03), 0.8, 0))
+    hiss = hp(noise(0.3), 3000) * env(0.3, [(0, 0), (0.1, 0.3), (0.3, 0)])
+    return mix((clunk, 1, 0), (clack(1800, 0.15), 0.7, 0.15), (hiss, 0.5, 0.2))
+
+# ---------- low health ----------
+def heartbeat_loop():
+    # 4 beats at 80 BPM (lub-dub), exactly 3 s: every tail ends before the loop point, so it loops seamlessly.
+    # The game raises volume and pitch (= faster beat) as health drops.
+    d = 3.0; out = np.zeros(int(d * SR))
+    for k in range(4):
+        for off, f, g in [(0.0, 55, 1.0), (0.2, 68, 0.6)]:
+            b = drive(osc(sweep(f * 1.6, f, 0.16), 0.16) * dec(0.16, 0.045, 0.004), 2) * g
+            a = int((k * 0.75 + off) * SR); out[a:a + len(b)] += b
+    return lp(out, 300)
+
 # ---------- the list ----------
 SOUNDS = [
     ('player', 'footstep_01', lambda: footstep(0)), ('player', 'footstep_02', lambda: footstep(1)),
@@ -611,6 +671,7 @@ SOUNDS = [
     ('player', 'dash_01', dash), ('player', 'slide_loop', slide_loop), ('player', 'slam_impact_01', slam_impact),
     ('player', 'hurt_01', lambda: hurt(0)), ('player', 'hurt_02', lambda: hurt(1)), ('player', 'hurt_03', lambda: hurt(2)),
     ('player', 'heal_01', heal), ('player', 'death_01', death),
+    ('player', 'heartbeat_loop', heartbeat_loop),
     ('player', 'parry_deflect_01', parry_deflect), ('player', 'parry_punch_01', parry_punch), ('player', 'parry_stun_01', parry_stun),
     ('weapons', 'sword_swing_01', lambda: swing(0)), ('weapons', 'sword_swing_02', lambda: swing(1)), ('weapons', 'sword_swing_03', lambda: swing(2)),
     ('weapons', 'sword_hit_flesh_01', lambda: hit_flesh(0)), ('weapons', 'sword_hit_flesh_02', lambda: hit_flesh(1)), ('weapons', 'sword_hit_flesh_03', lambda: hit_flesh(2)),
@@ -620,6 +681,11 @@ SOUNDS = [
     ('weapons', 'nailgun_fire_01', lambda: nailgun(0)), ('weapons', 'nailgun_fire_02', lambda: nailgun(1)), ('weapons', 'nailgun_fire_03', lambda: nailgun(2)),
     ('weapons', 'rocket_fire_01', rocket_fire), ('weapons', 'rocket_flight_loop', rocket_flight_loop),
     ('weapons', 'explosion_01', lambda: explosion(0)), ('weapons', 'explosion_02', lambda: explosion(1)),
+    ('weapons', 'impact_stone_01', lambda: impact_stone(0)), ('weapons', 'impact_stone_02', lambda: impact_stone(1)),
+    ('weapons', 'impact_stone_03', lambda: impact_stone(2)), ('weapons', 'impact_stone_04', lambda: impact_stone(3)),
+    ('weapons', 'impact_flesh_01', lambda: impact_flesh(0)), ('weapons', 'impact_flesh_02', lambda: impact_flesh(1)), ('weapons', 'impact_flesh_03', lambda: impact_flesh(2)),
+    ('weapons', 'sword_draw_01', sword_draw), ('weapons', 'shotgun_draw_01', shotgun_draw),
+    ('weapons', 'nailgun_draw_01', nailgun_draw), ('weapons', 'rocket_draw_01', rocket_draw),
     ('enemies', 'husk_growl_01', lambda: husk_growl(0)), ('enemies', 'husk_growl_02', lambda: husk_growl(1)),
     ('enemies', 'husk_windup_01', husk_windup), ('enemies', 'husk_lunge_01', husk_lunge),
     ('enemies', 'husk_death_01', lambda: husk_death(0)), ('enemies', 'husk_death_02', lambda: husk_death(1)),
@@ -643,7 +709,7 @@ SOUNDS = [
     ('ui', 'ui_death_screen_01', death_screen),
     ('ambience', 'limbo_ambience', limbo_ambience), ('ambience', 'fire_crackle', fire_crackle),
 ]
-LOOPS = {'slide_loop', 'rocket_flight_loop', 'limbo_ambience', 'fire_crackle'}
+LOOPS = {'slide_loop', 'rocket_flight_loop', 'limbo_ambience', 'fire_crackle', 'heartbeat_loop'}
 
 if __name__ == '__main__':
     only = sys.argv[1:]

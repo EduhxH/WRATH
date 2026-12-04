@@ -32,13 +32,15 @@ namespace Wrath.Core
         {
             { "player/footstep", 0.3f }, { "player/jump", 0.45f }, { "player/land", 0.7f }, { "player/wall_jump", 0.6f },
             { "player/dash", 0.6f }, { "player/slide_loop", 0.4f }, { "player/slam_impact", 0.9f }, { "player/hurt", 0.8f },
-            { "player/heal", 0.45f }, { "player/death", 1f },
+            { "player/heal", 0.45f }, { "player/death", 1f }, { "player/heartbeat_loop", 0.8f },
             { "player/parry_deflect", 0.9f }, { "player/parry_punch", 0.8f }, { "player/parry_stun", 0.6f },
 
             { "weapons/sword_swing", 0.6f }, { "weapons/sword_hit_flesh", 0.8f }, { "weapons/sword_cut_projectile", 0.6f },
             { "weapons/sword_thrust_charge", 0.55f }, { "weapons/sword_thrust_release", 0.8f }, { "weapons/sword_radiant_wave", 0.8f },
             { "weapons/shotgun_fire", 0.9f }, { "weapons/nailgun_fire", 0.4f }, { "weapons/rocket_fire", 0.8f },
             { "weapons/rocket_flight_loop", 0.5f }, { "weapons/explosion", 1f },
+            { "weapons/impact_stone", 0.35f }, { "weapons/impact_flesh", 0.55f },
+            { "weapons/sword_draw", 0.5f }, { "weapons/shotgun_draw", 0.6f }, { "weapons/nailgun_draw", 0.5f }, { "weapons/rocket_draw", 0.6f },
 
             { "enemies/husk_growl", 0.6f }, { "enemies/husk_windup", 0.9f }, { "enemies/husk_lunge", 0.7f }, { "enemies/husk_death", 0.8f },
 
@@ -182,6 +184,7 @@ namespace Wrath.Core
             s.maxDistance = Mathf.Max(s.minDistance + 1f, range);
             s.priority = Mathf.Clamp(priority, 0, 256);
             s.ignoreListenerPause = ignorePause || key.StartsWith("ui/");
+            s.reverbZoneMix = IsDry(mixKey) ? 0f : 1f;
             s.transform.position = follow != null ? follow.position : position;
 
             v.key = mixKey;
@@ -216,6 +219,16 @@ namespace Wrath.Core
             if (fade <= 0f || v.waiting) { v.src.Stop(); Release(v); return; }
             v.stopping = true;
             v.fadeSpeed = 1f / fade;
+        }
+
+        /// <summary>Muda o volume (antes do Mix) e o pitch de um som tocando. Ex.: o coração bate mais forte e rápido com menos vida.</summary>
+        public static void Set(SfxHandle h, float volume, float pitch)
+        {
+            if (instance == null || !h.IsValid) return;
+            var v = instance.voices[h.voice];
+            if (!v.active || v.id != h.id) return;
+            v.volume = Mathf.Max(0f, volume) * MixOf(v.key);
+            v.src.pitch = Mathf.Clamp(pitch, 0.1f, 3f);
         }
 
         public static bool IsPlaying(SfxHandle h)
@@ -358,6 +371,9 @@ namespace Wrath.Core
         // =====================================================================
 
         static float MixOf(string key) => Mix.TryGetValue(key, out float m) ? m : 1f;
+
+        /// <summary>Sons sem o eco da arena (AudioReverbZone): UI, ambiente (já tem eco próprio) e o que soa "dentro da cabeça".</summary>
+        static bool IsDry(string key) => key.StartsWith("ui/") || key.StartsWith("ambience/") || key == "player/heartbeat_loop";
 
         static AudioClip Pick(string key, out string mixKey)
         {

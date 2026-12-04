@@ -51,6 +51,7 @@ namespace Wrath.Core
                 s.loop = true;
                 s.spatialBlend = 0f;
                 s.ignoreListenerPause = true;
+                s.reverbZoneMix = 0f;   // sem o eco da arena
                 s.volume = 0f;
                 sources[i] = s;
             }
