@@ -218,6 +218,7 @@ namespace Wrath.Weapons
         {
             pelletDamage.Clear();
             pelletPoint.Clear();
+            int wallSounds = 0;   // poucas batidas por tiro: 12 chumbos = 12 sons embolados
             for (int i = 0; i < pellets; i++)
             {
                 Vector3 dir = Spread(aim, spreadDegrees);
@@ -232,7 +233,15 @@ namespace Wrath.Weapons
                         pelletDamage[d] = acc + damage;
                         if (!pelletPoint.ContainsKey(d)) pelletPoint[d] = hit.point;
                     }
-                    else GoreSystem.Sparks(hit.point, hit.normal, 3);
+                    else
+                    {
+                        GoreSystem.Sparks(hit.point, hit.normal, 3);
+                        if (wallSounds < 3 && (pellets == 1 || Random.value < 0.5f))
+                        {
+                            ImpactAudio.Surface(hit.point, 0.8f, 1f, 0.015f * wallSounds);
+                            wallSounds++;
+                        }
+                    }
                 }
                 TracerFX.Spawn(MuzzleWorld(origin), end,pellets > 1 ? 0.035f : 0.06f);
             }
@@ -241,6 +250,7 @@ namespace Wrath.Weapons
             {
                 if (kv.Key.IsDead) continue;
                 Vector3 p = pelletPoint[kv.Key];
+                ImpactAudio.Target(kv.Key, p, kv.Value);
                 kv.Key.TakeDamage(new DamageInfo(kv.Value, p, aim, DamageType.Hitscan, player.gameObject, true, knockback * (kv.Value / damage), weaponId));
             }
         }

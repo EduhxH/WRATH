@@ -603,6 +603,27 @@ def fire_crackle():
         pops[a:a + L] += hp(rng.standard_normal(L), 1500) * np.exp(-np.arange(L) / (L / 4)) * rng.uniform(0.3, 1.5)
     return loopify(mix((roar, 0.8, 0), (hiss, 1, 0), (pops, 0.9, 0)), 0.5)
 
+# ---------- impacts (bullets, nails, feathers) ----------
+def impact_stone(i):
+    # chip of stone: sharp click + gritty debris; odd variations add a ricochet whine
+    d = 0.4
+    click = hp(noise(0.02), 2500) * dec(0.02, 0.002)
+    chip = bp(noise(d), 1500 + 400 * i, 7000) * dec(d, 0.02)
+    grit = lp(hp(noise(d) * (rng.random(int(d * SR)) < 0.03), 2000), 8000) * dec(d, 0.06)
+    out = mix((click, 1, 0), (chip, 0.8, 0), (grit, 1.2, 0.005))
+    if i % 2 == 1:
+        whine = osc(sweep(3200 + 300 * i, 1700, 0.32), 0.32) * env(0.32, [(0, 0), (0.01, 1), (0.32, 0)])
+        out = mix((out, 1, 0), (whine, 0.22, 0.012))
+    return out
+
+def impact_flesh(i):
+    # bullet into flesh: short wet thud, lighter than the sword's chop
+    d = 0.3
+    thud = drive(osc(sweep(150 - 15 * i, 60, d), d) * dec(d, 0.03), 3)
+    slap = bp(noise(d), 600, 3500) * dec(d, 0.012)
+    wet = lp(noise(d) * (1 + np.sign(np.sin(2 * np.pi * (45 + 12 * i) * T(d)))), 2500) * dec(d, 0.04)
+    return mix((thud, 1, 0), (slap, 0.7, 0), (wet, 0.6, 0.004))
+
 # ---------- the list ----------
 SOUNDS = [
     ('player', 'footstep_01', lambda: footstep(0)), ('player', 'footstep_02', lambda: footstep(1)),
@@ -620,6 +641,9 @@ SOUNDS = [
     ('weapons', 'nailgun_fire_01', lambda: nailgun(0)), ('weapons', 'nailgun_fire_02', lambda: nailgun(1)), ('weapons', 'nailgun_fire_03', lambda: nailgun(2)),
     ('weapons', 'rocket_fire_01', rocket_fire), ('weapons', 'rocket_flight_loop', rocket_flight_loop),
     ('weapons', 'explosion_01', lambda: explosion(0)), ('weapons', 'explosion_02', lambda: explosion(1)),
+    ('weapons', 'impact_stone_01', lambda: impact_stone(0)), ('weapons', 'impact_stone_02', lambda: impact_stone(1)),
+    ('weapons', 'impact_stone_03', lambda: impact_stone(2)), ('weapons', 'impact_stone_04', lambda: impact_stone(3)),
+    ('weapons', 'impact_flesh_01', lambda: impact_flesh(0)), ('weapons', 'impact_flesh_02', lambda: impact_flesh(1)), ('weapons', 'impact_flesh_03', lambda: impact_flesh(2)),
     ('enemies', 'husk_growl_01', lambda: husk_growl(0)), ('enemies', 'husk_growl_02', lambda: husk_growl(1)),
     ('enemies', 'husk_windup_01', husk_windup), ('enemies', 'husk_lunge_01', husk_lunge),
     ('enemies', 'husk_death_01', lambda: husk_death(0)), ('enemies', 'husk_death_02', lambda: husk_death(1)),

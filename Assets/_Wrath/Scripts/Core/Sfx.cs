@@ -39,6 +39,7 @@ namespace Wrath.Core
             { "weapons/sword_thrust_charge", 0.55f }, { "weapons/sword_thrust_release", 0.8f }, { "weapons/sword_radiant_wave", 0.8f },
             { "weapons/shotgun_fire", 0.9f }, { "weapons/nailgun_fire", 0.4f }, { "weapons/rocket_fire", 0.8f },
             { "weapons/rocket_flight_loop", 0.5f }, { "weapons/explosion", 1f },
+            { "weapons/impact_stone", 0.35f }, { "weapons/impact_flesh", 0.55f },
 
             { "enemies/husk_growl", 0.6f }, { "enemies/husk_windup", 0.9f }, { "enemies/husk_lunge", 0.7f }, { "enemies/husk_death", 0.8f },
 
