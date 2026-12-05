@@ -334,7 +334,9 @@ Act 4 and the epilogue synthesize all their sounds in code (`Scripts/Act4/AbyssS
 
 The guide light (Act 1-2) and the fallen angel (Acts 3-4) speak in English, with subtitles. `VoiceLines.Say("guide_wake")` (`Scripts/Core/VoiceLines.cs`) plays `Resources/Audio/voice/<key>.ogg` in 2D, cuts the line before it and shows the subtitle (in the WrathHUD, or in its own overlay in Act 3); the subtitle text of every line is in the table at the top of `VoiceLines.cs`.
 
-- **Guide** (`GuideVoice`, `Level12Flow`): wakes the player after the title, calls them when the wisp waits, shows the relics at the altar, talks about the blade, sends them to the well, speaks on the dive, and points at the angel in Act 2. A gentle, kind woman's voice with a faint shimmer and a cathedral echo.
+While a line plays, everything else ducks so the voice is clear: `VoiceLines.Duck` (1 normally, `DuckLevel` = 0.2 while someone speaks, down in 0.15 s, back in 0.9 s) multiplies `Sfx` (all but `voice/`), `MusicPlayer`, `ChaseAudio` (Act 3) and `AbyssAudio` (Act 4). New audio code should multiply its volume by `VoiceLines.Duck` too.
+
+- **Guide** (`GuideVoice`, `Level12Flow`): only two lines of encouragement, "Wake, pilgrim" after the title and "There it is. A fallen one" before the angel in Act 2 (the controls are already on screen). A gentle, kind woman's voice with a faint shimmer and a cathedral echo.
 - **Angel, Act 3** (`Act3Director`): "Run, pilgrim" on landing (calm, then the titan), a taunt while it is right behind you, "Kneel!" on a stumble, "Up is down" at the inversion gate, "Rest" when it catches you, "Go, then" at the exit.
 - **Angel, Act 4** (`Act4Director`, replaces the glossolalia): "Look at me", "I am the sky now", a taunt on the shake, "You blind me" on the glare, a line per Sigil, its last words before the black hole.
 
