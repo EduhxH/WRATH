@@ -1,156 +1,172 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
-using Wrath.Player;
 
 namespace Wrath.Act4
 {
     /// <summary>
-    /// O mundo do Ato 4 (Imagens de referência 1-2): arquitetura branca de contorno escuro flutuando num céu pastel,
-    /// que se MONTA sozinha em volta do jogador.
-    /// - Ilhas em anéis (praça central, anel 1, anel 2, anel 3) alinhadas à grade, cada uma com um estilo
-    ///   (colunata, portal, terraço, torre, bacia). Uma ilha se monta quando o jogador chega a assembleRadius:
-    ///   onda de dominó a partir do ponto mais perto dele, cada bloco crescendo 0 → 1 com sobra e girando até encaixar,
-    ///   com uma nota de sino (AbyssAudio.Chime).
-    /// - Ponte do olhar: em pé na borda de uma ilha, olhando para o vazio por gazeTime, uma ponte se desdobra
-    ///   (dominó) até a ilha mais próxima dentro de 15° do olhar, com escada quando há desnível; sem ilha à vista,
-    ///   uma ponte livre termina numa plataforma nova.
-    /// - Cair = plataforma abaixo: caindo no vazio (fora do Colosso), prevê a trajetória e monta uma ilha branca
-    ///   embaixo (o colisor invisível existe no mesmo quadro; os blocos crescem em ~0,3 s). Depois de pousar, a
-    ///   ilha sobe de volta à altura da luta, se aproxima da ilha mais perto e constrói uma ponte até ela.
-    /// - Cenário distante instanciado (Graphics.RenderMeshInstanced): treliça de megaestruturas que se repete
-    ///   (de cabeça para baixo em cima: Up is Down), espirais de blocos vermelho/petróleo com fissuras ciano,
-    ///   ilhas invertidas acima e abaixo, e poeira de luz ciano.
-    /// - No fim, BeginSuction puxa tudo em espiral para o buraco negro.
-    /// Ordem -70: move as ilhas de resgate antes do carregamento do jogador (-60).
+    /// A arena do Ato 4 em tinta e papel: uma espiral ascendente de lajes brancas de contorno preto em volta do
+    /// Colosso (parado no centro do abismo), da base até a altura do braço direito, e o cenário distante.
+    /// - 18 peças ao longo de um círculo de raio 22 m (θ começa em 95°, na frente, e diminui): partida, lajes, muros
+    ///   baixos (vault), escadas, rampa, arco baixo (deslizar), checkpoints, o corredor suspenso fechado (Fase 2),
+    ///   uma parede de pelo (aprender a agarrar com Shift) e o topo (onde a mão do Colosso pousa: Fase 3).
+    ///   Entre as peças há vãos de 3 a 3,5 m (pulo correndo). NADA embaixo: cair é a morte (AbyssKillZone).
+    /// - O corredor (CorridorRig): piso, teto, paredes com arcos cheios de grades verticais (onde se segura), portões
+    ///   levadiços nas duas pontas e o encaixe no teto onde a mão agarra. O HoldToSurvive o levanta e vira.
+    /// - Cenário distante instanciado (Graphics.RenderMeshInstanced): megaestruturas brancas estilo Manifold Garden
+    ///   (pórticos, torres em degraus, escadarias recursivas, cruzes), de cabeça para baixo em cima (Up is Down),
+    ///   sumindo na bruma luminosa; espirais de blocos brancos e pretos girando; pontos de tinta no ar.
+    /// - No fim, BeginSuction puxa tudo em espiral para o buraco negro (o jogador por último).
+    /// Ordem -70: os portões e o corredor se movem antes do carregamento do jogador (-60).
     /// </summary>
     [DefaultExecutionOrder(-70)]
     public class ManifoldProceduralWorld : MonoBehaviour
     {
         public static ManifoldProceduralWorld Instance { get; private set; }
 
-        public enum IslandStyle { Plaza, Colonnade, Gate, Terrace, Tower, Basin, Catch, Landing }
+        public const float Radius = 22f;
+        public const float StartTheta = 95f;
+        public const float SlabWidth = 7f;
+        public const float SlabThickness = 1.2f;
+        public const float CorridorInnerWidth = 4.6f;
+        public const float CorridorInnerHeight = 4.2f;
+        const float CorridorFloor = 0.4f;   // espessura do piso do corredor (degrau de entrada)
+        const float CorridorRoof = 0.4f;
 
-        /// <summary>Uma ilha: o topo é um retângulo alinhado aos eixos com centro em root.position.</summary>
-        public class Island
+        public enum PieceKind { Start, Plain, Vault, Stairs, Slide, Check, Ramp, Corridor, FurWall, Top }
+
+        struct PieceDef
         {
-            public int id;
+            public PieceKind kind;
+            public float length, gap, rise;
+            public PieceDef(PieceKind k, float l, float g, float r) { kind = k; length = l; gap = g; rise = r; }
+        }
+
+        // (tipo, comprimento no caminho, vão antes, subida em relação ao topo anterior) — conferido em spiral_design.py
+        static readonly PieceDef[] Table =
+        {
+            new PieceDef(PieceKind.Start, 12f, 0f, 0f),
+            new PieceDef(PieceKind.Plain, 7f, 3f, 0.9f),
+            new PieceDef(PieceKind.Vault, 9f, 3f, 0.9f),
+            new PieceDef(PieceKind.Stairs, 5f, 0f, 2f),
+            new PieceDef(PieceKind.Plain, 7f, 3.5f, 1f),
+            new PieceDef(PieceKind.Slide, 11f, 3f, 0.7f),
+            new PieceDef(PieceKind.Check, 9f, 3.5f, 1f),       // C1
+            new PieceDef(PieceKind.Ramp, 9f, 0f, 2.2f),
+            new PieceDef(PieceKind.Stairs, 5f, 0f, 2f),
+            new PieceDef(PieceKind.Check, 9f, 3f, 0.8f),       // C2 (antes do corredor)
+            new PieceDef(PieceKind.Corridor, 16f, 0f, 0f),
+            new PieceDef(PieceKind.Check, 8f, 0f, 0f),         // C3 (depois do corredor)
+            new PieceDef(PieceKind.FurWall, 8f, 0f, 5f),
+            new PieceDef(PieceKind.Vault, 9f, 3f, 1f),
+            new PieceDef(PieceKind.Stairs, 6f, 0f, 2.4f),
+            new PieceDef(PieceKind.Slide, 10f, 3f, 0.8f),
+            new PieceDef(PieceKind.Stairs, 6f, 0f, 2.4f),
+            new PieceDef(PieceKind.Top, 12f, 3f, 0.9f),        // C4 (a mão pousa aqui)
+        };
+
+        public class Piece
+        {
+            public int index;
+            public PieceKind kind;
+            public float length, gap, rise;
+            /// <summary>Ângulos (graus) do começo, do fim e do centro (o caminho anda com θ diminuindo).</summary>
+            public float thS, thE, thC;
+            /// <summary>Altura do topo anterior (começo) e do topo desta peça.</summary>
+            public float y0, y;
             public Transform root;
-            public Vector2 half;
-            public int ring;
-            public IslandStyle style;
-            public int seed;
-            public bool built, decorative, isCatch;
-            public float readyTime;
-            public BoxCollider floor;
-            public MovingSurface surface;
+            public Vector3 forward, right;
+            public float chord;
             public readonly List<Transform> blocks = new List<Transform>();
             public readonly List<Collider> colliders = new List<Collider>();
-            // ilha de resgate
-            public float created, landedTime = -1f, moveStart = -1f;
-            public Vector3 moveFrom, moveTo;
-            public bool arrived, bridged;
-
             public Vector3 Center => root.position;
-            public float Top => root.position.y;
-
-            public bool Contains(Vector3 p, float margin = 0f)
-            {
-                Vector3 c = root.position;
-                return Mathf.Abs(p.x - c.x) <= half.x + margin && Mathf.Abs(p.z - c.z) <= half.y + margin;
-            }
-
-            public Vector3 ClosestPoint(Vector3 p)
-            {
-                Vector3 c = root.position;
-                return new Vector3(Mathf.Clamp(p.x, c.x - half.x, c.x + half.x), c.y, Mathf.Clamp(p.z, c.z - half.y, c.z + half.y));
-            }
-
-            /// <summary>Ponto da borda (na altura do topo) saindo de 'from' (dentro da ilha) na direção 'dir' (horizontal).</summary>
-            public Vector3 EdgeExit(Vector3 from, Vector3 dir, out float distance)
-            {
-                Vector3 c = root.position;
-                from = new Vector3(Mathf.Clamp(from.x, c.x - half.x, c.x + half.x), c.y, Mathf.Clamp(from.z, c.z - half.y, c.z + half.y));
-                float tx = dir.x > 1e-4f ? (c.x + half.x - from.x) / dir.x : dir.x < -1e-4f ? (c.x - half.x - from.x) / dir.x : float.MaxValue;
-                float tz = dir.z > 1e-4f ? (c.z + half.y - from.z) / dir.z : dir.z < -1e-4f ? (c.z - half.y - from.z) / dir.z : float.MaxValue;
-                distance = Mathf.Max(0f, Mathf.Min(tx, tz));
-                return from + new Vector3(dir.x, 0f, dir.z) * distance;
-            }
         }
 
-        class Bridge
+        /// <summary>O corredor suspenso fechado (Fase 2).</summary>
+        public class CorridorRig
         {
-            public Transform root;
-            public readonly List<Transform> blocks = new List<Transform>();
+            public Piece piece;
+            /// <summary>Pivô no encaixe do teto (onde a mão agarra): o HoldToSurvive move e gira este transform.</summary>
+            public Transform pivot;
+            /// <summary>Corpo do corredor (piso no y 0 local, interior x ±2,3, y 0..4,2, z ±comprimento/2).</summary>
+            public Transform body;
+            public Transform gateIn, gateOut;
             public readonly List<Collider> colliders = new List<Collider>();
-            public Island from, to, landing;
-            public float created;
+            public readonly List<Transform> blocks = new List<Transform>();
+            public Vector3 restPosition;
+            public Quaternion restRotation;
+            public float halfLength;
+            public float gate;          // 0 aberto … 1 fechado (animado)
+            public bool gatesClosed;
+            public const float GateRaise = 4.5f;
+
+            /// <summary>Ponto (mundo) dentro do interior do corredor?</summary>
+            public bool Inside(Vector3 world, float margin = 0f)
+            {
+                Vector3 l = body.InverseTransformPoint(world);
+                return Mathf.Abs(l.x) <= CorridorInnerWidth * 0.5f + margin && l.y >= -0.5f - margin && l.y <= CorridorInnerHeight + margin
+                       && Mathf.Abs(l.z) <= halfLength + margin;
+            }
+
+            public void SetColliders(bool on)
+            {
+                foreach (var c in colliders) if (c != null) c.enabled = on;
+            }
+
+            /// <summary>Volta à pose de repouso (sobre a laje).</summary>
+            public void ResetPose()
+            {
+                pivot.SetPositionAndRotation(restPosition, restRotation);
+                SetColliders(true);
+            }
         }
 
-        class Spiral
+        readonly List<Piece> pieces = new List<Piece>();
+        readonly Dictionary<Collider, Piece> colliderPiece = new Dictionary<Collider, Piece>();
+        public IReadOnlyList<Piece> Pieces => pieces;
+        public CorridorRig Corridor { get; private set; }
+        public Piece TopPiece => pieces.Count > 0 ? pieces[pieces.Count - 1] : null;
+        public Piece FurWallPiece { get; private set; }
+        /// <summary>Peças de checkpoint: C0 partida, C1, C2 (antes do corredor), C3 (depois), C4 topo.</summary>
+        readonly List<Piece> checkpoints = new List<Piece>();
+        readonly List<MeshRenderer> checkpointRings = new List<MeshRenderer>();
+        public int CheckpointCount => checkpoints.Count;
+        public float PathLength { get; private set; }
+        bool built;
+        float gateSeconds = 0.45f;
+        Act4Tuning tuning;
+        Transform piecesRoot;
+
+        // cenário instanciado
+        struct Spiral
         {
             public Vector3 center;
             public Quaternion rot;
             public float radius, rise, step, size, speed, phase;
             public int count;
         }
+        readonly List<Spiral> spirals = new List<Spiral>();
+        Matrix4x4[] farMatrices, farBase;
+        Vector4[] farSuck;
+        Matrix4x4[] whiteMatrices, inkMatrices;
+        int whiteCount, inkCount;
+        RenderParams farParams, whiteParams, inkParams;
+        ParticleSystem motes;
 
+        // sucção (fim)
         struct SuckEntry
         {
             public Transform t;
-            public Vector3 start;
-            public Vector3 startScale;
+            public Vector3 start, startScale, spin;
             public Quaternion startRot;
-            public Vector3 spin;
             public float delay;
         }
-
-        [Tooltip("Afinação (o Act4Director passa a dele em Init).")]
-        public Act4Tuning tuning = new Act4Tuning();
-
-        public IReadOnlyList<Island> Islands => islands;
-        public Island Plaza => plaza;
-        /// <summary>0..1: blocos das espirais que o Anjo já absorveu (somem das espirais).</summary>
-        public float SpiralAbsorb { get; set; }
-        /// <summary>Ilha em que o jogador está agora (null no ar / no Colosso).</summary>
-        public Island PlayerIsland { get; private set; }
-        /// <summary>Desliga a ponte do olhar e a rede (cutscenes, fim).</summary>
-        public bool Frozen { get; set; }
-
-        readonly List<Island> islands = new List<Island>();
-        readonly List<Island> decor = new List<Island>();
-        readonly List<Bridge> bridges = new List<Bridge>();
-        readonly Dictionary<Collider, Island> colliderIsland = new Dictionary<Collider, Island>();
-        readonly Dictionary<Collider, Bridge> colliderBridge = new Dictionary<Collider, Bridge>();
-        readonly List<Spiral> spirals = new List<Spiral>();
-        Island plaza;
-        Transform islandsRoot, bridgesRoot, decorRoot;
-        ParticleSystem motes;
-        int nextId;
-        bool generated;
-
-        // ponte do olhar / rede
-        float gazeTimer, lastBridgeTime = -99f, scanTimer;
-        float lastSafeY;
-        float fallTimer;
-        Island pendingCatch;
-        public float GazeProgress => tuning.gazeTime > 0f ? Mathf.Clamp01(gazeTimer / tuning.gazeTime) : 0f;
-        public event System.Action<Vector3> BridgeBuilt;
-        public event System.Action<Vector3> CatchSpawned;
-
-        // cenário instanciado
-        Matrix4x4[] farMatrices, farBase;
-        Vector4[] farSuck;
-        Matrix4x4[] redMatrices, tealMatrices;
-        int redCount, tealCount;
-        RenderParams farParams, redParams, tealParams;
-
-        // sucção (fim)
         bool sucking;
         Vector3 holePos;
         float suckStart;
         readonly List<SuckEntry> suck = new List<SuckEntry>(2048);
         const float SuckDuration = 3.2f;
+        public bool Sucking => sucking;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => Instance = null;
@@ -167,392 +183,499 @@ namespace Wrath.Act4
         }
 
         // =====================================================================
-        // Geração
+        // Geometria do caminho
         // =====================================================================
 
-        /// <summary>Gera o mapa (nada montado ainda, só a praça fica pronta para montar). Chamado pelo Act4Director.</summary>
-        public void Init(Act4Tuning t)
+        static Vector3 OnCircle(float thDeg, float r, float y)
         {
-            if (t != null) tuning = t;
-            if (generated) return;
-            generated = true;
-            BlockAssembler.Get();
-            islandsRoot = Child("Islands");
-            bridgesRoot = Child("Bridges");
-            decorRoot = Child("Decor");
-            var r = new System.Random(tuning.seed);
-            LayoutIslands(r);
-            BuildDecorIslands(r);
-            BuildFarScenery(r);
-            BuildSpirals(r);
-            BuildMotes();
-            lastSafeY = 0f;
+            float a = thDeg * Mathf.Deg2Rad;
+            return new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r);
         }
 
-        Transform Child(string name)
+        /// <summary>Direção do caminho (θ diminuindo) no ângulo θ.</summary>
+        public static Vector3 PathTangent(float thDeg)
         {
-            var go = new GameObject(name);
-            go.transform.SetParent(transform, false);
-            return go.transform;
+            float a = thDeg * Mathf.Deg2Rad;
+            return new Vector3(Mathf.Sin(a), 0f, -Mathf.Cos(a));
         }
 
-        static float Range(System.Random r, float a, float b) => a + (float)r.NextDouble() * (b - a);
-        static Vector3 Dir(float deg) => new Vector3(Mathf.Cos(deg * Mathf.Deg2Rad), 0f, Mathf.Sin(deg * Mathf.Deg2Rad));
-        static float Snap(float v, float step) => Mathf.Round(v / step) * step;
-
-        void LayoutIslands(System.Random r)
+        /// <summary>Direção para fora (do centro do Colosso para o ângulo θ).</summary>
+        public static Vector3 Radial(float thDeg)
         {
-            float ps = tuning.plazaSize * 0.5f;
-            plaza = AddIsland(Vector3.zero, new Vector2(ps, ps), 0, IslandStyle.Plaza, r.Next());
-
-            var ring1 = new List<Island>();
-            float a0 = Range(r, 0f, 360f);
-            for (int i = 0; i < 5; i++)
-            {
-                float ang = a0 + i * 72f + Range(r, -12f, 12f);
-                Vector3 c = Dir(ang) * Range(r, 30f, 45f);
-                c.y = Snap(Range(r, -6f, 6f), 0.4f);
-                var h = new Vector2(Snap(Range(r, 5f, 8f), 1f), Snap(Range(r, 5f, 8f), 1f));
-                ring1.Add(AddIsland(Snap3(c), h, 1, RandomStyle(r), r.Next()));
-            }
-            var ring2 = new List<Island>();
-            a0 += 36f;
-            for (int i = 0; i < 6; i++)
-            {
-                float ang = a0 + i * 60f + Range(r, -10f, 10f);
-                Vector3 c = Dir(ang) * Range(r, 60f, 80f);
-                var h = new Vector2(Snap(Range(r, 4f, 7f), 1f), Snap(Range(r, 4f, 7f), 1f));
-                c.y = NeighborHeight(ring1, c, h, r);
-                ring2.Add(AddIsland(Snap3(c), h, 2, RandomStyle(r), r.Next()));
-            }
-            a0 += 25f;
-            for (int i = 0; i < 7; i++)
-            {
-                float ang = a0 + i * (360f / 7f) + Range(r, -8f, 8f);
-                Vector3 c = Dir(ang) * Range(r, 110f, 145f);
-                var h = new Vector2(Snap(Range(r, 4f, 8f), 1f), Snap(Range(r, 4f, 8f), 1f));
-                c.y = NeighborHeight(ring2, c, h, r);
-                AddIsland(Snap3(c), h, 3, RandomStyle(r), r.Next());
-            }
+            float a = thDeg * Mathf.Deg2Rad;
+            return new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
         }
 
-        static Vector3 Snap3(Vector3 c) => new Vector3(Snap(c.x, 1f), Snap(c.y, 0.4f), Snap(c.z, 1f));
+        public float ThetaToS(float th) => pieces.Count == 0 ? 0f : (pieces[0].thS - th) * Mathf.Deg2Rad * Radius;
+        public float SToTheta(float s) => pieces.Count == 0 ? StartTheta : pieces[0].thS - s / Radius * Mathf.Rad2Deg;
 
-        /// <summary>Altura de uma ilha nova perto do anel anterior: desnível ≤ 45% do vão (a escada da ponte cabe).</summary>
-        static float NeighborHeight(List<Island> prev, Vector3 c, Vector2 half, System.Random r)
+        /// <summary>Altura da superfície no ângulo θ (graus, sem dar a volta). Nos vãos, a do lado mais perto.</summary>
+        public float HeightAtTheta(float th)
         {
-            Island best = null;
+            if (pieces.Count == 0) return 0f;
+            Piece best = pieces[0];
             float bestD = float.MaxValue;
-            foreach (var isl in prev)
+            foreach (var p in pieces)
             {
-                float d = (new Vector3(isl.Center.x, 0f, isl.Center.z) - new Vector3(c.x, 0f, c.z)).sqrMagnitude;
-                if (d < bestD) { bestD = d; best = isl; }
+                if (th <= p.thS && th >= p.thE) return SurfaceHeight(p, th);
+                float d = Mathf.Min(Mathf.Abs(th - p.thS), Mathf.Abs(th - p.thE));
+                if (d < bestD) { bestD = d; best = p; }
             }
-            if (best == null) return 0f;
-            float gap = Mathf.Max(6f, Mathf.Sqrt(bestD) - Mathf.Max(best.half.x, best.half.y) - Mathf.Max(half.x, half.y));
-            return best.Center.y + Range(r, -0.42f, 0.42f) * gap;
+            return SurfaceHeight(best, Mathf.Clamp(th, best.thE, best.thS));
         }
 
-        static IslandStyle RandomStyle(System.Random r)
+        static float SurfaceHeight(Piece p, float th)
         {
-            switch (r.Next(5))
+            float t = Mathf.InverseLerp(p.thS, p.thE, th);
+            switch (p.kind)
             {
-                case 0: return IslandStyle.Colonnade;
-                case 1: return IslandStyle.Gate;
-                case 2: return IslandStyle.Terrace;
-                case 3: return IslandStyle.Tower;
-                default: return IslandStyle.Basin;
-            }
-        }
-
-        Island AddIsland(Vector3 topCenter, Vector2 half, int ring, IslandStyle style, int seed, bool decorative = false)
-        {
-            var go = new GameObject((decorative ? "Decor_" : "Island_") + nextId + "_" + style);
-            go.transform.SetParent(decorative ? decorRoot : islandsRoot, false);
-            go.transform.position = topCenter;
-            var isl = new Island { id = nextId++, root = go.transform, half = half, ring = ring, style = style, seed = seed, decorative = decorative, created = Time.time };
-            if (!decorative)
-            {
-                // o chão é UM colisor (os ladrilhos são só visuais): sem degraus entre blocos, existe desde já
-                isl.floor = go.AddComponent<BoxCollider>();
-                isl.floor.center = new Vector3(0f, -0.5f, 0f);
-                isl.floor.size = new Vector3(half.x * 2f, 1f, half.y * 2f);
-                isl.colliders.Add(isl.floor);
-                colliderIsland[isl.floor] = isl;
-                islands.Add(isl);
-            }
-            else decor.Add(isl);
-            return isl;
-        }
-
-        // =====================================================================
-        // Montagem de uma ilha
-        // =====================================================================
-
-        /// <summary>Monta a ilha em onda a partir de waveOrigin (mundo). speed: multiplicador do tempo (ilha de resgate = rápida).</summary>
-        public void BuildIsland(Island isl, Vector3 waveOrigin, bool instant = false, float extraDelay = 0f)
-        {
-            if (isl == null || isl.built) return;
-            isl.built = true;
-            var r = new System.Random(isl.seed);
-            Compose(isl, r);
-            var asm = BlockAssembler.Get();
-            bool fast = isl.isCatch;
-            float maxEnd = 0f;
-            for (int i = 0; i < isl.blocks.Count; i++)
-            {
-                var b = isl.blocks[i];
-                if (instant) continue;
-                float dist = Vector3.Distance(b.position, waveOrigin);
-                float delay, duration;
-                if (fast)
+                case PieceKind.Ramp:
+                    return Mathf.Lerp(p.y0, p.y, t);
+                case PieceKind.Stairs:
                 {
-                    delay = Mathf.Clamp01(dist / Mathf.Max(1f, tuning.catchSize * 0.6f)) * tuning.catchAssembleTime * 0.45f;
-                    duration = tuning.catchAssembleTime * 0.55f;
+                    int n = StepCount(p);
+                    int k = Mathf.Clamp(Mathf.FloorToInt(t * n), 0, n - 1);
+                    return p.y0 + (k + 1) * (p.rise / n);
+                }
+                case PieceKind.Corridor:
+                    return p.y + CorridorFloor;
+                default:
+                    return p.y;
+            }
+        }
+
+        static int StepCount(Piece p) => Mathf.Max(1, Mathf.RoundToInt(p.rise / 0.4f));
+
+        /// <summary>Ponto da linha central do caminho no comprimento s (altura = superfície), e a direção.</summary>
+        public Vector3 PathPoint(float s, out Vector3 forward)
+        {
+            float th = SToTheta(s);
+            forward = PathTangent(th);
+            return OnCircle(th, Radius, HeightAtTheta(th));
+        }
+
+        /// <summary>
+        /// Onde no caminho está o ponto p: devolve o ângulo θ "desenrolado" (a volta certa da espiral, pela altura)
+        /// e a peça (ou a mais perto, num vão).
+        /// </summary>
+        public bool Locate(Vector3 p, out float theta, out Piece piece)
+        {
+            theta = StartTheta;
+            piece = null;
+            if (pieces.Count == 0) return false;
+            float raw = Mathf.Atan2(p.z, p.x) * Mathf.Rad2Deg;
+            float best = float.MaxValue;
+            for (int k = -2; k <= 1; k++)
+            {
+                float th = raw + 360f * k;
+                if (th > pieces[0].thS + 25f || th < pieces[pieces.Count - 1].thE - 25f) continue;
+                float h = HeightAtTheta(th);
+                float score = Mathf.Abs(p.y - h);
+                if (score < best)
+                {
+                    best = score;
+                    theta = th;
+                }
+            }
+            if (best == float.MaxValue) return false;
+            float bd = float.MaxValue;
+            foreach (var pc in pieces)
+            {
+                float d = theta <= pc.thS && theta >= pc.thE ? 0f : Mathf.Min(Mathf.Abs(theta - pc.thS), Mathf.Abs(theta - pc.thE));
+                if (d < bd) { bd = d; piece = pc; }
+            }
+            return true;
+        }
+
+        public Piece PieceOf(Collider c) => c != null && colliderPiece.TryGetValue(c, out var p) ? p : null;
+
+        /// <summary>O colisor é chão da espiral (ou do corredor)?</summary>
+        public bool IsWorldCollider(Collider c) => c != null && colliderPiece.ContainsKey(c);
+
+        /// <summary>Pose de respawn do checkpoint i (pés na laje, olhando para o caminho).</summary>
+        public void CheckpointPose(int i, out Vector3 feet, out Quaternion facing)
+        {
+            i = Mathf.Clamp(i, 0, checkpoints.Count - 1);
+            var p = checkpoints[i];
+            float th = p.kind == PieceKind.Start ? Mathf.Lerp(p.thS, p.thE, 0.4f) : p.kind == PieceKind.Top ? Mathf.Lerp(p.thS, p.thE, 0.25f) : p.thC;
+            feet = OnCircle(th, Radius, HeightAtTheta(th));
+            facing = Quaternion.LookRotation(PathTangent(th), Vector3.up);
+        }
+
+        /// <summary>Índice do checkpoint desta peça (−1 se não for checkpoint).</summary>
+        public int CheckpointIndex(Piece p) => p == null ? -1 : checkpoints.IndexOf(p);
+
+        /// <summary>Acende a marca do checkpoint (anel branco no obelisco).</summary>
+        public void MarkCheckpoint(int i)
+        {
+            if (i < 0 || i >= checkpointRings.Count || checkpointRings[i] == null) return;
+            AbyssKit.SetColor(checkpointRings[i], AbyssKit.WhiteGlow);
+        }
+
+        // =====================================================================
+        // Construção
+        // =====================================================================
+
+        /// <summary>Constrói a espiral, o corredor e o cenário. Chamado pelo Act4Director.</summary>
+        public void Build(Act4Tuning t)
+        {
+            if (built) return;
+            built = true;
+            tuning = t ?? new Act4Tuning();
+            var rng = new System.Random(tuning.seed);
+            piecesRoot = new GameObject("Spiral").transform;
+            piecesRoot.SetParent(transform, false);
+
+            // ângulos e alturas
+            float th = StartTheta, y = 0f, thEndPrev = 0f;
+            for (int i = 0; i < Table.Length; i++)
+            {
+                var d = Table[i];
+                var p = new Piece { index = i, kind = d.kind, length = d.length, gap = d.gap, rise = d.rise };
+                float half = d.length * 0.5f / Radius * Mathf.Rad2Deg;
+                if (i == 0)
+                {
+                    p.thC = th;
+                    p.thS = th + half;
                 }
                 else
                 {
-                    delay = extraDelay + dist * tuning.waveDelayPerMeter + (float)r.NextDouble() * 0.05f;
-                    duration = tuning.blockAssembleTime * (b.localPosition.y > 0.05f ? 1.25f : 1f);
-                    if (b.localPosition.y < -1.05f) delay += 0.18f;   // a parte de baixo vem depois
+                    p.thS = thEndPrev - d.gap / Radius * Mathf.Rad2Deg;
+                    p.thC = p.thS - half;
                 }
-                int note = b.localPosition.y < -1.05f ? -1 : (int)(dist / 2.6f) % AbyssSynth.ChimeNotes;
-                Vector3 from = b.localPosition.y < -1.05f ? Vector3.down * 3f
-                             : b.localPosition.y > 0.05f ? new Vector3((float)r.NextDouble() - 0.5f, 0.6f, (float)r.NextDouble() - 0.5f) * 3f
-                             : Vector3.down * 2.2f;
-                if (isl.decorative) note = -1;
-                asm.Grow(b, delay, duration, from, note);
-                maxEnd = Mathf.Max(maxEnd, delay + duration);
+                p.thE = p.thC - half;
+                p.y0 = y;
+                y += d.rise;
+                p.y = y;
+                thEndPrev = p.thE;
+                pieces.Add(p);
             }
-            isl.readyTime = Time.time + maxEnd;
+            PathLength = ThetaToS(pieces[pieces.Count - 1].thE);
+
+            for (int i = 0; i < pieces.Count; i++) BuildPiece(pieces[i], rng);
+            BuildFarScenery(rng);
+            BuildSpirals(rng);
+            motes = AbyssKit.Dust(transform, "InkMotes", AbyssKit.InkDust, new Vector3(0f, 18f, 0f), new Vector3(120f, 80f, 120f), 46f,
+                                  new Vector2(0.05f, 0.16f), new Vector2(8f, 14f), new Vector3(0f, -0.35f, 0f), 0f, 700);
+            Physics.SyncTransforms();
         }
 
-        /// <summary>Cria os blocos da ilha na pose final (o montador anima depois).</summary>
-        void Compose(Island isl, System.Random r)
+        Transform Blk(Piece p, Transform parent, Vector3 pos, Vector3 size, Quaternion rot, string mat, bool collider, string name = "Block")
         {
-            bool col = !isl.decorative;
-            bool shadows = !isl.decorative;
-            float hx = isl.half.x, hz = isl.half.y;
-            var root = isl.root;
+            var t = AbyssKit.Block(parent, pos, size, rot, mat, collider, true, name);
+            p.blocks.Add(t);
+            if (collider)
+            {
+                var c = t.GetComponent<Collider>();
+                p.colliders.Add(c);
+                colliderPiece[c] = p;
+            }
+            return t;
+        }
 
-            // ladrilhos do chão (só visuais: o colisor é o chão inteiro)
-            float tile = isl.isCatch ? 3f : isl.style == IslandStyle.Landing ? 3f : 4f;
-            int nx = Mathf.Max(1, Mathf.RoundToInt(hx * 2f / tile));
-            int nz = Mathf.Max(1, Mathf.RoundToInt(hz * 2f / tile));
-            float tx = hx * 2f / nx, tz = hz * 2f / nz;
-            for (int i = 0; i < nx; i++)
-                for (int j = 0; j < nz; j++)
+        Transform Deco(Piece p, Transform parent, Mesh mesh, Vector3 pos, Quaternion rot, Vector3 scale, string mat, string name = "Deco", bool shadows = true)
+        {
+            var t = AbyssKit.Part(parent, mesh, pos, rot, scale, mat, shadows, name);
+            p.blocks.Add(t);
+            return t;
+        }
+
+        void BuildPiece(Piece p, System.Random rng)
+        {
+            float dTh = (p.thS - p.thE) * Mathf.Deg2Rad;
+            Vector3 a = OnCircle(p.thS, Radius, 0f), b = OnCircle(p.thE, Radius, 0f);
+            p.chord = Vector3.Distance(a, b);
+            float sag = Radius * (1f - Mathf.Cos(dTh * 0.5f));
+            p.forward = (b - a).normalized;
+            p.right = Vector3.Cross(Vector3.up, p.forward);   // aponta para dentro (para o Colosso)
+            Vector3 c = (a + b) * 0.5f + Radial(p.thC) * (sag * 0.5f);
+
+            var go = new GameObject("Piece" + p.index + "_" + p.kind);
+            p.root = go.transform;
+            p.root.SetParent(piecesRoot, false);
+            p.root.SetPositionAndRotation(new Vector3(c.x, p.y, c.z), Quaternion.LookRotation(p.forward, Vector3.up));
+            Transform r = p.root;
+
+            bool prevContiguous = p.index > 0 && p.gap <= 0.01f;
+            bool nextContiguous = p.index + 1 < pieces.Count && pieces[p.index + 1].gap <= 0.01f;
+            float len = p.chord + (prevContiguous ? 0.15f : 0f) + (nextContiguous ? 0.15f : 0f);
+            float zShift = (nextContiguous ? 0.075f : 0f) - (prevContiguous ? 0.075f : 0f);
+            float T = SlabThickness, W = SlabWidth;
+            float hz = len * 0.5f;
+
+            switch (p.kind)
+            {
+                case PieceKind.Stairs:
                 {
-                    var p = new Vector3(-hx + tx * (i + 0.5f), -0.5f, -hz + tz * (j + 0.5f));
-                    Add(isl, AbyssKit.Block(root, p, new Vector3(tx, 1f, tz), Quaternion.identity, AbyssKit.Slab, false, shadows, "Tile"));
+                    int n = StepCount(p);
+                    float tread = len / n, h = p.rise / n;
+                    for (int k = 0; k < n; k++)
+                    {
+                        float top = p.y0 + (k + 1) * h - p.y;   // relativo à raiz (no topo final)
+                        float bottom = p.y0 - T - p.y;
+                        float z0 = -hz + zShift + k * tread;
+                        Blk(p, r, new Vector3(0f, (top + bottom) * 0.5f, z0 + tread * 0.5f), new Vector3(W, top - bottom, tread + 0.02f), Quaternion.identity, AbyssKit.Pillar, true, "Step");
+                    }
+                    break;
                 }
-
-            // parte de baixo: zigurate invertido (a ilha "pendura" no vazio)
-            float y = -1f, sx = hx, sz = hz;
-            int layers = isl.isCatch ? 1 : isl.style == IslandStyle.Landing ? 1 : 2 + r.Next(2);
-            for (int l = 0; l < layers; l++)
-            {
-                sx *= Range(r, 0.7f, 0.85f);
-                sz *= Range(r, 0.7f, 0.85f);
-                float h = Range(r, 1.4f, 3.2f);
-                Add(isl, AbyssKit.Block(root, new Vector3(0f, y - h * 0.5f, 0f), new Vector3(sx * 2f, h, sz * 2f), Quaternion.identity,
-                    l % 2 == 0 ? AbyssKit.White : AbyssKit.Cream, false, false, "Under"));
-                y -= h;
-            }
-            // Up is Down: torre pendurada embaixo de algumas ilhas
-            if (!isl.isCatch && isl.style != IslandStyle.Landing && r.NextDouble() < 0.45)
-            {
-                float len = Range(r, 6f, 16f);
-                float w = Range(r, 1.4f, 2.6f);
-                var p = new Vector3(Range(r, -sx, sx) * 0.5f, y - len * 0.5f, Range(r, -sz, sz) * 0.5f);
-                Add(isl, AbyssKit.Block(root, p, new Vector3(w, len, w), Quaternion.identity, AbyssKit.Pillar, false, false, "Hanging"));
-                Add(isl, AbyssKit.Block(root, p + Vector3.down * (len * 0.5f + 0.5f), new Vector3(w * 2f, 1f, w * 2f), Quaternion.identity, AbyssKit.Cream, false, false, "HangingCap"));
-            }
-
-            switch (isl.style)
-            {
-                case IslandStyle.Plaza: ComposePlaza(isl, col); break;
-                case IslandStyle.Colonnade: ComposeColonnade(isl, r, col); break;
-                case IslandStyle.Gate: ComposeGate(isl, r, col); break;
-                case IslandStyle.Terrace: ComposeTerrace(isl, r, col); break;
-                case IslandStyle.Tower: ComposeTower(isl, r, col); break;
-                case IslandStyle.Basin: ComposeBasin(isl, col); break;
-            }
-        }
-
-        Transform Add(Island isl, Transform b)
-        {
-            isl.blocks.Add(b);
-            if (b.TryGetComponent(out Collider c))
-            {
-                isl.colliders.Add(c);
-                colliderIsland[c] = isl;
-            }
-            return b;
-        }
-
-        Transform Struct(Island isl, Vector3 pos, Vector3 size, string mat, bool col, string name = "Struct")
-            => Add(isl, AbyssKit.Block(isl.root, pos, size, Quaternion.identity, mat, col, true, name));
-
-        void ComposePlaza(Island isl, bool col)
-        {
-            float hx = isl.half.x, hz = isl.half.y;
-            for (int sxs = -1; sxs <= 1; sxs += 2)
-                for (int szs = -1; szs <= 1; szs += 2)
+                case PieceKind.Ramp:
                 {
-                    var c = new Vector3(sxs * (hx - 2f), 0f, szs * (hz - 2f));
-                    Struct(isl, c + Vector3.up * 5f, new Vector3(3f, 10f, 3f), AbyssKit.White, col, "Tower");
-                    Struct(isl, c + Vector3.up * 10.4f, new Vector3(3.8f, 0.8f, 3.8f), AbyssKit.Cream, col, "Cap");
+                    float pitch = Mathf.Atan2(p.rise, len) * Mathf.Rad2Deg;
+                    float slope = Mathf.Sqrt(len * len + p.rise * p.rise);
+                    var rot = Quaternion.Euler(-pitch, 0f, 0f);
+                    Vector3 topCenter = new Vector3(0f, (p.y0 + p.y) * 0.5f - p.y, zShift);
+                    Blk(p, r, topCenter - rot * Vector3.up * (T * 0.5f), new Vector3(W, T, slope + 0.1f), rot, AbyssKit.Slab, true, "Ramp");
+                    break;
                 }
-            // estrado central (onde o Anjo se transforma)
-            Struct(isl, new Vector3(0f, 0.2f, 0f), new Vector3(8f, 0.4f, 8f), AbyssKit.Cream, col, "Dais");
-            Struct(isl, new Vector3(0f, 0.6f, 0f), new Vector3(5f, 0.4f, 5f), AbyssKit.White, col, "Dais2");
-            // portais nos lados ±Z
+                case PieceKind.FurWall:
+                {
+                    // bloco do topo (y) até embaixo do começo; a face da frente (virada para quem chega) tem pelo
+                    float bottom = p.y0 - T - p.y;
+                    Blk(p, r, new Vector3(0f, bottom * 0.5f, zShift), new Vector3(W, -bottom, len), Quaternion.identity, AbyssKit.Cream, true, "FurWall");
+                    var cs = p.blocks[p.blocks.Count - 1].gameObject.AddComponent<ClimbableSurface>();
+                    cs.band = true;
+                    cs.bandAxis = Vector3.back;
+                    cs.bandHalfAngle = 40f;
+                    ShellFur.Patch(r, "WallFur", new Vector3(0f, p.y0 - p.y + 0.05f, -hz + zShift - 0.02f), Quaternion.LookRotation(Vector3.back, Vector3.up),
+                                   W - 0.8f, p.rise - 0.1f, 0.55f, 6.5f, 14);
+                    // grades pretas nas bordas (lê como "agarre aqui")
+                    Blk(p, r, new Vector3(-W * 0.5f + 0.2f, (p.y0 - p.y) * 0.5f, -hz + zShift - 0.1f), new Vector3(0.4f, p.rise, 0.3f), Quaternion.identity, AbyssKit.ShellDark, false, "WallEdge");
+                    Blk(p, r, new Vector3(W * 0.5f - 0.2f, (p.y0 - p.y) * 0.5f, -hz + zShift - 0.1f), new Vector3(0.4f, p.rise, 0.3f), Quaternion.identity, AbyssKit.ShellDark, false, "WallEdge");
+                    FurWallPiece = p;
+                    break;
+                }
+                default:
+                {
+                    string mat = p.kind == PieceKind.Check || p.kind == PieceKind.Start || p.kind == PieceKind.Top ? AbyssKit.Cream : AbyssKit.Slab;
+                    Blk(p, r, new Vector3(0f, -T * 0.5f, zShift), new Vector3(W, T, len), Quaternion.identity, mat, true, "Slab");
+                    break;
+                }
+            }
+
+            // peças especiais por cima da laje
+            switch (p.kind)
+            {
+                case PieceKind.Vault:
+                    Blk(p, r, new Vector3(0f, 0.5f, zShift), new Vector3(W, 1f, 0.6f), Quaternion.identity, AbyssKit.Marble, true, "VaultWall");
+                    Deco(p, r, AbyssKit.Spike, new Vector3(-W * 0.5f + 0.3f, 1f, zShift), Quaternion.identity, new Vector3(0.6f, 1.4f, 0.6f), AbyssKit.InkBlack, "VaultSpike");
+                    Deco(p, r, AbyssKit.Spike, new Vector3(W * 0.5f - 0.3f, 1f, zShift), Quaternion.identity, new Vector3(0.6f, 1.4f, 0.6f), AbyssKit.InkBlack, "VaultSpike");
+                    break;
+                case PieceKind.Slide:
+                {
+                    float zArch = -hz + zShift + len * 0.35f;
+                    // parede sólida de 1,3 m até 4,5 m: só passa deslizando
+                    Blk(p, r, new Vector3(0f, 2.9f, zArch), new Vector3(W + 1.6f, 3.2f, 1.2f), Quaternion.identity, AbyssKit.Shell, true, "SlideArch");
+                    Blk(p, r, new Vector3(0f, 1.55f, zArch), new Vector3(W - 0.4f, 0.4f, 1.4f), Quaternion.identity, AbyssKit.ShellDark, false, "ArchBand");   // faixa preta: lê como arco (sem colisor)
+                    for (int s = -1; s <= 1; s += 2)
+                        Blk(p, r, new Vector3(s * (W * 0.5f + 0.5f), 0.75f, zArch), new Vector3(1f, 7.5f, 1.4f), Quaternion.identity, AbyssKit.Pillar, true, "ArchPier");
+                    Deco(p, r, AbyssKit.Spike, new Vector3(0f, 4.5f, zArch), Quaternion.identity, new Vector3(1.4f, 3f, 1.4f), AbyssKit.InkBlack, "ArchSpire");
+                    if (!nextContiguous)
+                        Blk(p, r, new Vector3(0f, 0.25f, hz + zShift - 0.2f), new Vector3(W, 0.5f, 0.4f), Quaternion.identity, AbyssKit.Pillar, true, "Lip");
+                    break;
+                }
+                case PieceKind.Start:
+                    for (int s = -1; s <= 1; s += 2)
+                        Blk(p, r, new Vector3(s * (W * 0.5f - 0.5f), 3f, hz + zShift - 0.6f), new Vector3(0.9f, 6f, 0.9f), Quaternion.identity, AbyssKit.Pillar, true, "GatePillar");
+                    Blk(p, r, new Vector3(0f, 6.4f, hz + zShift - 0.6f), new Vector3(W, 0.8f, 1.1f), Quaternion.identity, AbyssKit.Shell, false, "GateLintel");
+                    Deco(p, r, AbyssKit.Spike, new Vector3(0f, 6.8f, hz + zShift - 0.6f), Quaternion.identity, new Vector3(1.2f, 3.2f, 1.2f), AbyssKit.InkBlack, "GateSpire");
+                    break;
+            }
+
+            if (p.kind == PieceKind.Start || p.kind == PieceKind.Check || p.kind == PieceKind.Top)
+            {
+                checkpoints.Add(p);
+                // obelisco de tinta na borda de dentro com um anel que acende
+                Vector3 ob = new Vector3(W * 0.5f - 0.7f, 0f, p.kind == PieceKind.Top ? -hz + 1.2f : 0f);   // no topo, longe da mão
+                Deco(p, r, AbyssKit.Prism(4, 0.35f), ob, Quaternion.LookRotation(Vector3.up, Vector3.forward), new Vector3(1.1f, 1.1f, 4.2f), AbyssKit.InkBlack, "Obelisk");
+                var ring = AbyssKit.GlowObject(r, "CheckRing", AbyssKit.Torus, ob + new Vector3(0f, 2.8f, 0f), Vector3.one * 1.6f, Color.black);
+                p.blocks.Add(ring.transform);
+                checkpointRings.Add(ring);
+                Deco(p, r, AbyssKit.Ribbon, ob + new Vector3(0f, 4f, 0f), Quaternion.LookRotation(Vector3.left, Vector3.up), new Vector3(0.9f, 3.2f, 1f), AbyssKit.InkCloth, "Banner", false);
+            }
+
+            // pingentes de tinta embaixo das lajes (só enfeite: sem colisor, nada para pousar)
+            if (p.kind != PieceKind.Corridor)
+            {
+                int n = 1 + rng.Next(2);
+                for (int k = 0; k < n; k++)
+                {
+                    float z = Mathf.Lerp(-hz * 0.6f, hz * 0.6f, (float)rng.NextDouble());
+                    float x = Mathf.Lerp(-W * 0.3f, W * 0.3f, (float)rng.NextDouble());
+                    float bottom = (p.kind == PieceKind.Stairs || p.kind == PieceKind.FurWall || p.kind == PieceKind.Ramp ? p.y0 - p.y : 0f) - T;
+                    Deco(p, r, AbyssKit.Spike, new Vector3(x, bottom + 0.05f, z + zShift), Quaternion.Euler(180f, (float)rng.NextDouble() * 90f, 0f),
+                         new Vector3(1.8f, 5f + (float)rng.NextDouble() * 9f, 1.8f), rng.Next(3) == 0 ? AbyssKit.InkBlack : AbyssKit.InkWhite, "Stalactite");
+                }
+            }
+
+            if (p.kind == PieceKind.Corridor) BuildCorridor(p, len, zShift);
+        }
+
+        void BuildCorridor(Piece p, float len, float zShift)
+        {
+            var rig = new CorridorRig { piece = p, halfLength = len * 0.5f - 0.3f };
+            float wIn = CorridorInnerWidth, hIn = CorridorInnerHeight;
+            float wallX = wIn * 0.5f + 0.2f;
+            float roofTop = hIn + CorridorRoof;
+            var pivot = new GameObject("CorridorPivot").transform;
+            pivot.SetParent(p.root, false);
+            pivot.localPosition = new Vector3(0f, CorridorFloor + roofTop, zShift);
+            pivot.localRotation = Quaternion.identity;
+            var body = new GameObject("CorridorBody").transform;
+            body.SetParent(pivot, false);
+            body.localPosition = new Vector3(0f, -roofTop, 0f);
+            rig.pivot = pivot;
+            rig.body = body;
+            MovingSurface.Setup(pivot.gameObject, null, false, true);
+
+            Transform C(Vector3 pos, Vector3 size, string mat, bool col, string name, Transform parent = null)
+            {
+                var t = AbyssKit.Block(parent ?? body, pos, size, Quaternion.identity, mat, col, true, name);
+                rig.blocks.Add(t);
+                p.blocks.Add(t);
+                if (col)
+                {
+                    var cc = t.GetComponent<Collider>();
+                    rig.colliders.Add(cc);
+                    p.colliders.Add(cc);
+                    colliderPiece[cc] = p;
+                }
+                return t;
+            }
+
+            float L = len - 0.2f;
+            C(new Vector3(0f, -CorridorFloor * 0.5f, 0f), new Vector3(wIn + 0.8f, CorridorFloor, L), AbyssKit.Cream, true, "CorridorFloor");
+            C(new Vector3(0f, hIn + CorridorRoof * 0.5f, 0f), new Vector3(wIn + 0.8f, CorridorRoof, L), AbyssKit.Shell, true, "CorridorRoof");
+            // telhado gótico: cumeeira, pináculos nas pontas e o encaixe onde a mão agarra
+            C(new Vector3(0f, roofTop + 0.35f, 0f), new Vector3(2.4f, 0.7f, L - 1f), AbyssKit.Marble, false, "Ridge");
+            foreach (float zz in new[] { -L * 0.5f + 0.5f, L * 0.5f - 0.5f })
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    var sp = AbyssKit.Part(body, AbyssKit.Spike, new Vector3(s * (wallX), roofTop, zz), Quaternion.identity, new Vector3(0.8f, 2.6f, 0.8f), AbyssKit.InkBlack, true, "CorridorPinnacle");
+                    rig.blocks.Add(sp);
+                    p.blocks.Add(sp);
+                }
+            C(new Vector3(0f, roofTop + 0.9f, 0f), new Vector3(1.4f, 0.5f, 3.2f), AbyssKit.ShellDark, false, "GripSocket");
+            var hook = AbyssKit.Part(body, AbyssKit.Torus, new Vector3(0f, roofTop + 1.4f, 0f), Quaternion.Euler(0f, 0f, 90f), Vector3.one * 2.2f, AbyssKit.InkBlack, true, "GripRing");
+            rig.blocks.Add(hook);
+            p.blocks.Add(hook);
+
+            // paredes: pilares, faixas e arcos cheios de grades verticais (onde o jogador se segura)
+            int bays = 4;
+            float bay = L / bays;
             for (int s = -1; s <= 1; s += 2)
             {
-                float z = s * (hz - 0.8f);
-                Struct(isl, new Vector3(-3f, 3.5f, z), new Vector3(1.2f, 7f, 1.2f), AbyssKit.Pillar, col, "GatePillar");
-                Struct(isl, new Vector3(3f, 3.5f, z), new Vector3(1.2f, 7f, 1.2f), AbyssKit.Pillar, col, "GatePillar");
-                Struct(isl, new Vector3(0f, 7.5f, z), new Vector3(7.2f, 1f, 1.4f), AbyssKit.Cream, col, "Lintel");
-            }
-        }
-
-        void ComposeColonnade(Island isl, System.Random r, bool col)
-        {
-            float hx = isl.half.x, hz = isl.half.y;
-            bool alongZ = r.Next(2) == 0;
-            float ph = Range(r, 4f, 7f);
-            float halfLen = alongZ ? hz : hx;
-            float side = alongZ ? hx : hz;
-            int rows = r.Next(2) == 0 ? 1 : 2;
-            for (int row = 0; row < rows; row++)
-            {
-                float off = (row == 0 ? 1f : -1f) * (side - 0.8f);
-                int n = Mathf.Max(2, Mathf.RoundToInt(halfLen * 2f / 3.5f));
-                for (int i = 0; i < n; i++)
+                float x = s * wallX;
+                var wall = new GameObject("WallCollider").AddComponent<BoxCollider>();
+                wall.transform.SetParent(body, false);
+                wall.transform.localPosition = new Vector3(x, hIn * 0.5f, 0f);
+                wall.size = new Vector3(0.4f, hIn, L);
+                rig.colliders.Add(wall);
+                p.colliders.Add(wall);
+                colliderPiece[wall] = p;
+                C(new Vector3(x, 0.3f, 0f), new Vector3(0.4f, 0.6f, L), AbyssKit.Cream, false, "Sill");
+                C(new Vector3(x, hIn - 0.35f, 0f), new Vector3(0.4f, 0.7f, L), AbyssKit.Cream, false, "Lintel");
+                for (int k = 0; k <= bays; k++)
+                    C(new Vector3(x, hIn * 0.5f, -L * 0.5f + k * bay), new Vector3(0.5f, hIn, 0.8f), AbyssKit.Pillar, false, "CorridorPillar");
+                for (int k = 0; k < bays; k++)
                 {
-                    float a = -halfLen + 0.8f + (halfLen * 2f - 1.6f) * i / (n - 1);
-                    var p = alongZ ? new Vector3(off, ph * 0.5f, a) : new Vector3(a, ph * 0.5f, off);
-                    Struct(isl, p, new Vector3(1f, ph, 1f), AbyssKit.Pillar, col, "Column");
+                    float z0 = -L * 0.5f + k * bay + 0.4f, z1 = z0 + bay - 0.8f;
+                    int nb = Mathf.Max(2, Mathf.RoundToInt((z1 - z0) / 0.6f));
+                    for (int j = 1; j < nb; j++)
+                        C(new Vector3(x, 0.6f + (hIn - 1.3f) * 0.5f, Mathf.Lerp(z0, z1, j / (float)nb)), new Vector3(0.12f, hIn - 1.3f, 0.12f), AbyssKit.ShellDark, false, "Bar");
+                    // arco ogival em cima do vão
+                    var ogive = AbyssKit.Part(body, AbyssKit.Spike, new Vector3(x, hIn - 0.7f, (z0 + z1) * 0.5f), Quaternion.Euler(180f, 0f, 0f), new Vector3(0.3f, 0.6f, z1 - z0), AbyssKit.InkBlack, false, "ArchTip");
+                    rig.blocks.Add(ogive);
+                    p.blocks.Add(ogive);
                 }
-                var beam = alongZ ? new Vector3(off, ph + 0.4f, 0f) : new Vector3(0f, ph + 0.4f, off);
-                var size = alongZ ? new Vector3(1.4f, 0.8f, halfLen * 2f - 0.6f) : new Vector3(halfLen * 2f - 0.6f, 0.8f, 1.4f);
-                Struct(isl, beam, size, AbyssKit.Cream, col, "Beam");
+            }
+
+            // portões levadiços nas duas pontas (abertos: erguidos acima do teto)
+            rig.gateIn = BuildGate(rig, p, body, -L * 0.5f + 0.25f);
+            rig.gateOut = BuildGate(rig, p, body, L * 0.5f - 0.25f);
+            rig.restPosition = pivot.position;
+            rig.restRotation = pivot.rotation;
+            Corridor = rig;
+        }
+
+        Transform BuildGate(CorridorRig rig, Piece p, Transform body, float z)
+        {
+            float wIn = CorridorInnerWidth, hIn = CorridorInnerHeight;
+            var g = new GameObject("Portcullis").transform;
+            g.SetParent(body, false);
+            g.localPosition = new Vector3(0f, CorridorRig.GateRaise, z);
+            int n = 8;
+            for (int k = 0; k < n; k++)
+            {
+                float x = Mathf.Lerp(-wIn * 0.5f + 0.3f, wIn * 0.5f - 0.3f, k / (float)(n - 1));
+                var bar = AbyssKit.Block(g, new Vector3(x, hIn * 0.5f, 0f), new Vector3(0.14f, hIn, 0.14f), Quaternion.identity, AbyssKit.ShellDark, false, true, "GateBar");
+                rig.blocks.Add(bar);
+                p.blocks.Add(bar);
+                var tip = AbyssKit.Part(g, AbyssKit.Spike, new Vector3(x, 0f, 0f), Quaternion.Euler(180f, 0f, 0f), new Vector3(0.28f, 0.5f, 0.28f), AbyssKit.InkBlack, false, "GateTip");
+                rig.blocks.Add(tip);
+                p.blocks.Add(tip);
+            }
+            for (int k = 0; k < 3; k++)
+            {
+                var cross = AbyssKit.Block(g, new Vector3(0f, 0.8f + k * 1.3f, 0f), new Vector3(wIn, 0.14f, 0.16f), Quaternion.identity, AbyssKit.ShellDark, false, true, "GateCross");
+                rig.blocks.Add(cross);
+                p.blocks.Add(cross);
+            }
+            var col = g.gameObject.AddComponent<BoxCollider>();
+            col.center = new Vector3(0f, hIn * 0.5f, 0f);
+            col.size = new Vector3(wIn, hIn, 0.3f);
+            rig.colliders.Add(col);
+            p.colliders.Add(col);
+            colliderPiece[col] = p;
+            return g;
+        }
+
+        /// <summary>Fecha/abre os portões do corredor (animado em 'seconds'). instant: já no lugar.</summary>
+        public void SetGates(bool closed, bool instant = false, float seconds = 0.45f)
+        {
+            if (Corridor == null) return;
+            Corridor.gatesClosed = closed;
+            gateSeconds = Mathf.Max(0.05f, seconds);
+            if (instant)
+            {
+                Corridor.gate = closed ? 1f : 0f;
+                ApplyGates();
             }
         }
 
-        void ComposeGate(Island isl, System.Random r, bool col)
+        void ApplyGates()
         {
-            float hx = isl.half.x, hz = isl.half.y;
-            int edge = r.Next(4);
-            float gw = Mathf.Min(3f, (edge < 2 ? hx : hz) - 1.5f);
-            float h = Range(r, 7f, 10f);
-            for (int s = -1; s <= 1; s += 2)
-            {
-                Vector3 p = edge switch
-                {
-                    0 => new Vector3(s * gw, h * 0.5f, hz - 1f),
-                    1 => new Vector3(s * gw, h * 0.5f, -hz + 1f),
-                    2 => new Vector3(hx - 1f, h * 0.5f, s * gw),
-                    _ => new Vector3(-hx + 1f, h * 0.5f, s * gw),
-                };
-                Struct(isl, p, new Vector3(1.4f, h, 1.4f), AbyssKit.Pillar, col, "GatePillar");
-            }
-            Vector3 top = edge switch
-            {
-                0 => new Vector3(0f, h + 0.6f, hz - 1f),
-                1 => new Vector3(0f, h + 0.6f, -hz + 1f),
-                2 => new Vector3(hx - 1f, h + 0.6f, 0f),
-                _ => new Vector3(-hx + 1f, h + 0.6f, 0f),
-            };
-            var lintel = edge < 2 ? new Vector3(gw * 2f + 1.6f, 1.2f, 1.6f) : new Vector3(1.6f, 1.2f, gw * 2f + 1.6f);
-            Struct(isl, top, lintel, AbyssKit.Cream, col, "Lintel");
-            Struct(isl, top + Vector3.up * 1.1f, new Vector3(2f, 1f, 2f), AbyssKit.White, col, "Crown");
+            var rig = Corridor;
+            float y = Mathf.Lerp(CorridorRig.GateRaise, 0f, AbyssKit.EaseInOut(rig.gate));
+            var a = rig.gateIn.localPosition;
+            rig.gateIn.localPosition = new Vector3(a.x, y, a.z);
+            var b = rig.gateOut.localPosition;
+            rig.gateOut.localPosition = new Vector3(b.x, y, b.z);
         }
 
-        void ComposeTerrace(Island isl, System.Random r, bool col)
-        {
-            float hx = isl.half.x, hz = isl.half.y;
-            bool positive = r.Next(2) == 0;
-            float s = positive ? 1f : -1f;
-            float w = hx;   // metade da ilha
-            Struct(isl, new Vector3(s * hx * 0.5f, 0.6f, 0f), new Vector3(w, 1.2f, hz * 2f), AbyssKit.White, col, "Terrace");
-            // degraus de 0,4 m (o stepOffset do jogador é 0,45)
-            for (int k = 0; k < 2; k++)
-            {
-                float top = 0.4f * (k + 1);
-                float x = s * (-1.6f + 0.8f * k + 0.4f);
-                Struct(isl, new Vector3(x, top * 0.5f, 0f), new Vector3(0.8f, top, hz * 1.2f), AbyssKit.Pillar, col, "Step");
-            }
-            Struct(isl, new Vector3(s * (hx - 1.5f), 1.2f + 1.5f, s * (hz - 1.5f)), new Vector3(1.6f, 3f, 1.6f), AbyssKit.Cream, col, "Plinth");
-        }
-
-        void ComposeTower(Island isl, System.Random r, bool col)
-        {
-            float hx = isl.half.x, hz = isl.half.y;
-            float cx = (r.Next(2) == 0 ? 1f : -1f) * (hx - 2f);
-            float cz = (r.Next(2) == 0 ? 1f : -1f) * (hz - 2f);
-            float h1 = Range(r, 5f, 8f), h2 = Range(r, 4f, 6f);
-            Struct(isl, new Vector3(cx, h1 * 0.5f, cz), new Vector3(3.2f, h1, 3.2f), AbyssKit.White, col, "Tower");
-            Struct(isl, new Vector3(cx, h1 + h2 * 0.5f, cz), new Vector3(2.4f, h2, 2.4f), AbyssKit.Cream, col, "Tower2");
-            Struct(isl, new Vector3(cx, h1 + h2 + 0.5f, cz), new Vector3(3.8f, 1f, 3.8f), AbyssKit.White, col, "Cap");
-            // balanço para fora da ilha
-            float dir = Mathf.Sign(cx);
-            Struct(isl, new Vector3(cx + dir * 3.5f, h1 + h2 - 0.5f, cz), new Vector3(5f, 0.8f, 1.2f), AbyssKit.Pillar, col, "Cantilever");
-        }
-
-        void ComposeBasin(Island isl, bool col)
-        {
-            float hx = isl.half.x * 0.55f, hz = isl.half.y * 0.55f;
-            const float h = 0.4f, t = 0.6f;
-            Struct(isl, new Vector3(0f, h * 0.5f, hz), new Vector3(hx * 2f + t, h, t), AbyssKit.Cream, col, "Rim");
-            Struct(isl, new Vector3(0f, h * 0.5f, -hz), new Vector3(hx * 2f + t, h, t), AbyssKit.Cream, col, "Rim");
-            Struct(isl, new Vector3(hx, h * 0.5f, 0f), new Vector3(t, h, hz * 2f - t), AbyssKit.Cream, col, "Rim");
-            Struct(isl, new Vector3(-hx, h * 0.5f, 0f), new Vector3(t, h, hz * 2f - t), AbyssKit.Cream, col, "Rim");
-            Struct(isl, new Vector3(0f, 2.2f, 0f), new Vector3(1.4f, 1.4f, 1.4f), AbyssKit.White, false, "Floating");
-        }
-
-        void BuildDecorIslands(System.Random r)
-        {
-            // ilhas invertidas acima (Up is Down) e outras bem abaixo, sem colisão
-            for (int i = 0; i < 9; i++)
-            {
-                bool above = i < 5;
-                float ang = Range(r, 0f, 360f);
-                Vector3 c = Dir(ang) * Range(r, 40f, 170f);
-                c.y = above ? Range(r, 55f, 120f) : Range(r, -70f, -140f);
-                var h = new Vector2(Snap(Range(r, 5f, 11f), 1f), Snap(Range(r, 5f, 11f), 1f));
-                var isl = AddIsland(c, h, 9, RandomStyle(r), r.Next(), true);
-                if (above) isl.root.rotation = Quaternion.Euler(180f, 0f, 0f);
-                BuildIsland(isl, isl.Center, true);
-            }
-        }
-
-        // =====================================================================
-        // Cenário distante (instanciado)
-        // =====================================================================
+        // ---------------- cenário distante ----------------
+        static float Range(System.Random r, float a, float b) => a + (float)r.NextDouble() * (b - a);
 
         void BuildFarScenery(System.Random r)
         {
-            var list = new List<Matrix4x4>(1024);
+            var list = new List<Matrix4x4>(1500);
             const float period = 420f;
             for (int i = -2; i <= 2; i++)
                 for (int j = -2; j <= 2; j++)
                     for (int k = -2; k <= 2; k++)
                     {
                         if (i == 0 && j == 0 && k == 0) continue;
-                        if (r.NextDouble() < 0.22) continue;
+                        if (Mathf.Abs(i) + Mathf.Abs(k) == 0 && Mathf.Abs(j) == 1) continue;   // nada logo em cima/embaixo
+                        if (r.NextDouble() < 0.2) continue;
                         Vector3 c = new Vector3(i * period, j * period * 0.75f, k * period)
                                   + new Vector3(Range(r, -60f, 60f), Range(r, -40f, 40f), Range(r, -60f, 60f));
                         // Up is Down: em cima, as megaestruturas estão de cabeça para baixo
                         Quaternion q = Quaternion.Euler(j > 0 ? 180f : 0f, 90f * r.Next(4), 0f);
-                        AddMegastructure(list, c, q, Range(r, 70f, 150f), r.Next(4), r);
+                        AddMegastructure(list, c, q, Range(r, 80f, 160f), r.Next(6), r);
                     }
             farBase = list.ToArray();
             farMatrices = list.ToArray();
             farSuck = new Vector4[farBase.Length];
-            var mat = AbyssKit.Mat(AbyssKit.Far);
-            farParams = new RenderParams(mat)
+            farParams = new RenderParams(AbyssKit.Mat(AbyssKit.Far))
             {
                 shadowCastingMode = ShadowCastingMode.Off,
                 receiveShadows = false,
@@ -597,6 +720,48 @@ namespace Wrath.Act4
                     Box(new Vector3(0f, s * 0.42f, s * 0.48f), new Vector3(s * 0.6f, t, s * 0.3f));
                     break;
                 }
+                case 3: // escadaria recursiva (Manifold Garden): lances que viram em volta de um poço, cada vez menores
+                {
+                    float y = -s * 0.5f, w = s * 0.18f;
+                    Vector3 dir = Vector3.forward, side = Vector3.right;
+                    Vector3 p = new Vector3(-s * 0.3f, y, -s * 0.3f);
+                    for (int flight = 0; flight < 8; flight++)
+                    {
+                        int steps = 5;
+                        float run = s * 0.6f * Mathf.Pow(0.86f, flight);
+                        float rise = run * 0.45f;
+                        for (int i = 0; i < steps; i++)
+                        {
+                            Vector3 sp = p + dir * (run * (i + 0.5f) / steps) + Vector3.up * (rise * (i + 0.5f) / steps);
+                            list.Add(Matrix4x4.TRS(c + q * sp, q * Quaternion.LookRotation(dir), new Vector3(w, rise / steps * 1.6f, run / steps)));
+                        }
+                        p += dir * run + Vector3.up * rise;
+                        list.Add(Matrix4x4.TRS(c + q * p, q, new Vector3(w * 1.6f, t * 0.5f, w * 1.6f)));   // patamar
+                        var nd = side;
+                        side = -dir;
+                        dir = nd;
+                    }
+                    Box(new Vector3(0f, 0f, 0f), new Vector3(t * 0.6f, s * 1.3f, t * 0.6f));   // eixo do poço
+                    break;
+                }
+                case 4: // torre gótica: corpo, contrafortes e flecha em degraus
+                {
+                    Box(new Vector3(0f, 0f, 0f), new Vector3(s * 0.3f, s, s * 0.3f));
+                    for (int k = 0; k < 4; k++)
+                    {
+                        var qq = Quaternion.Euler(0f, k * 90f, 0f);
+                        Vector3 size = k % 2 == 0 ? new Vector3(t * 0.7f, s * 0.6f, t * 1.4f) : new Vector3(t * 1.4f, s * 0.6f, t * 0.7f);
+                        Box(qq * new Vector3(0f, -s * 0.2f, s * 0.22f), size);
+                    }
+                    float w = s * 0.22f, y = s * 0.5f;
+                    for (int k = 0; k < 5; k++)
+                    {
+                        Box(new Vector3(0f, y + s * 0.05f, 0f), new Vector3(w, s * 0.1f, w));
+                        y += s * 0.1f;
+                        w *= 0.7f;
+                    }
+                    break;
+                }
                 default: // cruz de três vigas
                     Box(Vector3.zero, new Vector3(s, t * 1.2f, t * 1.2f));
                     Box(Vector3.zero, new Vector3(t * 1.2f, s, t * 1.2f));
@@ -610,580 +775,79 @@ namespace Wrath.Act4
         void BuildSpirals(System.Random r)
         {
             int total = 0;
-            for (int i = 0; i < 8; i++)
+            for (int i = 0; i < 7; i++)
             {
                 bool near = i < 3;
-                float ang = Range(r, 0f, 360f);
+                float ang = Range(r, 0f, 360f) * Mathf.Deg2Rad;
                 var s = new Spiral
                 {
-                    center = Dir(ang) * (near ? Range(r, 95f, 140f) : Range(r, 180f, 340f)) + Vector3.up * Range(r, -50f, 80f),
+                    center = new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang)) * (near ? Range(r, 110f, 150f) : Range(r, 190f, 340f)) + Vector3.up * Range(r, -50f, 90f),
                     rot = Quaternion.Euler(Range(r, -35f, 35f), Range(r, 0f, 360f), Range(r, -35f, 35f)),
                     radius = near ? Range(r, 7f, 12f) : Range(r, 12f, 22f),
                     count = near ? 46 + r.Next(16) : 56 + r.Next(20),
                     size = near ? Range(r, 2.2f, 3.2f) : Range(r, 3.5f, 5.5f),
                     speed = Range(r, 4f, 9f) * (r.Next(2) == 0 ? -1f : 1f),
                     phase = Range(r, 0f, 360f),
+                    step = Range(r, 14f, 22f),
                 };
-                s.step = Range(r, 14f, 22f);
                 s.rise = s.size * Range(r, 0.55f, 0.85f);
                 spirals.Add(s);
                 total += s.count;
             }
-            redMatrices = new Matrix4x4[total];
-            tealMatrices = new Matrix4x4[total];
-            redParams = new RenderParams(AbyssKit.Mat(AbyssKit.Red))
+            whiteMatrices = new Matrix4x4[total];
+            inkMatrices = new Matrix4x4[total];
+            whiteParams = new RenderParams(AbyssKit.Mat(AbyssKit.White))
             {
                 shadowCastingMode = ShadowCastingMode.Off,
                 receiveShadows = false,
                 worldBounds = new Bounds(Vector3.zero, Vector3.one * 3000f),
                 layer = gameObject.layer,
             };
-            tealParams = redParams;
-            tealParams.material = AbyssKit.Mat(AbyssKit.Teal);
-        }
-
-        void BuildMotes()
-        {
-            var go = new GameObject("CyanMotes");
-            go.transform.SetParent(transform, false);
-            motes = go.AddComponent<ParticleSystem>();
-            motes.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            var main = motes.main;
-            main.playOnAwake = false;
-            main.loop = true;
-            main.duration = 10f;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(8f, 14f);
-            main.startSpeed = 0f;
-            main.startSize = new ParticleSystem.MinMaxCurve(0.07f, 0.2f);
-            main.startColor = AbyssKit.MoteColor;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.maxParticles = 600;
-            var em = motes.emission;
-            em.rateOverTime = 40f;
-            var shape = motes.shape;
-            shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = new Vector3(80f, 40f, 80f);
-            var vel = motes.velocityOverLifetime;
-            vel.enabled = true;
-            vel.space = ParticleSystemSimulationSpace.World;
-            vel.x = new ParticleSystem.MinMaxCurve(-0.15f, 0.15f);
-            vel.y = new ParticleSystem.MinMaxCurve(0.2f, 0.6f);
-            vel.z = new ParticleSystem.MinMaxCurve(-0.15f, 0.15f);
-            var col = motes.colorOverLifetime;
-            col.enabled = true;
-            var g = new Gradient();
-            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                      new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.2f), new GradientAlphaKey(1f, 0.75f), new GradientAlphaKey(0f, 1f) });
-            col.color = g;
-            var pr = go.GetComponent<ParticleSystemRenderer>();
-            pr.sharedMaterial = AbyssKit.Mat(AbyssKit.Spark);
-            pr.renderMode = ParticleSystemRenderMode.Billboard;
-            pr.shadowCastingMode = ShadowCastingMode.Off;
-            pr.receiveShadows = false;
-            motes.Play();
+            inkParams = whiteParams;
+            inkParams.material = AbyssKit.Mat(AbyssKit.ShellDark);
         }
 
         // =====================================================================
-        // Consultas
-        // =====================================================================
-
-        public Island IslandOf(Collider c) => c != null && colliderIsland.TryGetValue(c, out var isl) ? isl : null;
-
-        /// <summary>A ilha mais próxima de p (distância horizontal até a borda). excludeCatch: ignora as de resgate.</summary>
-        public Island Nearest(Vector3 p, bool excludeCatch, Island exclude = null)
-        {
-            Island best = null;
-            float bestD = float.MaxValue;
-            foreach (var isl in islands)
-            {
-                if (isl == exclude || (excludeCatch && isl.isCatch) || isl.root == null) continue;
-                Vector3 q = isl.ClosestPoint(p);
-                float d = new Vector2(q.x - p.x, q.z - p.z).sqrMagnitude + (q.y - p.y) * (q.y - p.y) * 0.25f;
-                if (d < bestD) { bestD = d; best = isl; }
-            }
-            return best;
-        }
-
-        /// <summary>
-        /// Onde o Colosso apoia a asa: na ilha do jogador (ou a mais perto), 1,5 m para dentro da borda virada para ele.
-        /// inward = direção (horizontal) da borda para o centro da ilha.
-        /// </summary>
-        public bool GetPlantTarget(Vector3 playerPos, Vector3 colossusPos, out Vector3 point, out Vector3 inward, out Island island)
-        {
-            island = PlayerIsland ?? Nearest(playerPos, false);
-            point = playerPos;
-            inward = Vector3.forward;
-            if (island == null) return false;
-            Vector3 c = island.Center;
-            Vector3 toColossus = colossusPos - c;
-            toColossus.y = 0f;
-            if (toColossus.sqrMagnitude < 0.01f) toColossus = Vector3.forward;
-            toColossus.Normalize();
-            Vector3 edge = island.EdgeExit(c, toColossus, out _);
-            inward = -toColossus;
-            point = edge + inward * 1.5f;
-            point.y = island.Top;
-            return true;
-        }
-
-        // =====================================================================
-        // Loop
+        // Quadro
         // =====================================================================
 
         void Update()
         {
-            if (!generated) return;
-            float dt = Time.deltaTime;
-            UpdateCatchIslands(dt);
-            var player = WrathPlayer.Instance;
-            if (player != null && !sucking)
+            if (!built) return;
+            if (Corridor != null)
             {
-                UpdatePlayerIsland(player);
-                scanTimer -= dt;
-                if (scanTimer <= 0f)
+                float target = Corridor.gatesClosed ? 1f : 0f;
+                if (!Mathf.Approximately(Corridor.gate, target))
                 {
-                    scanTimer = 0.25f;
-                    AssembleNearby(player.transform.position);
+                    Corridor.gate = Mathf.MoveTowards(Corridor.gate, target, Time.deltaTime / gateSeconds);
+                    ApplyGates();
                 }
-                if (!Frozen)
-                {
-                    UpdateGaze(player, dt);
-                    UpdateSafetyNet(player, dt);
-                }
-                if (motes != null) motes.transform.position = player.transform.position;
             }
             if (sucking) UpdateSuction();
         }
 
         void LateUpdate()
         {
-            if (!generated) return;
+            if (!built) return;
             DrawInstanced();
         }
 
-        void UpdatePlayerIsland(WrathPlayer player)
-        {
-            PlayerIsland = null;
-            if (!player.Motor.IsGrounded) return;
-            Vector3 p = player.transform.position;
-            if (Physics.Raycast(p + Vector3.up * 0.5f, Vector3.down, out RaycastHit hit, 1.6f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                PlayerIsland = IslandOf(hit.collider);
-        }
-
-        void AssembleNearby(Vector3 p)
-        {
-            float r2 = tuning.assembleRadius * tuning.assembleRadius;
-            foreach (var isl in islands)
-            {
-                if (isl.built || isl.isCatch) continue;
-                Vector3 q = isl.ClosestPoint(p);
-                if ((q - p).sqrMagnitude <= r2) BuildIsland(isl, q);
-            }
-        }
-
         // =====================================================================
-        // Ponte do olhar
+        // Fim: sucção para o buraco negro
         // =====================================================================
 
-        void UpdateGaze(WrathPlayer player, float dt)
-        {
-            var isl = PlayerIsland;
-            bool looking = false;
-            Vector3 dir = Vector3.zero, exit = Vector3.zero;
-            if (isl != null && isl.built && Time.time > isl.readyTime && Time.time - lastBridgeTime > tuning.bridgeCooldown)
-            {
-                Vector3 aim = player.AimDirection;
-                float pitchUp = Mathf.Asin(Mathf.Clamp(aim.y, -1f, 1f)) * Mathf.Rad2Deg;
-                dir = new Vector3(aim.x, 0f, aim.z);
-                if (pitchUp > -25f && pitchUp < 20f && dir.sqrMagnitude > 0.01f)
-                {
-                    dir.Normalize();
-                    exit = isl.EdgeExit(player.transform.position, dir, out float toEdge);
-                    if (toEdge < 6f && !Physics.Raycast(player.EyePosition, aim, 60f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                        looking = true;
-                }
-            }
-            gazeTimer = looking ? gazeTimer + dt : Mathf.Max(0f, gazeTimer - dt * 3f);
-            if (looking && gazeTimer >= tuning.gazeTime)
-            {
-                gazeTimer = 0f;
-                lastBridgeTime = Time.time;
-                GazeBridge(isl, exit, dir);
-            }
-        }
-
-        void GazeBridge(Island from, Vector3 exit, Vector3 dir)
-        {
-            // ilha dentro de 15° do olhar
-            Island target = null;
-            float best = float.MaxValue;
-            foreach (var isl in islands)
-            {
-                if (isl == from || isl.root == null) continue;
-                Vector3 to = isl.ClosestPoint(exit) - exit;
-                Vector3 toC = isl.Center - exit;
-                to.y = 0f;
-                toC.y = 0f;
-                float dist = to.magnitude;
-                if (dist < 2f || dist > 95f) continue;
-                float ang = Mathf.Min(Vector3.Angle(dir, toC), Vector3.Angle(dir, to));
-                if (ang > 15f) continue;
-                if (BridgeExists(from, isl)) continue;
-                if (dist < best) { best = dist; target = isl; }
-            }
-            if (target != null && TryBridgeTo(from, target, exit)) return;
-            FreeBridge(from, exit, dir);
-        }
-
-        bool BridgeExists(Island a, Island b)
-        {
-            foreach (var br in bridges)
-                if ((br.from == a && br.to == b) || (br.from == b && br.to == a)) return true;
-            return false;
-        }
-
-        bool TryBridgeTo(Island from, Island target, Vector3 exitHint)
-        {
-            Vector3 toTarget = target.Center - exitHint;
-            toTarget.y = 0f;
-            if (toTarget.sqrMagnitude < 0.01f) return false;
-            Vector3 d = toTarget.normalized;
-            // saída na borda da origem e entrada na borda do alvo, alinhadas
-            Vector3 start = from.EdgeExit(exitHint - d * 0.01f, d, out _);
-            Vector3 entry = target.EdgeExit(target.Center, -d, out _);
-            Vector3 flat = entry - start;
-            flat.y = 0f;
-            float len = flat.magnitude;
-            if (len < 1.5f) return false;
-            float slope = (target.Top - from.Top) / len;
-            if (Mathf.Abs(slope) > 0.55f) return false;
-            if (!target.built) BuildIsland(target, entry, false, len / tuning.bridgeSpeed);
-            entry.y = target.Top;
-            start.y = from.Top;
-            var br = BuildBridge(start, entry, from, target);
-            br.to = target;
-            return true;
-        }
-
-        void FreeBridge(Island from, Vector3 exit, Vector3 dir)
-        {
-            float len = Random.Range(tuning.gazeMinLength, tuning.gazeMaxLength);
-            Vector3 start = exit;
-            start.y = from.Top;
-            Vector3 end = start + dir * len;
-            // a plataforma no fim: 6×6, alinhada à grade
-            Vector3 c = end + dir * 3f;
-            c = new Vector3(Snap(c.x, 1f), start.y, Snap(c.z, 1f));
-            var landing = AddIsland(c, new Vector2(3f, 3f), from.ring, IslandStyle.Landing, Random.Range(0, int.MaxValue));
-            end = landing.EdgeExit(landing.Center, -dir, out _);
-            end.y = start.y;
-            var br = BuildBridge(start, end, from, landing);
-            br.landing = landing;
-            br.to = landing;
-            BuildIsland(landing, end, false, Vector3.Distance(start, end) / tuning.bridgeSpeed);
-        }
-
-        Bridge BuildBridge(Vector3 start, Vector3 end, Island from, Island to)
-        {
-            var br = new Bridge { from = from, to = to, created = Time.time };
-            var go = new GameObject("Bridge_" + bridges.Count);
-            go.transform.SetParent(bridgesRoot, false);
-            Vector3 flat = end - start;
-            flat.y = 0f;
-            float len = flat.magnitude;
-            Vector3 dir = flat / Mathf.Max(0.001f, len);
-            go.transform.SetPositionAndRotation(start, Quaternion.LookRotation(dir, Vector3.up));
-            br.root = go.transform;
-
-            const float width = 3.2f, thick = 0.6f;
-            float dy = end.y - start.y;
-            bool stairs = Mathf.Abs(dy) > 0.3f;
-            float seg = stairs ? 0.8f : 2f;
-            int n = Mathf.Max(1, Mathf.CeilToInt(len / seg));
-            seg = len / n;
-            float slope = dy / Mathf.Max(0.01f, len);
-            var asm = BlockAssembler.Get();
-            for (int i = 0; i < n; i++)
-            {
-                float z0 = i * seg;
-                float top = stairs ? slope * seg * (i + (dy > 0f ? 1 : 0)) : 0f;
-                float h = stairs ? thick + Mathf.Abs(slope) * seg : thick;
-                var b = AbyssKit.Block(br.root, new Vector3(0f, top - h * 0.5f, z0 + seg * 0.5f), new Vector3(width, h, seg),
-                    Quaternion.identity, stairs ? AbyssKit.Pillar : AbyssKit.Slab, false, true, stairs ? "Step" : "Span");
-                br.blocks.Add(b);
-                float delay = (z0 + seg * 0.5f) / Mathf.Max(1f, tuning.bridgeSpeed);
-                asm.Unfold(b, delay, 0.32f, (i / (stairs ? 2 : 1)) % AbyssSynth.ChimeNotes);
-                // quilha embaixo a cada 2 vãos (desenho de ponte, sem colisão)
-                if (!stairs && i % 2 == 1)
-                {
-                    var k = AbyssKit.Block(br.root, new Vector3(0f, -thick - 0.35f, z0 + seg * 0.5f), new Vector3(1.2f, 0.7f, seg * 1.6f),
-                        Quaternion.identity, AbyssKit.Cream, false, false, "Keel");
-                    br.blocks.Add(k);
-                    asm.Grow(k, delay + 0.2f, 0.3f, Vector3.down * 1.5f);
-                }
-            }
-            // um colisor só: chão plano ou rampa lisa por baixo dos degraus
-            var colGo = new GameObject("Walk");
-            colGo.transform.SetParent(br.root, false);
-            float pitch = Mathf.Atan2(dy, len) * Mathf.Rad2Deg;
-            colGo.transform.localRotation = Quaternion.Euler(-pitch, 0f, 0f);
-            float slant = Mathf.Sqrt(len * len + dy * dy);
-            colGo.transform.localPosition = new Vector3(0f, dy * 0.5f, len * 0.5f) + colGo.transform.localRotation * new Vector3(0f, -thick * 0.5f, 0f);
-            var bc = colGo.AddComponent<BoxCollider>();
-            bc.size = new Vector3(width, thick, slant + 0.4f);
-            br.colliders.Add(bc);
-            colliderBridge[bc] = br;
-            Physics.SyncTransforms();
-
-            bridges.Add(br);
-            AbyssAudio.At(AbyssSfx.Slide, start, 0.5f, 1.2f, 60f);
-            BridgeBuilt?.Invoke(start);
-            TrimBridges();
-            return br;
-        }
-
-        void TrimBridges()
-        {
-            var player = WrathPlayer.Instance;
-            Vector3 p = player != null ? player.transform.position : Vector3.zero;
-            while (bridges.Count > tuning.maxBridges)
-            {
-                Bridge oldest = null;
-                foreach (var br in bridges)
-                {
-                    if (PlayerNear(br, p)) continue;
-                    if (oldest == null || br.created < oldest.created) oldest = br;
-                }
-                if (oldest == null) break;
-                DismantleBridge(oldest);
-            }
-        }
-
-        bool PlayerNear(Bridge br, Vector3 p)
-        {
-            if (br.root == null) return false;
-            Vector3 local = br.root.InverseTransformPoint(p);
-            return Mathf.Abs(local.x) < 4f && local.z > -2f && local.z < 200f && Mathf.Abs(local.y) < 30f
-                   || (br.landing != null && br.landing.Contains(p, 2f));
-        }
-
-        void DismantleBridge(Bridge br)
-        {
-            bridges.Remove(br);
-            foreach (var c in br.colliders)
-            {
-                if (c == null) continue;
-                colliderBridge.Remove(c);
-                c.enabled = false;
-            }
-            var asm = BlockAssembler.Get();
-            float maxZ = 0f;
-            foreach (var b in br.blocks) if (b != null) maxZ = Mathf.Max(maxZ, b.localPosition.z);
-            foreach (var b in br.blocks)
-                if (b != null) asm.Shrink(b, (maxZ - b.localPosition.z) / 40f, 0.3f, true);
-            if (br.root != null) Destroy(br.root.gameObject, maxZ / 40f + 0.6f);
-            if (br.landing != null) DismantleIsland(br.landing);
-        }
-
-        public void DismantleIsland(Island isl)
-        {
-            if (isl == null || isl.root == null || isl == plaza) return;
-            islands.Remove(isl);
-            if (pendingCatch == isl) pendingCatch = null;
-            foreach (var c in isl.colliders)
-            {
-                if (c == null) continue;
-                colliderIsland.Remove(c);
-                c.enabled = false;
-            }
-            var asm = BlockAssembler.Get();
-            foreach (var b in isl.blocks)
-                if (b != null) asm.Shrink(b, Random.Range(0f, 0.3f), 0.3f, true);
-            Destroy(isl.root.gameObject, 0.8f);
-        }
-
-        // =====================================================================
-        // Rede de segurança: cair = plataforma abaixo
-        // =====================================================================
-
-        void UpdateSafetyNet(WrathPlayer player, float dt)
-        {
-            var motor = player.Motor;
-            var climb = ColossusClimbAndStamina.Instance;
-            bool held = climb != null && (climb.IsGripping || climb.InFrame);
-            Vector3 p = player.transform.position;
-            if (motor.IsGrounded || held || motor.ExternalControl || player.Health.IsDead)
-            {
-                lastSafeY = p.y;
-                fallTimer = 0f;
-                return;
-            }
-            if (motor.Velocity.y < -1f) fallTimer += dt;
-            if (pendingCatch != null)
-            {
-                // a ilha de resgate anterior ainda espera o jogador
-                if (pendingCatch.root != null && pendingCatch.Top < p.y + 1f) return;
-                pendingCatch = null;
-            }
-            float drop = lastSafeY - p.y;
-            if (drop < tuning.catchDrop && fallTimer < tuning.catchFallTime) return;
-            if (motor.Velocity.y > -1f) return;
-            SpawnCatch(player);
-        }
-
-        void SpawnCatch(WrathPlayer player)
-        {
-            var motor = player.Motor;
-            Vector3 p = player.transform.position;
-            Vector3 v = motor.Velocity;
-            float v0 = Mathf.Max(0f, -v.y);
-            float depth = Mathf.Max(tuning.catchMinDepth, v0 * tuning.catchVelocityLead);
-            float g = motor.gravity;
-            float t = (-v0 + Mathf.Sqrt(v0 * v0 + 2f * g * depth)) / g;
-            Vector3 h = new Vector3(v.x, 0f, v.z);
-            Vector3 landing = p + h * t + Vector3.down * depth;
-
-            // já tem chão (ilha, Colosso) no caminho? então não precisa
-            if (Physics.SphereCast(p + Vector3.up * 0.5f, 0.35f, Vector3.down, out _, depth + 4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return;
-            if (Physics.SphereCast(new Vector3(landing.x, p.y, landing.z), 0.35f, Vector3.down, out _, depth + 4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return;
-
-            Vector3 c = new Vector3(landing.x, landing.y, landing.z);
-            var isl = AddIsland(c, new Vector2(tuning.catchSize * 0.5f, tuning.catchSize * 0.5f), -1, IslandStyle.Catch, Random.Range(0, int.MaxValue));
-            isl.isCatch = true;
-            isl.surface = MovingSurface.Setup(isl.root.gameObject, null, false, true);
-            isl.surface.airborneFollow = 0.6f;
-            Physics.SyncTransforms();
-            BuildIsland(isl, c);
-            pendingCatch = isl;
-            lastSafeY = c.y;
-            fallTimer = 0f;
-            AbyssAudio.At(AbyssSfx.Clack, c, 0.9f, 0.8f, 80f);
-            AbyssAudio.Chime(c, 0, 0.8f);
-            CatchSpawned?.Invoke(c);
-            TrimCatchIslands(isl);
-        }
-
-        void TrimCatchIslands(Island keep)
-        {
-            int count = 0;
-            foreach (var isl in islands) if (isl.isCatch) count++;
-            while (count > tuning.maxCatchIslands)
-            {
-                Island oldest = null;
-                foreach (var isl in islands)
-                    if (isl.isCatch && isl != keep && isl != PlayerIsland && (oldest == null || isl.created < oldest.created)) oldest = isl;
-                if (oldest == null) break;
-                // leva junto as pontes que saem dela
-                for (int i = bridges.Count - 1; i >= 0; i--)
-                    if (bridges[i].from == oldest || bridges[i].to == oldest) DismantleBridge(bridges[i]);
-                DismantleIsland(oldest);
-                count--;
-            }
-        }
-
-        void UpdateCatchIslands(float dt)
-        {
-            for (int i = islands.Count - 1; i >= 0; i--)
-            {
-                var isl = islands[i];
-                if (!isl.isCatch || isl.root == null || isl.arrived) continue;
-                if (isl.landedTime < 0f)
-                {
-                    if (PlayerIsland == isl) isl.landedTime = Time.time;
-                    else if (Time.time - isl.created > 6f && isl == pendingCatch) { pendingCatch = null; }
-                    continue;
-                }
-                if (isl.moveStart < 0f)
-                {
-                    if (Time.time - isl.landedTime < 0.6f) continue;
-                    if (pendingCatch == isl) pendingCatch = null;
-                    isl.moveStart = Time.time;
-                    isl.moveFrom = isl.Center;
-                    isl.moveTo = ReturnSpot(isl);
-                    if ((isl.moveTo - isl.moveFrom).sqrMagnitude < 4f) { FinishCatch(isl); continue; }
-                    AbyssAudio.At(AbyssSfx.Slide, isl.Center, 0.8f, 0.7f, 60f);
-                }
-                float k = (Time.time - isl.moveStart) / Mathf.Max(0.1f, tuning.catchRiseTime);
-                isl.root.position = Vector3.LerpUnclamped(isl.moveFrom, isl.moveTo, AbyssKit.EaseInOut(Mathf.Clamp01(k)));
-                if (k >= 1f) FinishCatch(isl);
-            }
-        }
-
-        /// <summary>Para onde a ilha de resgate leva o jogador: altura da luta, a ≤ 18 m da ilha mais perto.</summary>
-        Vector3 ReturnSpot(Island isl)
-        {
-            Vector3 c = isl.Center;
-            var near = Nearest(c, true, isl);
-            float y = tuning.combatHeight;
-            if (near == null) return new Vector3(c.x, y, c.z);
-            y = Mathf.Clamp(y, near.Top - 6f, near.Top + 6f);
-            Vector3 edge = near.ClosestPoint(c);
-            Vector3 away = c - edge;
-            away.y = 0f;
-            float gap = away.magnitude;
-            const float maxGap = 18f;
-            Vector3 target = c;
-            if (gap > maxGap + isl.half.x) target = edge + away / Mathf.Max(0.01f, gap) * (maxGap + isl.half.x);
-            target.y = near.Top + Mathf.Clamp(y - near.Top, -5f, 5f);
-            return new Vector3(Snap(target.x, 1f), Snap(target.y, 0.4f), Snap(target.z, 1f));
-        }
-
-        void FinishCatch(Island isl)
-        {
-            isl.arrived = true;
-            if (isl.bridged) return;
-            isl.bridged = true;
-            var near = Nearest(isl.Center, true, isl);
-            if (near == null) return;
-            Vector3 d = near.Center - isl.Center;
-            d.y = 0f;
-            if (d.sqrMagnitude < 0.01f) return;
-            d.Normalize();
-            Vector3 exit = isl.EdgeExit(isl.Center, d, out _);
-            if (!TryBridgeTo(isl, near, exit)) FreeBridge(isl, exit, d);
-        }
-
-        // =====================================================================
-        // Sucção (buraco negro)
-        // =====================================================================
-
-        /// <summary>Tudo perde a gravidade e espirala para dentro do buraco negro (os blocos perto primeiro).</summary>
+        /// <summary>Tudo (lajes, corredor, cenário, espirais) perde a gravidade e é sugado em espiral para 'hole'.</summary>
         public void BeginSuction(Vector3 hole)
         {
             if (sucking) return;
             sucking = true;
             holePos = hole;
             suckStart = Time.time;
-            Frozen = true;
-            BlockAssembler.Get().FinishAll();
-            void Collect(List<Transform> blocks)
+            var seen = new HashSet<Transform>();
+            foreach (var p in pieces)
             {
-                foreach (var b in blocks)
-                {
-                    if (b == null || !b.gameObject.activeInHierarchy) continue;
-                    float d = Vector3.Distance(b.position, hole);
-                    suck.Add(new SuckEntry
-                    {
-                        t = b,
-                        start = b.position,
-                        startRot = b.rotation,
-                        startScale = b.lossyScale,
-                        spin = Random.onUnitSphere * Random.Range(90f, 400f),
-                        delay = Mathf.Clamp(d / 70f, 0f, 3.5f) + Random.Range(0f, 0.6f),
-                    });
-                    b.SetParent(transform, true);
-                }
-            }
-            foreach (var isl in islands)
-            {
-                foreach (var c in isl.colliders) if (c != null) c.enabled = false;
-                Collect(isl.blocks);
-            }
-            foreach (var isl in decor) Collect(isl.blocks);
-            foreach (var br in bridges)
-            {
-                foreach (var c in br.colliders) if (c != null) c.enabled = false;
-                Collect(br.blocks);
+                foreach (var c in p.colliders) if (c != null) c.enabled = false;
+                foreach (var b in p.blocks) if (b != null && seen.Add(b)) AddSuck(b, 0f);
             }
             for (int i = 0; i < farBase.Length; i++)
             {
@@ -1197,8 +861,31 @@ namespace Wrath.Act4
             }
         }
 
+        /// <summary>Junta mais peças à sucção (as do corpo do Colosso), com atraso extra.</summary>
+        public void AddSuction(IEnumerable<Transform> items, float extraDelay)
+        {
+            if (!sucking) return;
+            foreach (var t in items) if (t != null) AddSuck(t, extraDelay);
+        }
+
+        void AddSuck(Transform b, float extraDelay)
+        {
+            if (!b.gameObject.activeInHierarchy) return;
+            float d = Vector3.Distance(b.position, holePos);
+            suck.Add(new SuckEntry
+            {
+                t = b,
+                start = b.position,
+                startRot = b.rotation,
+                startScale = b.lossyScale,
+                spin = Random.onUnitSphere * Random.Range(90f, 400f),
+                delay = extraDelay + Mathf.Clamp(d / 45f, 0f, 3.2f) + Random.Range(0f, 0.6f),
+            });
+            b.SetParent(transform, true);
+        }
+
         /// <summary>Posição na espiral: gira em volta do buraco (eixo Y) e encolhe o raio; k = 0..1.</summary>
-        static Vector3 SpiralPath(Vector3 start, Vector3 hole, float k, float turns)
+        public static Vector3 SpiralPath(Vector3 start, Vector3 hole, float k, float turns)
         {
             Vector3 rel = start - hole;
             float e = k * k;
@@ -1255,14 +942,13 @@ namespace Wrath.Act4
                     Graphics.RenderMeshInstanced(farParams, cube, 0, farMatrices, Mathf.Min(1023, farMatrices.Length - start), start);
             }
 
-            // espirais: blocos girando em hélice, alternando vermelho e petróleo
-            redCount = tealCount = 0;
+            // espirais: blocos girando em hélice, alternando branco e tinta
+            whiteCount = inkCount = 0;
             float t = Time.time;
             for (int si = 0; si < spirals.Count; si++)
             {
                 var s = spirals[si];
-                int visible = Mathf.RoundToInt(s.count * (1f - 0.45f * Mathf.Clamp01(SpiralAbsorb)));
-                for (int i = 0; i < visible; i++)
+                for (int i = 0; i < s.count; i++)
                 {
                     float ang = s.phase + i * s.step + t * s.speed;
                     float h = (i - s.count * 0.5f) * s.rise;
@@ -1277,35 +963,14 @@ namespace Wrath.Act4
                         size *= Mathf.Max(0.001f, 1f - k * k * k);
                     }
                     var m = Matrix4x4.TRS(pos, rot, size);
-                    if (((i / 3) + si) % 2 == 0) redMatrices[redCount++] = m;
-                    else tealMatrices[tealCount++] = m;
+                    if (((i / 3) + si) % 2 == 0) whiteMatrices[whiteCount++] = m;
+                    else inkMatrices[inkCount++] = m;
                 }
             }
-            for (int start = 0; start < redCount; start += 1023)
-                Graphics.RenderMeshInstanced(redParams, cube, 0, redMatrices, Mathf.Min(1023, redCount - start), start);
-            for (int start = 0; start < tealCount; start += 1023)
-                Graphics.RenderMeshInstanced(tealParams, cube, 0, tealMatrices, Mathf.Min(1023, tealCount - start), start);
-        }
-
-        /// <summary>Um ponto numa espiral (de onde os blocos voam para formar o Colosso).</summary>
-        public Vector3 SpiralPoint(System.Random r)
-        {
-            if (spirals.Count == 0) return Vector3.up * 80f;
-            var s = spirals[r.Next(Mathf.Min(3, spirals.Count))];
-            int i = r.Next(s.count);
-            float ang = s.phase + i * s.step + Time.time * s.speed;
-            Vector3 local = new Vector3(Mathf.Cos(ang * Mathf.Deg2Rad) * s.radius, (i - s.count * 0.5f) * s.rise, Mathf.Sin(ang * Mathf.Deg2Rad) * s.radius);
-            return s.center + s.rot * local;
-        }
-
-        /// <summary>Monta tudo na hora (checkpoint: o mundo já existia antes da morte).</summary>
-        public void AssembleAllInstant(Vector3 around)
-        {
-            float r2 = tuning.assembleRadius * tuning.assembleRadius;
-            foreach (var isl in islands)
-                if (!isl.built && !isl.isCatch && (isl.ClosestPoint(around) - around).sqrMagnitude <= r2)
-                    BuildIsland(isl, around, true);
-            Physics.SyncTransforms();
+            for (int start = 0; start < whiteCount; start += 1023)
+                Graphics.RenderMeshInstanced(whiteParams, cube, 0, whiteMatrices, Mathf.Min(1023, whiteCount - start), start);
+            for (int start = 0; start < inkCount; start += 1023)
+                Graphics.RenderMeshInstanced(inkParams, cube, 0, inkMatrices, Mathf.Min(1023, inkCount - start), start);
         }
     }
 }

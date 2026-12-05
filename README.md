@@ -1,3 +1,7 @@
+
+> **Act IV is mid-rebuild (black-and-white ink Colossus fight).** The new code is written but not compiled or play-tested yet.
+> Read [HANDOFF_ACT4.md](HANDOFF_ACT4.md) first: it lists what is done, what is left and how to finish it.
+
 <p align="center">
   <img src="docs/images/wrath-logo.webp" alt="WRATH" width="640">
 </p>

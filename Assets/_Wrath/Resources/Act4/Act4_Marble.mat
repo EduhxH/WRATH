@@ -7,7 +7,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: Act4_Teal
+  m_Name: Act4_Marble
   m_Shader: {fileID: 4800000, guid: 026c26e825b4fa34fbe8023903caaa9f, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
@@ -26,17 +26,19 @@ Material:
     m_Ints: []
     m_Floats:
     - _Flash: 0
-    - _GlowAmount: 1
-    - _LineFade: 480
-    - _LinePixels: 1.1
-    - _LineWidth: 0.045
+    - _GlowAmount: 0
+    - _HatchScale: 0.22
+    - _HatchStrength: 1
+    - _LineFade: 520
+    - _LinePixels: 1.6
+    - _LineWidth: 0.06
     - _Pattern: 5
-    - _PatternScale: 1.5
-    - _PatternStrength: 0.9
-    - _Seed: 6
+    - _PatternScale: 1.7
+    - _PatternStrength: 0.95
+    - _Seed: 5
     m_Colors:
-    - _BaseColor: {r: 0.05, g: 0.25, b: 0.3, a: 1}
-    - _GlowColor: {r: 0.35, g: 2.2, b: 2.6, a: 1}
-    - _LineColor: {r: 0.11, g: 0.1, b: 0.12, a: 1}
+    - _BaseColor: {r: 0.95, g: 0.95, b: 0.94, a: 1}
+    - _GlowColor: {r: 0, g: 0, b: 0, a: 1}
+    - _LineColor: {r: 0.035, g: 0.035, b: 0.04, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

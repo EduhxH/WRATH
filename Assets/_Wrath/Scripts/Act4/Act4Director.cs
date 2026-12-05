@@ -1,5 +1,7 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using Wrath.Core;
 using Wrath.Enemies;
@@ -10,48 +12,51 @@ using Wrath.UI;
 namespace Wrath.Act4
 {
     /// <summary>
-    /// Fluxo do Ato 4 "Up is Down" (referências 1-2: arquitetura branca de contorno escuro, céu pastel, espirais de
-    /// blocos vermelho-escuro e azul-petróleo):
-    ///  queda pelo céu claro enquanto a praça se monta embaixo → pouso → o abismo constrói pontes para onde se olha →
-    ///  o Anjo aparece e absorve centenas de blocos: vira o Serafim Colosso Escalável (~50 m) e voa em volta →
-    ///  luz da espada refletida nos olhos o provoca → ele mergulha e apoia a asa numa ilha (rampa) → escalar, achar os
-    ///  Sigilos com a bússola de luz e cravar a espada (3 Sigilos; checkpoint em cada um) → buraco negro → epílogo.
-    /// Implementa IGameFlow (pausa, Configurações, recomeçar do último Sigilo, voltar ao título).
+    /// Fluxo do Ato 4 "Up is Down", o combate final, em tinta e papel (só preto e branco):
+    ///  queda de entrada até a laje de partida → o Serafim Colosso desperta no centro do abismo →
+    ///  Fase 1: subir a espiral de lajes brancas (pulos, vault, slide) enquanto ele varre e golpeia →
+    ///  Fase 2: no corredor do meio da espiral a mão o agarra, chacoalha e vira 180° (segure Shift) →
+    ///  Fase 3: no topo ele oferece a mão; subir pelo pelo negro do antebraço, aguentar o braço virado, ser erguido até
+    ///          o rosto e acertar o ESPAÇO em câmera lenta (salto até a testa) →
+    ///  Fase 4: cravar a espada martelando o botão direito → buraco negro → epílogo no vale (PS2).
+    /// Morte só por queda no abismo (AbyssKillZone): volta rápido ao último checkpoint (C0..C4 nas lajes, C5 no braço).
+    /// Sem barra de vida (GodMode) nem barra do chefe. Implementa IGameFlow (pausa, Configurações, recomeçar, título).
     /// </summary>
     [DefaultExecutionOrder(-80)]
     public class Act4Director : MonoBehaviour, IGameFlow
     {
+        /// <summary>Onde começar (testes). None = queda de entrada (ou o checkpoint pendente depois de recomeçar).</summary>
+        public enum DebugStart { None, C0_Start, C1, C2_BeforeCorridor, C3_AfterCorridor, C4_Top, C5_RaisedArm, Impale, Ending }
+
         public WrathPlayer player;
         public AbyssAtmosphere atmosphere;
         public Act4Tuning tuning = new Act4Tuning();
         [Tooltip("Cena do título (o lobby dos Atos 1-2), usada só se a build não tiver cenas.")]
         public string menuScenePath = "Assets/Level1_2_Core/Scenes/Level1_2.unity";
-        [Tooltip("Começa já em pé na praça, com o Colosso formado (testes).")]
+        [Tooltip("Começa já em pé na laje de partida, sem a queda de entrada (testes).")]
         public bool skipIntro;
-        [Tooltip("Começa neste Sigilo, com o Colosso voando (testes: 0, 1 ou 2). -1 = normal.")]
-        public int debugStartSigil = -1;
-        [Tooltip("Pula direto para o fim (buraco negro + epílogo) para testar a sequência.")]
-        public bool debugEnding;
+        [Tooltip("Começa num ponto do ato (testes): checkpoints das lajes, o braço erguido (QTE), a espada já cravada ou o fim.")]
+        public DebugStart debugStart = DebugStart.None;
         [SerializeField, HideInInspector] int tuningVersion;
 
-        /// <summary>Sigilo onde recomeçar (-1 = do começo). Sobrevive ao recarregar a cena.</summary>
+        /// <summary>Checkpoint onde recomeçar a cena (-1 = do começo; 0..5). Sobrevive ao recarregar a cena.</summary>
         public static int PendingCheckpoint = -1;
 
         public const string ScenePath = "Assets/_Wrath/Scenes/WRATH_Act4_UpIsDown.unity";
         public const string EpilogueScene = "WRATH_Epilogue_Valley";
         public const string EpilogueScenePath = "Assets/_Wrath/Scenes/WRATH_Epilogue_Valley.unity";
         public const string AngelName = "THE FIRST FALLEN";
-
-        /// <summary>Onde o Anjo aparece e vira o Colosso (o núcleo do peito), de frente para a praça.</summary>
-        public static readonly Vector3 FormationCore = new Vector3(0f, 34f, 64f);
-        public static readonly Color White = new Color(0.98f, 0.96f, 0.92f);
+        public static readonly Color White = new Color(0.98f, 0.97f, 0.95f);
 
         public bool IsPaused { get; private set; }
         public WrathPlayer Player => player;
         public ManifoldProceduralWorld World => world;
         public ColossusBossController Boss => boss;
-        public ColossusClimbAndStamina Climb => climb;
-        public SotCSwordController Sword => sword;
+        public ColossusClimb Climb => climb;
+        public MotionWarp Warp => warp;
+        public HoldToSurvive Hold => hold;
+        public AbyssKillZone Kill => kill;
+        public SwordImpaleQTE Qte => qte;
         public AbyssAudio Audio => abyssAudio;
         public Act4HUD Hud => hud;
         public AbyssAtmosphere Atmosphere => atmosphere;
@@ -59,15 +64,19 @@ namespace Wrath.Act4
 
         ManifoldProceduralWorld world;
         ColossusBossController boss;
-        ColossusClimbAndStamina climb;
-        SotCSwordController sword;
+        ColossusClimb climb;
+        ParkourVault vault;
+        MotionWarp warp;
+        HoldToSurvive hold;
+        AbyssKillZone kill;
+        SwordImpaleQTE qte;
         AbyssAudio abyssAudio;
         Act4HUD hud;
         WrathMenu menu;
         MusicPlayer music;
-        bool running, dead, ended, arrivedFromAct3;
-        bool hintRamp, hintClimb, hintAboard, hintStab, hintShake, hintCatch, hintBridge, hintRaise, hintReturn;
-        float aboardTime, sessionPlayTime;
+        bool running, ended, arrivedFromAct3;
+        bool hintGrip, hintFur, hintArm, hintMash;
+        float sessionPlayTime;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => PendingCheckpoint = -1;
@@ -134,6 +143,7 @@ namespace Wrath.Act4
         {
             UpgradeTuning();
             WrathInput.GameplayEnabled = true;
+            WrathInput.CombatEnabled = true;
             if (player == null) player = FindAnyObjectByType<WrathPlayer>();
             if (atmosphere == null) atmosphere = FindAnyObjectByType<AbyssAtmosphere>();
             if (atmosphere == null) atmosphere = gameObject.AddComponent<AbyssAtmosphere>();
@@ -141,13 +151,18 @@ namespace Wrath.Act4
             abyssAudio = AbyssAudio.Create(transform);
             world = new GameObject("[AbyssWorld]").AddComponent<ManifoldProceduralWorld>();
             boss = new GameObject("[SeraphColossus]").AddComponent<ColossusBossController>();
-            climb = gameObject.AddComponent<ColossusClimbAndStamina>();
-            sword = gameObject.AddComponent<SotCSwordController>();
+            climb = gameObject.AddComponent<ColossusClimb>();
+            warp = gameObject.AddComponent<MotionWarp>();
+            vault = gameObject.AddComponent<ParkourVault>();
+            hold = gameObject.AddComponent<HoldToSurvive>();
+            kill = gameObject.AddComponent<AbyssKillZone>();
+            qte = gameObject.AddComponent<SwordImpaleQTE>();
 
             var whud = WrathHUD.Create();
             whud.SetWeaponPanelVisible(false);   // só a Espada do Éden: sem munição nem troca
-            whud.SetCrosshairVisible(true);      // a mira é a da bússola de luz e da estocada
-            whud.SetStaminaPipsVisible(false);   // sem dash: o anel de escalada substitui os traços
+            whud.SetPlayerPanelVisible(false);   // sem barra de vida: só a queda mata
+            whud.SetStaminaPipsVisible(false);   // sem dash: Shift é agarrar / deslizar
+            whud.SetCrosshairVisible(true);
             menu = WrathMenu.Create(this);
             music = MusicPlayer.Create();
             music.victoryTrack = "";   // o fim é o buraco negro (silêncio), não a faixa de vitória
@@ -170,28 +185,22 @@ namespace Wrath.Act4
         {
             GameSettings.Apply(true);
             SetCursorLocked(true);
-            int requested = debugStartSigil >= 0 ? debugStartSigil : PendingCheckpoint;
-            bool fromCheckpoint = requested >= 0;
+            ApplyInkGrade();
+            arrivedFromAct3 = LevelHandoff.TakeStashedPlayer(out _, out _);
 
-            // vida com que se atravessou a porta do templo (no mínimo meia vida: o Ato 4 começa num despertar)
-            arrivedFromAct3 = LevelHandoff.TakeStashedPlayer(out float hp, out float hard);
-            if (arrivedFromAct3 && player.Health != null)
-                player.Health.SetHealth(Mathf.Max(hp, player.Health.maxHealth * 0.5f), Mathf.Min(hard, player.Health.maxHealth * 0.25f));
-
-            world.Init(tuning);
+            world.Build(tuning);
             climb.Init(tuning);
-            // o corpo é montado já no ponto da transformação (invisível e sem colisores até lá)
-            Vector3 toPlaza = -FormationCore;
-            toPlaza.y = 0f;
-            var formRot = Quaternion.LookRotation(toPlaza.normalized, Vector3.up);
-            boss.transform.SetPositionAndRotation(FormationCore - formRot * new Vector3(0f, 17.8f, 0.6f), formRot);
-            boss.Init(tuning, world, climb, Vector3.zero);
-            sword.Init(tuning, boss, climb);
-            hud = Act4HUD.Create(climb, sword, boss);
+            vault.Init(tuning, climb, warp);
+            hold.Init(tuning, world, climb);
+            qte.Init(tuning, climb, warp);
+            kill.Init(tuning, world, climb, warp, hold, qte, boss);
+            boss.Init(tuning, world, climb, hold, qte, kill, vault);
+            hud = Act4HUD.Create(climb, hold, boss, qte, kill);
             hud.FadeTo(1f, 0.01f, White);
             Subscribe();
 
             var save = SaveSystem.Active;
+            bool fromCheckpoint = debugStart != DebugStart.None || PendingCheckpoint >= 0;
             if (!fromCheckpoint && !arrivedFromAct3) save.runs++;
             save.lastPlayed = SaveSystem.Now();
             if (string.IsNullOrEmpty(save.created)) save.created = save.lastPlayed;
@@ -200,16 +209,31 @@ namespace Wrath.Act4
             yield return null;   // PlayerWeapons.Start já criou o arsenal
             ConfigurePlayer();
 
-            if (debugEnding) yield return DebugEnding();
-            else if (fromCheckpoint || skipIntro) yield return CheckpointStart(Mathf.Clamp(fromCheckpoint ? requested : 0, 0, 2));
-            else yield return IntroFall();
+            switch (debugStart)
+            {
+                case DebugStart.None:
+                    if (PendingCheckpoint >= 0) yield return CheckpointStart(PendingCheckpoint);
+                    else if (skipIntro) yield return CheckpointStart(0);
+                    else yield return IntroFall();
+                    break;
+                case DebugStart.Impale:
+                    yield return ImpaleStart();
+                    break;
+                case DebugStart.Ending:
+                    yield return DebugEnding();
+                    break;
+                default:
+                    yield return CheckpointStart((int)debugStart - (int)DebugStart.C0_Start);
+                    break;
+            }
         }
 
-        /// <summary>Só a Espada do Éden, sem dash (Shift = agarrar) e sem parry (RB = agarrar no controle).</summary>
+        /// <summary>Só a Espada do Éden (pilotada pelo QTE), sem dash (Shift = agarrar/deslizar), sem parry, sem vida.</summary>
         void ConfigurePlayer()
         {
             player.Motor.dashEnabled = false;
             if (player.Parry != null) player.Parry.enabled = false;
+            if (player.Health != null) player.Health.GodMode = true;
             var w = player.Weapons;
             if (w != null)
             {
@@ -224,60 +248,87 @@ namespace Wrath.Act4
             if (player.Camera != null && player.Camera.Cam != null) player.Camera.Cam.farClipPlane = 2400f;
         }
 
+        /// <summary>
+        /// Tinta e papel: tira toda a cor da imagem (saturação −100) e sobe o contraste no Volume global (cópia do perfil
+        /// em Play Mode). Sem Volume na cena, cria um só com isso.
+        /// </summary>
+        void ApplyInkGrade()
+        {
+            Volume vol = null;
+            foreach (var v in FindObjectsByType<Volume>())
+                if (v.isGlobal) { vol = v; break; }
+            if (vol == null)
+            {
+                vol = new GameObject("[InkGrade]").AddComponent<Volume>();
+                vol.isGlobal = true;
+                vol.priority = 10f;
+                vol.sharedProfile = ScriptableObject.CreateInstance<VolumeProfile>();
+            }
+            var prof = vol.profile;
+            if (prof == null) return;
+            if (!prof.TryGet(out ColorAdjustments color)) color = prof.Add<ColorAdjustments>(false);
+            color.active = true;
+            color.saturation.Override(-100f);
+            color.contrast.Override(22f);
+            if (prof.TryGet(out Vignette vignette))
+            {
+                vignette.color.Override(Color.black);
+                vignette.intensity.Override(Mathf.Max(0.28f, vignette.intensity.value));
+            }
+        }
+
         void Subscribe()
         {
-            boss.TransformationFinished += OnTransformationFinished;
-            boss.Provoked += OnProvoked;
-            boss.PlantedRamp += OnPlantedRamp;
-            boss.SigilBroken += OnSigilBroken;
-            boss.AllSigilsBroken += OnAllSigilsBroken;
-            boss.ShakeStarted += OnShakeStarted;
+            boss.Awakened += OnAwakened;
+            boss.OfferStarted += OnOfferStarted;
+            boss.Inverted += OnArmInverted;
+            boss.RaiseStarted += OnRaiseStarted;
+            boss.ShookOff += OnShookOff;
+            boss.ImpaleStarted += OnImpaleStarted;
+            boss.Died += OnBossDied;
+            hold.Inverted += OnCorridorInverted;
+            hold.Survived += OnCorridorSurvived;
             climb.Gripped += OnGripped;
-            climb.StaminaEmpty += OnStaminaEmpty;
-            climb.Flung += OnFlung;
-            climb.Returned += OnReturned;
-            sword.StabHit += OnStabHit;
-            world.BridgeBuilt += OnBridgeBuilt;
-            world.CatchSpawned += OnCatchSpawned;
+            kill.CheckpointReached += OnCheckpointReached;
+            kill.Respawned += OnRespawned;
         }
 
         void Unsubscribe()
         {
             if (boss != null)
             {
-                boss.TransformationFinished -= OnTransformationFinished;
-                boss.Provoked -= OnProvoked;
-                boss.PlantedRamp -= OnPlantedRamp;
-                boss.SigilBroken -= OnSigilBroken;
-                boss.AllSigilsBroken -= OnAllSigilsBroken;
-                boss.ShakeStarted -= OnShakeStarted;
+                boss.Awakened -= OnAwakened;
+                boss.OfferStarted -= OnOfferStarted;
+                boss.Inverted -= OnArmInverted;
+                boss.RaiseStarted -= OnRaiseStarted;
+                boss.ShookOff -= OnShookOff;
+                boss.ImpaleStarted -= OnImpaleStarted;
+                boss.Died -= OnBossDied;
             }
-            if (climb != null)
+            if (hold != null)
             {
-                climb.Gripped -= OnGripped;
-                climb.StaminaEmpty -= OnStaminaEmpty;
-                climb.Flung -= OnFlung;
-                climb.Returned -= OnReturned;
+                hold.Inverted -= OnCorridorInverted;
+                hold.Survived -= OnCorridorSurvived;
             }
-            if (sword != null) sword.StabHit -= OnStabHit;
-            if (world != null)
+            if (climb != null) climb.Gripped -= OnGripped;
+            if (kill != null)
             {
-                world.BridgeBuilt -= OnBridgeBuilt;
-                world.CatchSpawned -= OnCatchSpawned;
+                kill.CheckpointReached -= OnCheckpointReached;
+                kill.Respawned -= OnRespawned;
             }
         }
 
         // =====================================================================
-        // Entrada: queda pelo céu claro, a praça se monta embaixo
+        // Entrada e começos
         // =====================================================================
 
         IEnumerator IntroFall()
         {
             var motor = player.Motor;
             float defaultMaxFall = motor.maxFallSpeed;
-            world.Frozen = true;   // sem rede de segurança nem ponte do olhar durante a queda
-            motor.Teleport(new Vector3(0f, 64f, -2f), Quaternion.identity);
-            player.Camera.SetLook(0f, 82f);
+            world.CheckpointPose(0, out Vector3 feet, out Quaternion facing);
+            motor.Teleport(feet + Vector3.up * tuning.introFallHeight, Quaternion.Euler(0f, facing.eulerAngles.y, 0f));
+            player.Camera.SetLook(facing.eulerAngles.y, 82f);
             motor.InputLocked = true;
             motor.GravityScale = 0.42f;
             motor.maxFallSpeed = 26f;
@@ -290,80 +341,103 @@ namespace Wrath.Act4
             running = true;
 
             float top = player.transform.position.y, t = 0f;
-            while (!motor.IsGrounded && t < 12f && !dead)
+            while (!motor.IsGrounded && t < 12f)
             {
                 t += Time.deltaTime;
-                float k = Mathf.InverseLerp(top, 0f, player.transform.position.y);
-                // olha a praça nascendo lá embaixo e vai levantando o olhar perto do chão
-                player.Camera.SetLook(0f, Mathf.Lerp(82f, 20f, k * k * k));
+                float k = Mathf.InverseLerp(top, feet.y, player.transform.position.y);
+                // olha a espiral e o Colosso adormecido lá embaixo, levanta o olhar perto da laje
+                player.Camera.SetLook(player.Camera.Yaw, Mathf.Lerp(82f, 8f, k * k * k));
                 abyssAudio.WindLevel = Mathf.Lerp(1f, 0.4f, k);
                 abyssAudio.WindPitch = Mathf.Lerp(1.25f, 1f, k);
                 yield return null;
+            }
+            if (!motor.IsGrounded)
+            {
+                // não pousou (nunca deveria): põe na laje
+                motor.Teleport(feet + Vector3.up * 0.05f, Quaternion.Euler(0f, facing.eulerAngles.y, 0f));
             }
 
             motor.GravityScale = 1f;
             motor.maxFallSpeed = defaultMaxFall;
             motor.InputLocked = false;
-            world.Frozen = false;
             player.Camera.Kick(8f);
             player.Camera.Dip(5f);
             player.Camera.AddTrauma(0.45f);
             AbyssAudio.Play2D(AbyssSfx.Impact, 0.9f, 0.85f);
-            AngelFX.RingBurst(player.transform.position + Vector3.up * 0.1f, 1.2f, 40, AbyssKit.MoteColor, 1.5f, 7f, 0.25f, 0.8f);
+            AbyssKit.InkBurst(player.transform.position + Vector3.up * 0.1f, Vector3.up, 40, 2f, 7f, 1f, 0.1f, 0.3f, 0.8f);
             abyssAudio.WindLevel = 0.25f;
             abyssAudio.WindPitch = 1f;
             abyssAudio.DroneLevel = 0.45f;
             hud.ShowGameplay = true;
-            StartCoroutine(EaseLook(4f, 0.7f));
+            kill.SetCheckpoint(0);
+            kill.Armed = true;
+            PendingCheckpoint = 0;
             if (!arrivedFromAct3) GameEvents.RaiseBigMessage("ACT IV", "UP IS DOWN");
 
-            yield return new WaitForSeconds(tuning.bridgeHintDelay);
-            if (!dead && !hintBridge) hud.Hint("WALK TO AN EDGE AND LOOK OUT  —  THE ABYSS BUILDS YOU A PATH", 5f);
-            yield return new WaitForSeconds(tuning.angelDelay);
-            if (!dead) yield return AngelArrives();
+            yield return new WaitForSeconds(tuning.awakenDelay);
+            boss.Awaken();
+            hud.Hint("RUN  ·  SPACE — JUMP THE GAPS  ·  SHIFT — SLIDE", 5f);
         }
 
-        /// <summary>O Anjo surge no céu e puxa os blocos das espirais e das ilhas distantes até virar o Colosso.</summary>
-        IEnumerator AngelArrives()
-        {
-            boss.BeginTransformation(FormationCore, player.transform.position, tuning.transformTime);
-            GameEvents.RaiseSubtitle(AngelName, Glossolalia.Line(), 3.5f);
-            hud.Hint("IT IS GATHERING THE ABYSS  —  LOOK UP", 4f);
-            abyssAudio.DroneLevel = 1f;
-            music.Play("music_epic");
-            while (boss.Current == ColossusBossController.State.Transforming) yield return null;
-        }
-
-        /// <summary>Recomeço: em pé na praça já montada, o Colosso voando em volta, Sigilos anteriores quebrados.</summary>
+        /// <summary>Recomeço num checkpoint: 0..4 nas lajes (o corredor já sobrevivido a partir do 3), 5 no braço erguido.</summary>
         IEnumerator CheckpointStart(int index)
         {
-            world.Frozen = false;
-            player.Motor.Teleport(new Vector3(0f, 0.05f, -4f), Quaternion.identity);
-            world.AssembleAllInstant(player.transform.position);
-            float a = 90f * Mathf.Deg2Rad;   // na frente do jogador (+Z)
-            Vector3 core = new Vector3(Mathf.Cos(a) * tuning.circleRadius, tuning.circleHeight + 17.8f, Mathf.Sin(a) * tuning.circleRadius);
-            boss.RestoreAtSigil(index, core);
-            LookAt(boss.EyePosition);
-            abyssAudio.DroneLevel = 1f;
-            music.Play(index >= 2 ? "music_wrath" : "music_epic");
+            index = Mathf.Clamp(index, 0, AbyssKillZone.ArmCheckpoint);
+            if (index >= 3) hold.MarkCompleted();
+            kill.SetCheckpoint(index);
+            if (index >= AbyssKillZone.ArmCheckpoint)
+            {
+                boss.StartRaised();
+                Physics.SyncTransforms();
+                if (!boss.TryRespawnOnArm()) index = 4;
+            }
+            if (index < AbyssKillZone.ArmCheckpoint)
+            {
+                world.CheckpointPose(index, out Vector3 feet, out Quaternion facing);
+                player.Motor.Teleport(feet + Vector3.up * 0.05f, Quaternion.Euler(0f, facing.eulerAngles.y, 0f));
+                player.Camera.SetLook(facing.eulerAngles.y, 4f);
+                if (index == 4) boss.StartOffering(true);
+                else boss.StartHunting();
+            }
+            else LookAt(boss.Body.Forehead.position);
+            PendingCheckpoint = index;
+            abyssAudio.DroneLevel = 0.8f;
+            music.Play(index >= 4 ? "music_wrath" : "music_epic");
             yield return null;
+            kill.Armed = true;
             hud.FadeTo(0f, 0.8f);
             running = true;
-            GameEvents.RaiseBigMessage("SIGIL " + Roman(index), index == 0 ? "REFLECT THE LIGHT INTO ITS EYES" : "CLIMB AGAIN");
-            if (index == 0) StartCoroutine(TeachGlare(2.5f));
+            GameEvents.RaiseBigMessage("ACT IV", index >= 5 ? "FACE TO FACE" : index == 4 ? "THE HAND" : "CHECKPOINT " + index);
+            if (index == 4) OnOfferStarted();
+        }
+
+        IEnumerator ImpaleStart()
+        {
+            kill.SetCheckpoint(AbyssKillZone.ArmCheckpoint);
+            hold.MarkCompleted();
+            boss.StartRaised();
+            Physics.SyncTransforms();
+            boss.TryRespawnOnArm();
+            yield return null;
+            qte.BeginAtForehead(boss.Body);
+            LookAt(boss.Body.Forehead.position);
+            music.Play("music_wrath");
+            kill.Armed = true;
+            hud.FadeTo(0f, 0.5f);
+            running = true;
         }
 
         IEnumerator DebugEnding()
         {
-            player.Motor.Teleport(new Vector3(0f, 0.05f, -4f), Quaternion.identity);
-            world.AssembleAllInstant(player.transform.position);
-            boss.RestoreAtSigil(2, new Vector3(0f, tuning.circleHeight + 17.8f, 45f));
+            world.CheckpointPose(4, out Vector3 feet, out Quaternion facing);
+            player.Motor.Teleport(feet + Vector3.up * 0.05f, Quaternion.Euler(0f, facing.eulerAngles.y, 0f));
+            boss.StartHunting();
             LookAt(boss.EyePosition);
             yield return null;
             hud.FadeTo(0f, 0.5f);
             running = true;
             yield return new WaitForSeconds(1.5f);
-            OnAllSigilsBroken();
+            OnBossDied();
         }
 
         void LookAt(Vector3 target)
@@ -373,22 +447,8 @@ namespace Wrath.Act4
             d.Normalize();
             float yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
             float pitch = -Mathf.Asin(Mathf.Clamp(d.y, -1f, 1f)) * Mathf.Rad2Deg;
-            player.Camera.SetLook(yaw, Mathf.Clamp(pitch, -60f, 60f));
+            player.Camera.SetLook(yaw, Mathf.Clamp(pitch, -70f, 70f));
         }
-
-        IEnumerator EaseLook(float target, float seconds)
-        {
-            float p0 = player.Camera.Pitch, t = 0f;
-            while (t < seconds)
-            {
-                t += Time.unscaledDeltaTime;
-                float k = Mathf.SmoothStep(0f, 1f, t / seconds);
-                player.Camera.SetLook(player.Camera.Yaw, Mathf.Lerp(p0, target, k));
-                yield return null;
-            }
-        }
-
-        static string Roman(int index) => index <= 0 ? "I" : index == 1 ? "II" : "III";
 
         // =====================================================================
         // Loop
@@ -398,181 +458,111 @@ namespace Wrath.Act4
         {
             if (!ended && WrathInput.PausePressed)
             {
-                if (dead) { ReturnToMenu(); return; }
                 if (!IsPaused) SetPaused(true);
                 else if (!menu.Back()) SetPaused(false);
             }
-            if (WrathInput.RestartPressed && (dead || (IsPaused && !menu.InSubScreen))) Restart();
+            if (WrathInput.RestartPressed)
+            {
+                if (IsPaused && !menu.InSubScreen) Restart();
+                else if (running && !IsPaused && !ended && kill.Armed) kill.RespawnNow();   // R no jogo: volta ao checkpoint
+            }
 
-            if (running && !IsPaused && !dead && !ended) sessionPlayTime += Time.unscaledDeltaTime;
+            if (running && !IsPaused && !ended) sessionPlayTime += Time.unscaledDeltaTime;
 
-            if (!IsPaused && !dead && !ended && Cursor.lockState != CursorLockMode.Locked && UnityEngine.InputSystem.Mouse.current != null
+            if (!IsPaused && !ended && Cursor.lockState != CursorLockMode.Locked && UnityEngine.InputSystem.Mouse.current != null
                 && UnityEngine.InputSystem.Mouse.current.leftButton.wasPressedThisFrame)
                 SetCursorLocked(true);
 
-            if (!running || player == null || dead || ended) return;
+            if (!running || player == null || ended) return;
             UpdateHints();
-
-            // último recurso: caiu fundo demais sem a rede pegar (rede desligada, ilha de resgate longe)
-            if (player.transform.position.y < -320f && !climb.InFrame)
-            {
-                player.Motor.Teleport(new Vector3(0f, 0.1f, 0f), player.transform.rotation);
-                player.Health.TakeDirectDamage(10f);
-                hud.FadeTo(1f, 0.01f, White);
-                hud.FadeTo(0f, 0.8f);
-            }
         }
 
         void UpdateHints()
         {
-            bool aboard = climb.OnColossus;
-            aboardTime = aboard ? aboardTime + Time.deltaTime : 0f;
-            if (!hintAboard && aboardTime > 1.5f)
+            // primeira vez com pelo ao alcance (o muro de pelo depois do corredor)
+            if (!hintFur && climb.GrabAvailable && !climb.IsGripping)
             {
-                hintAboard = true;
-                hud.Hint("RAISE THE SWORD  —  THE LIGHT POINTS TO THE SIGIL", 5f);
+                hintFur = true;
+                hud.Hint("BLACK FUR  —  HOLD  SHIFT  TO GRAB IT", 4f);
             }
-            var s = boss.CurrentSigil;
-            if (!hintStab && aboard && s != null && s.Active && Vector3.Distance(player.EyePosition, s.Center) < 5f)
-            {
-                hintStab = true;
-                hud.Hint("HOLD  LMB  —  CHARGE   ·   RELEASE  —  STAB THE SIGIL", 5f);
-            }
-            if (!hintRaise && sword.Raising) hintRaise = true;
-        }
-
-        /// <summary>Depois da transformação: ensina a erguer a espada e a mirar nos olhos.</summary>
-        IEnumerator TeachGlare(float delay)
-        {
-            yield return new WaitForSeconds(delay);
-            if (dead || ended) yield break;
-            hud.Hint("HOLD  RMB  —  RAISE THE SWORD TO THE LIGHT", 5f);
-            float t = 0f;
-            while (t < 12f && !hintRaise && !dead) { t += Time.deltaTime; yield return null; }
-            yield return new WaitForSeconds(1f);
-            if (dead || ended || boss.Current != ColossusBossController.State.Circling) yield break;
-            hud.Hint("REFLECT THE LIGHT INTO ITS EYES", 5f);
         }
 
         // =====================================================================
         // Eventos
         // =====================================================================
 
-        void OnTransformationFinished()
+        void OnAwakened()
         {
-            GameEvents.RaiseBigMessage("THE COLOSSAL SERAPH", "IT BECAME THE SKY");
+            GameEvents.RaiseBigMessage("THE COLOSSAL SERAPH", "IT WAKES");
             GameEvents.RaiseSubtitle(AngelName, Glossolalia.Line(), 3f);
-            PendingCheckpoint = 0;
-            StartCoroutine(TeachGlare(tuning.glareHintDelay));
+            music.Play("music_epic");
+            abyssAudio.DroneLevel = 0.9f;
         }
 
-        void OnProvoked()
+        void OnCheckpointReached(int index)
         {
-            hud.Pop("IT SEES YOU", UIKit.Crimson, 1.2f);
+            PendingCheckpoint = Mathf.Max(PendingCheckpoint, index);
+            hud.Pop(index >= AbyssKillZone.ArmCheckpoint ? "CHECKPOINT  ·  THE ARM" : "CHECKPOINT", 1.1f);
         }
 
-        void OnPlantedRamp()
+        void OnRespawned(int index)
         {
-            hud.Pop("IT CAME DOWN", Act4HUD.Gold, 1.1f);
-            if (hintRamp) return;
-            hintRamp = true;
-            hud.Hint(tuning.holdToGrip ? "RUN UP THE WING   ·   HOLD  SHIFT  —  GRAB THE GOLDEN RUNES"
-                                       : "RUN UP THE WING   ·   WALK INTO THE GOLDEN RUNES TO CLIMB", 5.5f);
+            if (index == 2 && !hold.Completed) hud.Hint("IN THE CORRIDOR, WHEN IT GRABS YOU: HOLD  SHIFT  UNTIL IT LETS GO", 4f);
+            else if (index == 4 && !boss.ArmRaised) hud.Hint("UP ITS HAND, THEN HOLD  SHIFT  ON THE FUR  —  DON'T LET GO WHEN IT TURNS", 4.5f);
+            else if (index >= AbyssKillZone.ArmCheckpoint) hud.Hint("WAIT FOR ITS GAZE  ·  SPACE  —  LEAP", 3.5f);
+        }
+
+        void OnCorridorInverted() => hud.Pop("UP IS DOWN", 1.4f);
+
+        void OnCorridorSurvived()
+        {
+            hud.Pop("IT LET GO", 1.1f);
+            GameEvents.RaiseSubtitle(AngelName, Glossolalia.Line(), 2.5f);
         }
 
         void OnGripped()
         {
-            if (hintClimb) return;
-            hintClimb = true;
-            hud.Hint(tuning.holdToGrip ? "W A S D  —  CLIMB   ·   SPACE  —  LEAP   ·   WATCH THE RING"
-                                       : "W A S D  —  CLIMB   ·   SPACE  —  LEAP   ·   SHIFT  —  LET GO", 5f);
+            if (hintGrip) return;
+            hintGrip = true;
+            hud.Hint("W A S D  —  CLIMB  ·  SPACE + DIRECTION  —  LUNGE  ·  RELEASE  SHIFT  —  LET GO", 5f);
         }
 
-        void OnShakeStarted()
+        void OnOfferStarted()
         {
-            if (!climb.OnColossus) return;
-            hud.Pop("HOLD ON", Act4HUD.Gold, 1.2f);
-            if (hintShake) return;
-            hintShake = true;
-            hud.Hint(tuning.holdToGrip ? "HOLD  SHIFT  —  DON'T LET GO   ·   STANDING, IT THROWS YOU OFF"
-                   : tuning.restIsSafe ? "STAY ON THE RUNES OR A CREAM PLATE  —  ANYWHERE ELSE IT THROWS YOU OFF"
-                   : "STAY ON THE RUNES  —  STANDING, IT THROWS YOU OFF", 4.5f);
+            if (hintArm) return;
+            hintArm = true;
+            hud.Pop("IT OFFERS ITS HAND", 1.4f);
+            hud.Hint("RUN UP ITS HAND  ·  HOLD  SHIFT  ON THE FUR OF ITS ARM AND CLIMB", 5f);
+            music.Play("music_wrath");
         }
 
-        void OnStaminaEmpty() => hud.Pop("YOUR GRIP FAILS", UIKit.Crimson, 1.1f);
+        void OnArmInverted() => hud.Pop("UP IS DOWN", 1.2f);
 
-        void OnFlung() => hud.Pop("THROWN OFF", UIKit.Crimson, 1f);
-
-        /// <summary>O resgate da escalada devolveu o jogador à última placa de descanso: flash branco curto.</summary>
-        void OnReturned()
+        void OnRaiseStarted()
         {
-            hud.FadeTo(0.85f, 0.05f, White);
-            StartCoroutine(FadeOutLater(0.1f, 0.45f));
-            hud.Pop("CAUGHT", Act4HUD.Cyan, 0.9f);
-            if (hintReturn) return;
-            hintReturn = true;
-            hud.Hint("FALLING OFF BRINGS YOU BACK TO THE LAST CREAM PLATE", 4f);
-        }
-
-        IEnumerator FadeOutLater(float delay, float seconds)
-        {
-            yield return new WaitForSeconds(delay);
-            if (!ended) hud.FadeTo(0f, seconds);
-        }
-
-        void OnStabHit(Sigil s, bool broke)
-        {
-            if (broke) return;
-            int left = Mathf.CeilToInt(s.Health / Mathf.Max(1f, tuning.stabDamage));
-            hud.Pop(left <= 1 ? "ONE MORE" : "DEEPER", Act4HUD.Gold, 0.7f);
-        }
-
-        void OnSigilBroken(int index)
-        {
-            PendingCheckpoint = Mathf.Min(index + 1, 2);
-            player.Health.Heal(tuning.sigilHeal);
-            player.Health.RestoreHardDamage(tuning.sigilHeal);
-            climb.Refill();
-            if (index >= 2) return;   // o último leva ao fim
-            hud.Pop("SIGIL " + Roman(index) + " BROKEN", Act4HUD.Gold, 1.8f);
+            if (!boss.ArmRaised) return;
+            hud.Pop("IT LIFTS YOU TO ITS FACE", 1.6f);
             GameEvents.RaiseSubtitle(AngelName, Glossolalia.Line(), 2.5f);
-            if (index == 0) StartCoroutine(HintLater("NEXT SIGIL: ITS BACK  —  CLIMB ONTO THE PLATE ABOVE, THEN DOWN THE STEPS BEHIND IT", 3f, 6f));
-            else
-            {
-                music.Play("music_wrath");
-                StartCoroutine(HintLater("THE WAY OPENED  —  CLIMB THE RUNES ON YOUR RIGHT UP TO ITS CROWN", 3f, 6f));
-            }
         }
 
-        IEnumerator HintLater(string text, float delay, float duration)
+        void OnShookOff() => hud.Pop("SHAKEN OFF", 0.9f);
+
+        void OnImpaleStarted()
         {
-            yield return new WaitForSeconds(delay);
-            if (!dead && !ended) hud.Hint(text, duration);
+            if (hintMash) return;
+            hintMash = true;
+            hud.Hint("MASH  RMB  —  DRIVE THE SWORD IN", 4f);
         }
 
-        void OnBridgeBuilt(Vector3 at)
-        {
-            if (hintBridge) return;
-            hintBridge = true;
-            hud.Pop("A PATH", Act4HUD.Cyan, 0.9f);
-        }
-
-        void OnCatchSpawned(Vector3 at)
-        {
-            if (hintCatch) return;
-            hintCatch = true;
-            hud.Hint("FALLING IS NOT THE END  —  THE ABYSS CATCHES YOU", 4f);
-        }
-
-        void OnAllSigilsBroken()
+        void OnBossDied()
         {
             if (ended) return;
             ended = true;
             PendingCheckpoint = -1;
+            kill.Armed = false;
             hud.ShowGameplay = false;
             hud.ClearHint();
-            sword.Locked = true;
-            if (boss.Proxy != null) GameEvents.RaiseBossDefeated(boss.Proxy);
+            boss.Freeze();
             music.FadeOut();
             FlushPlayTime();
             var seq = gameObject.AddComponent<BlackHoleEndingSequence>();
@@ -581,21 +571,10 @@ namespace Wrath.Act4
 
         void OnPlayerDied()
         {
-            if (dead || ended) return;
-            dead = true;
-            WrathInput.GameplayEnabled = false;
-            var save = SaveSystem.Active;
-            save.deaths++;
-            FlushPlayTime();
-            StartCoroutine(ShowDeathLater());
-        }
-
-        IEnumerator ShowDeathLater()
-        {
-            TimeController.SlowMotion(0.3f, 1f);
-            yield return new WaitForSecondsRealtime(1.2f);
-            WrathHUD.Instance?.ShowDeath(true);
-            SetCursorLocked(false);
+            // a vida está em GodMode: só por segurança (algum dano que escape) volta ao checkpoint
+            if (ended) return;
+            if (player.Health != null) player.Health.Revive();
+            kill.RespawnNow();
         }
 
         // =====================================================================
@@ -604,7 +583,7 @@ namespace Wrath.Act4
 
         public void SetPaused(bool paused)
         {
-            if (dead || ended) return;
+            if (ended) return;
             IsPaused = paused;
             TimeController.Paused = paused;
             WrathInput.GameplayEnabled = !paused;
@@ -616,8 +595,12 @@ namespace Wrath.Act4
             else GameSettings.Save();
         }
 
-        /// <summary>Tenta de novo a partir do último Sigilo (o mundo é o mesmo: mesma seed).</summary>
-        public void Restart() => LoadScene(SceneManager.GetActiveScene().path, SceneManager.GetActiveScene().buildIndex);
+        /// <summary>Recarrega a cena no último checkpoint (o mundo é o mesmo: mesma seed).</summary>
+        public void Restart()
+        {
+            if (kill != null && PendingCheckpoint >= 0) PendingCheckpoint = Mathf.Max(PendingCheckpoint, kill.Checkpoint);
+            LoadScene(SceneManager.GetActiveScene().path, SceneManager.GetActiveScene().buildIndex);
+        }
 
         public void ReturnToMenu()
         {
