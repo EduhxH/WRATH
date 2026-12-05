@@ -169,6 +169,7 @@ namespace Wrath.Epilogue
         {
             const float LieOffset = -1.38f, SitOffset = -0.78f, SkyPitch = -78f;
             wakingUp = true;
+            Credits().StartMusic();   // a música dos créditos começa já, ainda no preto
             WrathInput.GameplayEnabled = false;
             var cam = player.Camera;
             var motor = player.Motor;
@@ -213,6 +214,7 @@ namespace Wrath.Epilogue
             SetFade(0f);
             ambience.Master = 1f;
             if (flare != null) flare.Fade = 1f;
+            Credits().StartMusic();
             StartCoroutine(StartCreditsLater(1f));
             FinishWakeUp();
         }
@@ -267,13 +269,22 @@ namespace Wrath.Epilogue
             }
         }
 
+        /// <summary>O rolo de créditos, criado escondido: a música dele começa antes do rolo aparecer.</summary>
+        CreditsRoll Credits()
+        {
+            if (credits == null)
+            {
+                credits = CreditsRoll.Create();
+                credits.Completed += () => creditsDone = true;
+            }
+            return credits;
+        }
+
         IEnumerator StartCreditsLater(float delay)
         {
             yield return new WaitForSeconds(delay);
-            if (leaving || credits != null) yield break;
-            credits = CreditsRoll.Create();
-            credits.Completed += () => creditsDone = true;
-            credits.Begin();
+            if (leaving || (credits != null && credits.Running)) yield break;
+            Credits().Begin();
         }
 
         // =====================================================================

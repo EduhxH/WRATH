@@ -61,24 +61,40 @@ namespace Wrath.Epilogue
         {
             Running = true;
             groupTarget = 1f;
-            // a música dos créditos: "eu metaforicamente não sei nadar", de Mariposa Alice (entra e sai com o rolo)
+            StartMusic();   // se o epílogo ainda não começou a música
+        }
+
+        /// <summary>
+        /// A música dos créditos ("eu metaforicamente não sei nadar", de Mariposa Alice), do começo da faixa.
+        /// O epílogo chama logo ao entrar na cena, antes do rolo aparecer; o volume vai subindo aos poucos.
+        /// </summary>
+        public void StartMusic()
+        {
+            if (music != null) return;
             var clip = Resources.Load<AudioClip>("Audio/music/music_credits");
-            if (clip != null && music == null)
-            {
-                music = gameObject.AddComponent<AudioSource>();
-                music.clip = clip;
-                music.playOnAwake = false;
-                music.spatialBlend = 0f;
-                music.priority = 0;
-                music.volume = 0f;
-                music.Play();
-            }
+            if (clip == null) return;
+            music = gameObject.AddComponent<AudioSource>();
+            music.clip = clip;
+            music.playOnAwake = false;
+            music.loop = false;
+            music.spatialBlend = 0f;
+            music.priority = 0;
+            music.volume = 0f;
+            music.time = 0f;
+            music.Play();
+            musicTime = 0f;
         }
 
         AudioSource music;
+        float musicTime, musicFade = 1f;
+        bool musicOut;
         Image blackout;
 
-        public void FadeOut() => groupTarget = 0f;
+        public void FadeOut()
+        {
+            groupTarget = 0f;
+            musicOut = true;   // a música some junto
+        }
 
         void Build()
         {
@@ -214,7 +230,14 @@ namespace Wrath.Epilogue
             float dt = TimeController.Paused ? 0f : Time.unscaledDeltaTime;
             groupAlpha = Mathf.MoveTowards(groupAlpha, groupTarget, dt / 2.5f);
             group.alpha = groupAlpha;
-            if (music != null) music.volume = Mathf.Clamp01(GameSettings.Current.musicVolume) * groupAlpha * Mathf.Lerp(0.3f, 1f, Smooth(0f, 0.55f, Progress));   // vai ficando mais alta
+            if (music != null)
+            {
+                // entra em 1,5 s e vai subindo devagar: 40% no começo, cheia lá pelos 45 s; some ao sair
+                musicTime += dt;
+                musicFade = Mathf.MoveTowards(musicFade, musicOut ? 0f : 1f, Time.unscaledDeltaTime / 2.5f);
+                float rise = Mathf.Clamp01(musicTime / 1.5f) * Mathf.Lerp(0.4f, 1f, Smooth(0f, 45f, musicTime));
+                music.volume = Mathf.Clamp01(GameSettings.Current.musicVolume) * rise * musicFade;
+            }
             float dark = Smooth(0.03f, 0.35f, Progress);
             if (blackout != null) blackout.color = new Color(0f, 0f, 0f, dark);
             if (dark >= 0.99f && !TimeController.Paused) WrathInput.GameplayEnabled = false;   // no preto, o jogador para
