@@ -121,9 +121,9 @@ namespace Wrath.Act4
                 for (int j = 0; j < ny; j++)
                     for (int i = 0; i < nx; i++)
                     {
-                        int a = start + j * row + i, b = a + row;
-                        tri.Add(a); tri.Add(b); tri.Add(a + 1);
-                        tri.Add(a + 1); tri.Add(b); tri.Add(b + 1);
+                        int a0 = start + j * row + i, b0 = a0 + row;
+                        tri.Add(a0); tri.Add(b0); tri.Add(a0 + 1);
+                        tri.Add(a0 + 1); tri.Add(b0); tri.Add(b0 + 1);
                     }
             }
             // aletas horizontais (silhueta vista de cima/de baixo) e verticais (vista de lado)

@@ -15,8 +15,8 @@ namespace Wrath.EditorTools
 {
     /// <summary>
     /// Menu WRATH no editor, Ato 4 "Up is Down" e o epílogo no vale:
-    ///  - Criar Ato 4: céu pastel infinito (AbyssAtmosphere + sol de bruma), pós-processamento claro, jogador e o
-    ///    Act4Director. O mundo de blocos, o Anjo/Colosso, a escalada e a espada são montados em runtime pelo diretor.
+    ///  - Criar Ato 4: céu de papel infinito (AbyssAtmosphere + sol), pós-processamento em tinta (saturação −100), jogador
+    ///    e o Act4Director. A espiral, o Serafim Colosso, a escalada e o QTE da espada são montados em runtime pelo diretor.
     ///    Se o epílogo ainda não existe, ele é criado junto (o fim do Ato 4 carrega o vale em segundo plano).
     ///  - Criar Epílogo: o vale ao entardecer (ValleyBuilder gera em runtime; a luz, o céu e a névoa ficam salvos na
     ///    cena), jogador sem armas no ponto de acordar e o EpilogueDirector.
@@ -137,7 +137,7 @@ namespace Wrath.EditorTools
                 EditorUtility.DisplayProgressBar("WRATH", "Montando o Ato 4...", 0.4f);
                 var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-                // sol de bruma + céu pastel (o AbyssAtmosphere reaplica tudo em jogo e escreve as globais dos shaders)
+                // sol + céu de papel (o AbyssAtmosphere reaplica tudo em jogo e escreve as globais dos shaders)
                 var sun = new GameObject("Sun").AddComponent<Light>();
                 sun.type = LightType.Directional;
                 sun.shadows = LightShadows.Soft;
@@ -188,8 +188,8 @@ namespace Wrath.EditorTools
                 AppendToBuildSettings(Act4Path);
                 Selection.activeGameObject = directorGo;
                 Debug.Log("[WRATH] Ato 4 criado em " + Act4Path + ". Aperte Play (ou WRATH > Jogar Ato 4). No Act4Director: " +
-                          "'Skip Intro' começa na praça com o Colosso formado, 'Debug Start Sigil' (0-2) começa num Sigilo e " +
-                          "'Debug Ending' vai direto ao buraco negro e ao epílogo.");
+                          "'Skip Intro' começa já em pé na laje de partida e 'Debug Start' começa num ponto do ato " +
+                          "(checkpoints C0-C4, C5 no braço erguido, Impale com a espada já cravada, Ending direto no buraco negro).");
             }
             finally
             {
@@ -198,8 +198,9 @@ namespace Wrath.EditorTools
         }
 
         /// <summary>
-        /// Claro e pastel (referências 1-2): bloom largo nos brilhos ciano dos blocos e no sol de bruma, tonemapping
-        /// neutro (não amarela o branco), contraste baixo, vinheta leve azul-petróleo, aberração cromática mínima.
+        /// Tinta e papel: bloom largo nos brancos que brilham (olhos, anel do buraco negro), tonemapping neutro (não
+        /// amarela o branco), toda a cor tirada (saturação −100) e contraste alto, vinheta preta, aberração mínima.
+        /// Os mesmos valores que o Act4Director.ApplyInkGrade força em jogo.
         /// </summary>
         static VolumeProfile Act4PostFx()
         {
@@ -208,16 +209,16 @@ namespace Wrath.EditorTools
             bloom.threshold.Override(1f);
             bloom.intensity.Override(0.85f);
             bloom.scatter.Override(0.72f);
-            bloom.tint.Override(new Color(1f, 0.97f, 0.92f));
+            bloom.tint.Override(Color.white);
             Get<Tonemapping>(profile).mode.Override(TonemappingMode.Neutral);
             var color = Get<ColorAdjustments>(profile);
             color.postExposure.Override(0f);
-            color.contrast.Override(6f);
-            color.saturation.Override(4f);
+            color.contrast.Override(22f);
+            color.saturation.Override(-100f);
             color.colorFilter.Override(Color.white);
             var vignette = Get<Vignette>(profile);
-            vignette.color.Override(new Color(0.05f, 0.16f, 0.2f));
-            vignette.intensity.Override(0.18f);
+            vignette.color.Override(Color.black);
+            vignette.intensity.Override(0.28f);
             vignette.smoothness.Override(0.6f);
             Get<ChromaticAberration>(profile).intensity.Override(0.03f);
             Get<LensDistortion>(profile).intensity.Override(0f);
