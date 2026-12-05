@@ -1,0 +1,170 @@
+{
+ "act3/choir_loop": {
+  "peak50ms": 0.2524,
+  "rms": 0.2201
+ },
+ "act3/glass": {
+  "peak50ms": 0.2634,
+  "rms": 0.0954
+ },
+ "act3/heartbeat": {
+  "peak50ms": 0.4844,
+  "rms": 0.185
+ },
+ "act3/land": {
+  "peak50ms": 0.361,
+  "rms": 0.1616
+ },
+ "act3/ring": {
+  "peak50ms": 0.5757,
+  "rms": 0.2186
+ },
+ "act3/rumble": {
+  "peak50ms": 0.3351,
+  "rms": 0.1937
+ },
+ "act3/scream": {
+  "peak50ms": 0.8061,
+  "rms": 0.6612
+ },
+ "act3/shatter": {
+  "peak50ms": 0.2739,
+  "rms": 0.0862
+ },
+ "act3/slide_loop": {
+  "peak50ms": 0.1709,
+  "rms": 0.153
+ },
+ "act3/step": {
+  "peak50ms": 0.1976,
+  "rms": 0.1194
+ },
+ "act3/stoneburst": {
+  "peak50ms": 0.3404,
+  "rms": 0.1271
+ },
+ "act3/swell": {
+  "peak50ms": 0.3511,
+  "rms": 0.134
+ },
+ "act3/thud": {
+  "peak50ms": 0.4121,
+  "rms": 0.1841
+ },
+ "act3/whoosh": {
+  "peak50ms": 0.2975,
+  "rms": 0.1617
+ },
+ "act3/wind_loop": {
+  "peak50ms": 0.2813,
+  "rms": 0.2195
+ },
+ "act4/beam_loop": {
+  "peak50ms": 0.3744,
+  "rms": 0.2908
+ },
+ "act4/chime_00": {
+  "peak50ms": 0.3913,
+  "rms": 0.1347
+ },
+ "act4/clack": {
+  "peak50ms": 0.1348,
+  "rms": 0.0607
+ },
+ "act4/drone_loop": {
+  "peak50ms": 0.3953,
+  "rms": 0.2584
+ },
+ "act4/flap": {
+  "peak50ms": 0.3083,
+  "rms": 0.1304
+ },
+ "act4/geyser": {
+  "peak50ms": 0.3044,
+  "rms": 0.1323
+ },
+ "act4/glare": {
+  "peak50ms": 0.2796,
+  "rms": 0.1458
+ },
+ "act4/grab": {
+  "peak50ms": 0.1455,
+  "rms": 0.0817
+ },
+ "act4/groan": {
+  "peak50ms": 0.1935,
+  "rms": 0.1636
+ },
+ "act4/gust": {
+  "peak50ms": 0.2724,
+  "rms": 0.1543
+ },
+ "act4/hum_loop": {
+  "peak50ms": 0.3448,
+  "rms": 0.2818
+ },
+ "act4/impact": {
+  "peak50ms": 0.3315,
+  "rms": 0.11
+ },
+ "act4/implode": {
+  "peak50ms": 0.3949,
+  "rms": 0.1847
+ },
+ "act4/reveal": {
+  "peak50ms": 0.3173,
+  "rms": 0.2103
+ },
+ "act4/roar": {
+  "peak50ms": 0.7595,
+  "rms": 0.5715
+ },
+ "act4/rumble_loop": {
+  "peak50ms": 0.4109,
+  "rms": 0.2546
+ },
+ "act4/scrape": {
+  "peak50ms": 0.1919,
+  "rms": 0.1229
+ },
+ "act4/shatter": {
+  "peak50ms": 0.2611,
+  "rms": 0.0693
+ },
+ "act4/slide": {
+  "peak50ms": 0.2542,
+  "rms": 0.1827
+ },
+ "act4/stab": {
+  "peak50ms": 0.2804,
+  "rms": 0.08
+ },
+ "act4/whistle": {
+  "peak50ms": 0.2659,
+  "rms": 0.1665
+ },
+ "act4/wind_loop": {
+  "peak50ms": 0.2823,
+  "rms": 0.1488
+ },
+ "epilogue/bird_01": {
+  "peak50ms": 0.5283,
+  "rms": 0.1923
+ },
+ "epilogue/bird_02": {
+  "peak50ms": 0.4032,
+  "rms": 0.1646
+ },
+ "epilogue/bird_03": {
+  "peak50ms": 0.5474,
+  "rms": 0.2636
+ },
+ "epilogue/breeze_loop": {
+  "peak50ms": 0.2554,
+  "rms": 0.1354
+ },
+ "epilogue/stream_loop": {
+  "peak50ms": 0.2721,
+  "rms": 0.1674
+ }
+}

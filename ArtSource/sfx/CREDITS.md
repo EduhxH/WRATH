@@ -1,6 +1,6 @@
 # Recorded sound effects
 
-All from [Freesound](https://freesound.org), all **CC0** (public domain). Trimmed, cut and leveled by `import_recorded.py`. The other files in `Resources/Audio` are synthesized by `make_game_sfx.py`.
+All from [Freesound](https://freesound.org), all **CC0** (public domain). Trimmed, cut and leveled by `import_recorded.py`. The other files in `Resources/Audio` are synthesized by `make_game_sfx.py`; the `act3/`, `act4/` and `epilogue/` files replace sounds that Act 3 and Act 4 synthesize in code (ChaseSynth, AbyssSynth), and the sounds without a file there are still synthesized.
 
 | File (`Resources/Audio/...`) | Source | Author |
 |---|---|---|
@@ -58,3 +58,42 @@ All from [Freesound](https://freesound.org), all **CC0** (public domain). Trimme
 | `gore/gib_bounce_03.wav` | [Wet Splat 1.mp3](https://freesound.org/people/nebulasnails/sounds/495118/) | nebulasnails |
 | `ui/ui_hitmarker_01.wav` | [Hitmarker Sound Effect](https://freesound.org/people/User391915396/sounds/570335/) | User391915396 |
 | `ui/ui_kill_01.wav` | [BreakingNeck.wav](https://freesound.org/people/cinevid/sounds/144159/) | cinevid |
+| `act3/rumble_01.wav` | [earth rumble.wav](https://freesound.org/people/Reitanna/sounds/217657/) | Reitanna |
+| `act3/stoneburst_01.wav` | [Big falling debris (crash)](https://freesound.org/people/xkeril/sounds/703247/) | xkeril |
+| `act3/stoneburst_02.wav` | [Fall debris (crash)](https://freesound.org/people/xkeril/sounds/703248/) | xkeril |
+| `act3/shatter_01.wav` | [breaking_concrete](https://freesound.org/people/zatar/sounds/755522/) | zatar |
+| `act3/thud_01.wav` | [Body fall_01.wav](https://freesound.org/people/deleted_user_2104797/sounds/346695/) | deleted_user_2104797 |
+| `act3/whoosh_01.wav` | [quick woosh](https://freesound.org/people/florianreichelt/sounds/683101/) | florianreichelt |
+| `act3/whoosh_02.wav` | [swoosh](https://freesound.org/people/Halgrimm/sounds/169867/) | Halgrimm |
+| `act3/scream_01.wav` | [Demonic Woman Scream.wav](https://freesound.org/people/nick121087/sounds/333832/) | nick121087 |
+| `act3/glass_01.wav` | [Glass Break](https://freesound.org/people/avrahamy/sounds/141563/) | avrahamy |
+| `act3/step_01.wav` | [Footsteps Gravel Running-Stop](https://freesound.org/people/KikeVilaplana/sounds/436525/) | KikeVilaplana |
+| `act3/step_02.wav` | [Footsteps Gravel Running-Stop](https://freesound.org/people/KikeVilaplana/sounds/436525/) | KikeVilaplana |
+| `act3/step_03.wav` | [Footsteps Gravel Running-Stop](https://freesound.org/people/KikeVilaplana/sounds/436525/) | KikeVilaplana |
+| `act3/step_04.wav` | [Footsteps Gravel Running-Stop](https://freesound.org/people/KikeVilaplana/sounds/436525/) | KikeVilaplana |
+| `act3/land_01.wav` | [Human jumping down to gravel w/ impact](https://freesound.org/people/DeqstersLab/sounds/819656/) | DeqstersLab |
+| `act3/heartbeat_01.wav` | [Four Heartbeats HQ_BeatSmith.wav](https://freesound.org/people/Lunardrive/sounds/22416/) | Lunardrive |
+| `act3/wind_loop_01.wav` | [Halloween - Graveyard At Night Howling Wind.mp3](https://freesound.org/people/mistersherlock/sounds/159509/) | mistersherlock |
+| `act4/clack_01.wav` | [two large cobblestone blocks](https://freesound.org/people/jobel0092/sounds/268055/) | jobel0092 |
+| `act4/clack_02.wav` | [two large cobblestone blocks](https://freesound.org/people/jobel0092/sounds/268055/) | jobel0092 |
+| `act4/clack_03.wav` | [two large cobblestone blocks](https://freesound.org/people/jobel0092/sounds/268055/) | jobel0092 |
+| `act4/slide_01.wav` | [Stone Slab Door Grinding - Heavy Rock Scrape (Mono)](https://freesound.org/people/NahuelMartinez/sounds/844329/) | NahuelMartinez |
+| `act4/flap_01.wav` | [Wing Flap 1.wav](https://freesound.org/people/_stubb/sounds/389634/) | _stubb |
+| `act4/flap_02.wav` | [Wing Flap 2.wav](https://freesound.org/people/_stubb/sounds/389633/) | _stubb |
+| `act4/roar_01.wav` | [cloverfield roar.wav](https://freesound.org/people/icyjim/sounds/476083/) | icyjim |
+| `act4/groan_01.wav` | [Cracking Earthquake (cracking soil, cracking stone)](https://freesound.org/people/uagadugu/sounds/222521/) | uagadugu |
+| `act4/shatter_01.wav` | [Shattering Chandelier.mp3](https://freesound.org/people/matt_ratz/sounds/541601/) | matt_ratz |
+| `act4/gust_01.wav` | [Wind Gust](https://freesound.org/people/crashoverride6/sounds/146932/) | crashoverride6 |
+| `act4/impact_01.wav` | [impact-stone-heavy.wav](https://freesound.org/people/kasparsj/sounds/513694/) | kasparsj |
+| `act4/grab_01.wav` | [Move Stone Rune 1](https://freesound.org/people/qubodup/sounds/743243/) | qubodup |
+| `act4/scrape_01.wav` | [Climbing a rock, shoes and hands](https://freesound.org/people/YannSauvin/sounds/816743/) | YannSauvin |
+| `act4/scrape_02.wav` | [Climbing a rock, shoes and hands](https://freesound.org/people/YannSauvin/sounds/816743/) | YannSauvin |
+| `act4/scrape_03.wav` | [Climbing a rock, shoes and hands](https://freesound.org/people/YannSauvin/sounds/816743/) | YannSauvin |
+| `act4/scrape_04.wav` | [Climbing a rock, shoes and hands](https://freesound.org/people/YannSauvin/sounds/816743/) | YannSauvin |
+| `act4/wind_loop_01.wav` | [foreboding wind.wav](https://freesound.org/people/squashy555/sounds/397947/) | squashy555 |
+| `act4/rumble_loop_01.wav` | [EARTHQUAKE OR DISTANT SPACE SHUTTLE RUMBLE.WAV](https://freesound.org/people/metrostock99/sounds/203281/) | metrostock99 |
+| `epilogue/stream_loop_01.wav` | [Creek 06 (loop)](https://freesound.org/people/VKProduktion/sounds/231536/) | VKProduktion |
+| `epilogue/breeze_loop_01.wav` | [a gentle breeze, wind 3](https://freesound.org/people/mario1298/sounds/181252/) | mario1298 |
+| `epilogue/bird_01.wav` | [Birds chirping 04](https://freesound.org/people/swiftoid/sounds/182500/) | swiftoid |
+| `epilogue/bird_02.wav` | [Birds chirping 04](https://freesound.org/people/swiftoid/sounds/182500/) | swiftoid |
+| `epilogue/bird_03.wav` | [Birds chirping 04](https://freesound.org/people/swiftoid/sounds/182500/) | swiftoid |
