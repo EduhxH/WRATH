@@ -15,30 +15,31 @@ namespace Wrath.Core
     public static class VoiceLines
     {
         public const string Guide = "THE LIGHT";
-        public const string Angel = "THE SERAPH";
+        public const string Angel = "THE FIRST FALLEN";   // o mesmo nome da barra do chefe no Ato 2 e do Ato 4
 
-        static readonly Dictionary<string, (string who, string text)> Lines = new Dictionary<string, (string, string)>
+        /// <summary>chave → (quem fala, legenda, segundos até o fim da última palavra; o resto do arquivo é eco/trovão).</summary>
+        static readonly Dictionary<string, (string who, string text, float words)> Lines = new Dictionary<string, (string, string, float)>
         {
             // Ato 1-2: a luz-guia
-            { "guide_wake", (Guide, "Wake, pilgrim. You are not made to sleep here. Follow my light. Stay close. The dark here is hungry. This way, pilgrim. There, the relics of the faithful. Take them. They were left for you. Good. Feel how the blade answers you. It knows what you must do. Now the well. Do not be afraid of the water. It only shows the truth. Breathe, pilgrim, and go down.") },
-            { "guide_fallen", (Guide, "There it is. A fallen one. Strike it down. Heaven is watching.") },
+            { "guide_wake", (Guide, "Wake, pilgrim. You were not made to sleep here. Follow my light.", 5.5f) },
+            { "guide_fallen", (Guide, "There it is. A fallen one. Strike it down. Heaven is watching.", 5.3f) },
             // Ato 3: a perseguição
-            { "angel_run_pilgrim", (Angel, "You cut my wings... in the house of the Lord. Now... run. RUN... PILGRIM! Run... and SEE... where your master... LEADS you!") },
-            { "angel_hear_heart", (Angel, "I can hear your heart, pilgrim.") },
-            { "angel_every_road", (Angel, "Every road you take... he paved for you.") },
-            { "angel_closer", (Angel, "Closer. Always closer.") },
-            { "angel_kneel", (Angel, "KNEEL!") },
-            { "angel_up_is_down", (Angel, "Up is down for you now. You lost the way to Heaven... long ago.") },
-            { "angel_rest", (Angel, "Rest. The deceiver will not have you tonight.") },
-            { "angel_go_then", (Angel, "Go, then. I will wait for you... where the sky ends.") },
+            { "angel_run_pilgrim", (Angel, "You cut my wings... in the house of the Lord. Now... run. RUN... PILGRIM! Run... and SEE... where your master... LEADS you!", 15.1f) },
+            { "angel_hear_heart", (Angel, "I can hear your heart, pilgrim.", 3.4f) },
+            { "angel_every_road", (Angel, "Every road you take... he paved for you.", 4.4f) },
+            { "angel_closer", (Angel, "Closer. Always closer.", 3.2f) },
+            { "angel_kneel", (Angel, "KNEEL!", 1.3f) },
+            { "angel_up_is_down", (Angel, "Up is down for you now. You lost the way to Heaven... long ago.", 6.4f) },
+            { "angel_rest", (Angel, "Rest. The deceiver will not have you tonight.", 3.4f) },
+            { "angel_go_then", (Angel, "Go, then. I will wait for you... where the sky ends.", 5.5f) },
             // Ato 4: o Colosso
-            { "angel_look_at_me", (Angel, "Look at me, pilgrim. This is what you were sent to kill.") },
-            { "angel_sky_now", (Angel, "I am the sky now. Climb... if your faith can carry you.") },
-            { "angel_off_me", (Angel, "OFF ME, VERMIN!") },
-            { "angel_cling", (Angel, "You cling to me... like sin. That light was older than your world!") },
-            { "angel_laughing", (Angel, "Can you not hear him laughing? Below you. Always below you.") },
-            { "angel_blind", (Angel, "You blind me with my own light?!") },
-            { "angel_nine", (Angel, "Nine of us... and still you do not see... whose hand holds the blade.") },
+            { "angel_look_at_me", (Angel, "Look at me, pilgrim. This is what you were sent to kill.", 4.1f) },
+            { "angel_sky_now", (Angel, "I am the sky now. Climb... if your faith can carry you.", 6.1f) },
+            { "angel_off_me", (Angel, "OFF ME, VERMIN!", 1.7f) },
+            { "angel_cling", (Angel, "You cling to me... like sin.", 3.0f) },
+            { "angel_laughing", (Angel, "Can you not hear him laughing? Below you. Always below you.", 6.7f) },
+            { "angel_blind", (Angel, "You blind me with my own light?!", 3.3f) },
+            { "angel_nine", (Angel, "Nine of us... and still you do not see... whose hand holds the blade.", 5.7f) },
         };
 
         /// <summary>
@@ -48,7 +49,7 @@ namespace Wrath.Core
         /// </summary>
         static readonly Dictionary<string, (float end, (float t, string text)[] cues)> Timing = new Dictionary<string, (float, (float, string)[])>
         {
-            { "guide_wake", (32.90f, new[] { (0.00f, "Wake, pilgrim."), (1.88f, "You are not made to sleep here."), (4.34f, "Follow my light."), (6.22f, "Stay close."), (7.62f, "The dark here is hungry."), (10.26f, "This way, pilgrim."), (12.72f, "There, the relics of the faithful."), (15.64f, "Take them."), (16.60f, "They were left for you."), (18.66f, "Good."), (19.52f, "Feel how the blade answers you."), (21.94f, "It knows what you must do."), (24.38f, "Now the well."), (25.62f, "Do not be afraid of the water."), (28.02f, "It only shows the truth."), (30.62f, "Breathe, pilgrim, and go down.") }) },
+            { "guide_wake", (5.10f, new[] { (0.00f, "Wake, pilgrim."), (1.88f, "You were not made to sleep here."), (4.34f, "Follow my light.") }) },
             { "guide_fallen", (4.94f, new[] { (0.16f, "There it is."), (1.34f, "A fallen one."), (2.86f, "Strike it down."), (4.06f, "Heaven is watching.") }) },
             { "angel_run_pilgrim", (14.72f, new[] { (0.00f, "You cut my wings..."), (1.78f, "in the house of the Lord."), (5.20f, "Now... run."), (8.06f, "RUN..."), (9.68f, "PILGRIM!"), (10.94f, "Run... and SEE..."), (12.24f, "where your master..."), (13.60f, "LEADS you!") }) },
             { "angel_hear_heart", (2.96f, new[] { (0.00f, "I can hear your heart, pilgrim.") }) },
@@ -61,7 +62,7 @@ namespace Wrath.Core
             { "angel_look_at_me", (3.78f, new[] { (0.08f, "Look at me, pilgrim."), (1.80f, "This is what you were sent to kill.") }) },
             { "angel_sky_now", (5.84f, new[] { (0.16f, "I am the sky now."), (2.68f, "Climb... if your faith can carry you.") }) },
             { "angel_off_me", (1.28f, new[] { (0.16f, "OFF ME, VERMIN!") }) },
-            { "angel_cling", (6.02f, new[] { (0.10f, "You cling to me..."), (1.50f, "like sin."), (3.56f, "That light was older than your world!") }) },
+            { "angel_cling", (2.62f, new[] { (0.10f, "You cling to me..."), (1.50f, "like sin.") }) },
             { "angel_laughing", (6.40f, new[] { (0.12f, "Can you not hear him laughing?"), (2.74f, "Below you."), (4.40f, "Always below you.") }) },
             { "angel_blind", (2.98f, new[] { (0.16f, "You blind me with my own light?!") }) },
             { "angel_nine", (5.22f, new[] { (0.08f, "Nine of us..."), (1.54f, "and still you do not see..."), (3.24f, "whose hand holds the blade.") }) },
@@ -90,7 +91,7 @@ namespace Wrath.Core
         }
 
         /// <summary>Alguém está falando (até ~o fim das palavras; o eco pode continuar).</summary>
-        public static bool Busy => Time.time < busyUntil;
+        public static bool Busy => Time.unscaledTime < busyUntil;
 
         /// <summary>
         /// Multiplicador de volume para tudo que não é fala: 1 normal, DuckLevel enquanto alguém fala (desce em DuckAttack s,
@@ -104,7 +105,7 @@ namespace Wrath.Core
                 {
                     duckFrame = Time.frameCount;
                     float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
-                    bool talking = Time.time < duckUntil;
+                    bool talking = Time.unscaledTime < duckUntil;
                     duck = Mathf.MoveTowards(duck, talking ? DuckLevel : 1f, dt * (1f - DuckLevel) / (talking ? DuckAttack : DuckRelease));
                 }
                 return duck;
@@ -115,7 +116,7 @@ namespace Wrath.Core
         public static float Say(string key, bool interrupt = true, float cooldown = 0f, string speaker = null)
         {
             if (!Lines.TryGetValue(key, out var line)) { Debug.LogWarning("[WRATH] fala desconhecida: " + key); return 0f; }
-            float now = Time.time;
+            float now = Time.unscaledTime;   // tempo real: a câmera lenta não deixa a voz mais lenta
             if (!interrupt && Busy) return 0f;
             if (cooldown > 0f && lastSaid.TryGetValue(key, out float last) && now - last < cooldown) return 0f;
             var clip = Resources.Load<AudioClip>(Sfx.Folder + "voice/" + key);
@@ -123,7 +124,7 @@ namespace Wrath.Core
 
             Sfx.Stop(current, 0.15f);
             current = Sfx.Play2D("voice/" + key, 1f, 1f, pitchJitter: 0f, maxInstances: 1, priority: 0, minInterval: 0f);
-            float words = Mathf.Max(1.5f, clip.length * (key.StartsWith("guide") ? 0.82f : 0.65f));   // o resto é eco
+            float words = Mathf.Min(line.words, clip.length);
             busyUntil = now + words;
             duckUntil = now + words + DuckHold;
             lastSaid[key] = now;
@@ -133,6 +134,44 @@ namespace Wrath.Core
             return words;
         }
 
+        /// <summary>
+        /// Língua dos anjos (Ato 2): frases gravadas numa língua inventada, com a mesma voz e o mesmo tratamento do Anjo.
+        /// A legenda é a que o chamador passa (as letras gregas do Glossolalia). "tongue_calm" escolhe uma das calmas
+        /// em rodízio; as outras chaves são uma frase só. Devolve 0 se o arquivo não existe (o chamador usa o som antigo).
+        /// </summary>
+        public static float SayTongue(string key, string speaker, string subtitle)
+        {
+            if (key == "tongue_calm")
+            {
+                rotation.TryGetValue(key, out int i);
+                rotation[key] = i + 1;
+                key = i % 2 == 0 ? "tongue_calm_01" : "tongue_calm_02";
+            }
+            if (!TongueWords.TryGetValue(key, out float wordsEnd)) return 0f;
+            var clip = Resources.Load<AudioClip>(Sfx.Folder + "voice/" + key);
+            if (clip == null) return 0f;
+            float now = Time.unscaledTime;
+            Sfx.Stop(current, 0.15f);
+            current = Sfx.Play2D("voice/" + key, 1f, 1f, pitchJitter: 0f, maxInstances: 1, priority: 0, minInterval: 0f);
+            float words = Mathf.Min(wordsEnd, clip.length);
+            busyUntil = now + words;
+            duckUntil = now + words + DuckHold;
+            if (WrathHUD.Instance != null) GameEvents.RaiseSubtitle(speaker, subtitle, words + 1.2f);
+            else VoiceSubtitles.Show(speaker, subtitle, words + 1.2f);
+            return words;
+        }
+
+        /// <summary>Segundos até o fim da última palavra de cada frase da língua dos anjos (medidos na gravação).</summary>
+        static readonly Dictionary<string, float> TongueWords = new Dictionary<string, float>
+        {
+            { "tongue_calm_01", 6.6f },
+            { "tongue_calm_02", 4.4f },
+            { "tongue_rage_01", 4.3f },
+            { "tongue_rage_02", 3.8f },
+            { "tongue_judgement", 4.4f },
+            { "tongue_summon", 3.8f },
+        };
+
         /// <summary>Uma das falas, em rodízio (não repete a última). cooldown vale para o grupo.</summary>
         public static float SayOneOf(bool interrupt, float cooldown, params string[] keys) => SayOneOf(null, interrupt, cooldown, keys);
 
@@ -141,7 +180,7 @@ namespace Wrath.Core
         {
             if (keys.Length == 0) return 0f;
             string group = string.Join("|", keys);
-            float now = Time.time;
+            float now = Time.unscaledTime;
             if (cooldown > 0f && lastSaid.TryGetValue(group, out float last) && now - last < cooldown) return 0f;
             if (!interrupt && Busy) return 0f;
             rotation.TryGetValue(group, out int i);
@@ -249,8 +288,8 @@ namespace Wrath.Core
             group.blocksRaycasts = false;
             speaker = UIKit.Text(UIKit.Rect("Speaker", sub, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 30f)),
                 "", 22, TextAnchor.MiddleCenter, UIKit.Blood, false);
-            line = UIKit.Text(UIKit.Rect("Line", sub, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -10f), new Vector2(0f, 60f)),
-                "", 32, TextAnchor.MiddleCenter, Color.white, false);
+            line = UIKit.Text(UIKit.Rect("Line", sub, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -34f), new Vector2(0f, 80f)),
+                "", 32, TextAnchor.UpperCenter, Color.white, false);   // até 2 linhas, logo abaixo do nome
             line.horizontalOverflow = HorizontalWrapMode.Wrap;
             return this;
         }

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Wrath.Core;
 
 namespace Wrath.Act3
 {
@@ -27,8 +28,11 @@ namespace Wrath.Act3
             rng = new System.Random(4242);
         }
 
+        /// <summary>Gravação em Resources/Audio/act3/ (RecordedClips) ou, sem arquivo, o som sintetizado.</summary>
         public static AudioClip Get(ChaseSfx s)
         {
+            var rec = RecordedClips.Get("act3/" + s.ToString().ToLowerInvariant());
+            if (rec != null) return rec;
             if (Cache.TryGetValue(s, out var c) && c != null) return c;
             float[] d;
             switch (s)
@@ -51,9 +55,9 @@ namespace Wrath.Act3
             return c;
         }
 
-        public static AudioClip Wind => wind != null ? wind : (wind = Make("Act3_Wind", WindLoop()));
-        public static AudioClip SlideLoop => slide != null ? slide : (slide = Make("Act3_Slide", SlideFriction()));
-        public static AudioClip Choir => choir != null ? choir : (choir = Make("Act3_Choir", ChoirLoop()));
+        public static AudioClip Wind => RecordedClips.Get("act3/wind_loop") ?? (wind != null ? wind : (wind = Make("Act3_Wind", WindLoop())));
+        public static AudioClip SlideLoop => RecordedClips.Get("act3/slide_loop") ?? (slide != null ? slide : (slide = Make("Act3_Slide", SlideFriction())));
+        public static AudioClip Choir => RecordedClips.Get("act3/choir_loop") ?? (choir != null ? choir : (choir = Make("Act3_Choir", ChoirLoop())));
 
         // =====================================================================
         // Ferramentas

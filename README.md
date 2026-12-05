@@ -298,11 +298,13 @@ The Mirror Water transition borrows existing sounds for now: `player/heartbeat_l
 
 The sword's air combo also borrows sounds: `weapons/sword_swing_03` pitched down for the launcher and the aerial slam, `weapons/sword_thrust_release` pitched up when the launcher connects, `enemies/husk_growl` pitched up when a Husk is launched, `weapons/sword_hit_flesh` on the downward cut and `player/slam_impact` (3D) when the enemy hits the ground. Dedicated sounds would fit better: a launcher whoosh, a downward cut, flesh hitting stone. The keys are in `AerialCombat.cs`, `SwordOfEden.cs` (`StartLauncher`, `PlayHelmBreaker`), `HuskEnemy.OnLaunched` and `JuggleBody.SpikeImpact`.
 
-Act 3 has its own audio on top of that: `Scripts/Act3/ChaseAudio.cs` plays the industrial track and the thunder, and `ChaseSynth.cs` synthesizes the chase sound effects (stone, wind, the angel's scream).
+Act 3 has its own audio on top of that: `Scripts/Act3/ChaseAudio.cs` plays the industrial track and the thunder, and `ChaseSynth.cs` gives the chase sound effects (stone, wind, the angel's scream).
 
 The death screen synthesizes its own audio (`Scripts/Core/DeathSynth.cs`): the "Embers" loop (D minor, 72 BPM, 8 bars: organ chords, bass, a music-box melody with echo and a low bell every 2 bars), the per-letter voice blips, and the crack, shatter and re-ignite effects. It plays `ui/ui_death_screen` at the cut to black. Everything is rendered on a worker thread when a level opens. To use recorded files instead, return your `AudioClip` from `DeathSynth.Get`, `Voice` or `MusicClip`.
 
 Act 4 and the epilogue synthesize all their sounds in code (`Scripts/Act4/AbyssSynth.cs`): the blocks and their glass chimes, the colossus, its attacks, the sword and the black hole, and in the valley the stream, the breeze and three birdcalls (played by `Scripts/Epilogue/EpilogueAmbience.cs`). The epilogue has no music. To use recorded sounds instead, return your `AudioClip` from `AbyssSynth.Get`, `Chime` or the loop properties.
+
+**Recorded sounds for Acts 3 and 4.** `ChaseSynth` and `AbyssSynth` first look for a file in `Resources/Audio/act3/`, `act4/` or `epilogue/`, named after the sound in lower case with a variation number (`act3/rumble_01`, `act4/scrape_01..04`, `act4/wind_loop_01`, `epilogue/bird_01..03`; see `Scripts/Core/RecordedClips.cs`). Only when there is no file do they synthesize it. 37 files are CC0 recordings made by `ArtSource/sfx/import_recorded.py`, as loud as the synthesized sounds they replace (`ArtSource/sfx/synth_loudness.json`). Still synthesized on purpose: the tonal ones (Act 3 ring, swell, choir and slide; Act 4 chimes, stab, geyser, glare, whistle, reveal, implode, hum, beam and drone). To change a sound, drop a file with its name in the folder.
 
 - **Where:** `Assets/_Wrath/Resources/Audio/<category>/`. Categories: `player`, `weapons`, `enemies`, `boss`, `gore`, `ui`, `music`, `ambience`.
 - **Names:** lowercase with underscores, no spaces or accents. Linux is case-sensitive. Number the variations: `husk_growl_01.wav`, `husk_growl_02.wav`.
@@ -347,18 +349,18 @@ Act 4 and the epilogue synthesize all their sounds in code (`Scripts/Act4/AbyssS
 
 ### Voice lines
 
-- **Subtitles are synced to the recordings:** `VoiceLines.Timing` holds, for every line, the second each phrase starts in its `.ogg` (taken from the word timings in `ArtSource/voice/takes/*.words.json`); `VoiceCueRunner` swaps the subtitle phrase by phrase. If you change a line's text or its cut, regenerate the table. `guide_wake` is the guide's whole Act 1 speech (33 s), so its subtitle covers all of it.
-- **The fallen angel only speaks with recorded lines:** in the Act 2 fight it says `angel_hear_heart` (intro), `angel_kneel` (Divine Judgement), `angel_closer` (summon) and `angel_every_road` (corruption). The old glossolalia (Greek-letter subtitles and `boss/angel_voice`) is no longer used.
+- **Subtitles are synced to the recordings:** `VoiceLines.Timing` holds, for every line, the second each phrase starts in its `.ogg` (taken from the word timings in `ArtSource/voice/takes/*.words.json`); `VoiceCueRunner` swaps the subtitle phrase by phrase. If you change a line's text or its cut, regenerate the table.
 
 The guide light (Act 1-2) and the fallen angel (Acts 3-4) speak in English, with subtitles. `VoiceLines.Say("guide_wake")` (`Scripts/Core/VoiceLines.cs`) plays `Resources/Audio/voice/<key>.ogg` in 2D, cuts the line before it and shows the subtitle (in the WrathHUD, or in its own overlay in Act 3); the subtitle text of every line is in the table at the top of `VoiceLines.cs`.
 
 While a line plays, everything else ducks so the voice is clear: `VoiceLines.Duck` (1 normally, `DuckLevel` = 0.2 while someone speaks, down in 0.15 s, back in 0.9 s) multiplies `Sfx` (all but `voice/`), `MusicPlayer`, `ChaseAudio` (Act 3) and `AbyssAudio` (Act 4). New audio code should multiply its volume by `VoiceLines.Duck` too.
 
 - **Guide** (`GuideVoice`, `Level12Flow`): only two lines of encouragement, "Wake, pilgrim" after the title and "There it is. A fallen one" before the angel in Act 2 (the controls are already on screen). A gentle, kind woman's voice with a faint shimmer and a cathedral echo.
+- **Angel, Act 2** (`FallenAngelBoss.Speak` → `VoiceLines.SayTongue`): in Limbo it speaks the tongue of angels, an invented language recorded with the same voice (`tongue_*`: calm on arrival, furious at "REALITY SHATTERS", "THE HALO CRACKS", Divine Judgement and the summon). The subtitles stay Greek letters.
 - **Angel, Act 3** (`Act3Director`): "Run, pilgrim" on landing (calm, then the titan), a taunt while it is right behind you, "Kneel!" on a stumble, "Up is down" at the inversion gate, "Rest" when it catches you, "Go, then" at the exit.
 - **Angel, Act 4** (`Act4Director`, replaces the glossolalia): "Look at me" when it wakes, "I am the sky now" at the first checkpoint, "Can you not hear him laughing?" when the corridor flips, "You cling to me" when it lets go, "Off me, vermin!" when it lifts you to its face, "You blind me" on the impale, its last words before the black hole.
 
-The voices were made with ElevenLabs (Voice Design voices "WRATH Guide" and "WRATH Angel"); the raw takes are in `ArtSource/voice/takes/`. `ArtSource/voice/make_voice_lines.py` cuts each line and gives it its sound: the angel turns into a titan (layers an octave and a fifth below, saturation, a 6.5 s hall, long echoes). To change a line: generate a new take, update `LINES` in the script and the text in `VoiceLines.cs`, run the script.
+The voices were made with ElevenLabs (Voice Design voices "WRATH Guide" and "WRATH Angel"); the raw takes are in `ArtSource/voice/takes/`. `ArtSource/voice/make_voice_lines.py` cuts each line and gives it its sound: the angel turns into a titan (layers an octave and a fifth below, saturation, a 6.5 s hall, long echoes), with thunder, sub drops and the abyss rumble (`ArtSource/voice/beds/`) under it, like the approved demo. To change a line: generate a new take, update `LINES` in the script and the text in `VoiceLines.cs`, run the script.
 
 ### Audio so far
 
@@ -453,7 +455,7 @@ The game is shown in a 5-minute slot, so Act 4 has to play in about 2-3 minutes,
   - **Act 4** (`Scripts/Act4/`, namespace `Wrath.Act4`), following the reference art: white and cream architecture with ink outlines in a peach-to-cyan sky, with spirals of dark red and petrol blue blocks.
     - The world builds itself around you in a domino wave (`ManifoldProceduralWorld`, `BlockAssembler`): look out from an edge and a bridge unfolds; fall off and a rescue island assembles under you.
     - The angel pulls blocks out of the sky and becomes the Colossal Seraph (`ColossusBossController`, `ColossusBody`, `Sigil`). Reflect the sword's light into its eyes and it plants a wing as a ramp; climb the golden runes with a stamina ring (`ColossusClimbAndStamina`, `MovingSurface`) and stab its three Sigils (`SotCSwordController`). Each broken Sigil is a checkpoint.
-    - Every tuning number is in `Act4Tuning` (Inspector of the `Act4Director`). Sounds are synthesized in code (`AbyssSynth`, `AbyssAudio`).
+    - Every tuning number is in `Act4Tuning` (Inspector of the `Act4Director`). Sounds: CC0 recordings in `Resources/Audio/act4/`, the rest synthesized in code (`AbyssSynth`, `AbyssAudio`).
   - **The ending:** `BlackHoleEndingSequence` (slow motion, implosion, accretion disk and lensing, spiral pull, the sound distorting into silence, a white flash) loads the epilogue in the background.
   - **Epilogue** (`Scripts/Epilogue/`): `ValleyBuilder` generates the valley (terrain, stream, fence, trees, stones, ferns, grass, far hills); `EpilogueDirector` wakes the player by the path with no weapons or HUD; `CreditsRoll`, `EpilogueAmbience` (stream, breeze, birds) and `RetroLensFlare`.
   - **Shaders** (`Shaders/`): `AbyssBlock`, `AbyssSky`, `BlackHoleDisk`, `BlackHoleLens`, `ValleyTerrain`, `ValleyFoliage`, `ValleyProp`, `StreamWater`, `ValleySky`. All nine compile with FXC (the D3D11 compiler Unity uses) against the project's URP 17.6 includes, with each `multi_compile` keyword checked: no errors, no warnings.
