@@ -237,7 +237,7 @@ namespace Wrath.Enemies
             AngelFX.Flash(visual.HaloPosition, 3f, Pal.Core, 0.35f, 12f);
 
             GameEvents.RaiseBigMessage(bossName, bossSubtitle);
-            Speak(3.5f);
+            Speak(3.5f, "tongue_calm");
             yield return new WaitForSeconds(2.2f);
 
             health.Invulnerable = false;
@@ -402,7 +402,7 @@ namespace Wrath.Enemies
             visual.SetCorrupted();
             visual.Flash(0.5f);
             TimeController.SlowMotion(0.35f, 1.2f);
-            Speak(3f);
+            Speak(3f, "tongue_rage_01");   // REALITY SHATTERS
             GameEvents.RaiseBigMessage("", "REALITY SHATTERS");
             AngelFX.Flash(visual.HaloPosition, 6f, pal.Core, 0.5f, 25f);
             AngelFX.Burst(visual.HaloPosition, Vector3.up, 90, pal.Glow, 4f, 18f, 1f, 0.1f, 0.4f, 0.5f, 1.2f);
@@ -433,7 +433,7 @@ namespace Wrath.Enemies
             visual.SetCorrupted();
             visual.Flash(0.4f);
             TimeController.SlowMotion(0.35f, 1.1f);
-            Speak(3f);
+            Speak(3f, "tongue_rage_02");   // THE HALO CRACKS
             Sfx.Play2D("boss/angel_halo_cracks", pitchJitter: 0f, priority: 0);
             GameEvents.RaiseBigMessage("", "THE HALO CRACKS");
             var pal = Pal;
@@ -1019,7 +1019,7 @@ namespace Wrath.Enemies
             health.Invulnerable = true;
             visual.SetShield(true);
             visual.SetPose(Pose.Judgement, 6f);
-            Speak(3f);
+            Speak(3f, "tongue_judgement");
             GameEvents.RaiseBigMessage("DIVINE JUDGEMENT", "HIDE BEHIND THE PILLARS - OR SHATTER THE CRYSTALS");
 
             // sobe bem alto sobre o centro
@@ -1144,7 +1144,7 @@ namespace Wrath.Enemies
         {
             visual.SetPose(Pose.Cast, 8f);
             visual.SetCharge(1f, new Color(1f, 0.1f, 0.05f));
-            Speak(2f);
+            Speak(2f, "tongue_summon");
             Sound("angel_summon");
             Vector3 c = Center();
             for (int i = 0; i < count; i++)
@@ -1311,7 +1311,7 @@ namespace Wrath.Enemies
             manualMove = true;
             visual.SetPose(Pose.Stagger, 12f);
             TimeController.SlowMotion(0.3f, 2.4f);
-            Speak(3f, false);   // o grito está no próprio som da morte
+            Speak(3f, null, false);   // o grito está no próprio som da morte
             Sfx.Play2D("boss/angel_death", pitchJitter: 0f, priority: 0);
             GameEvents.RaiseStyle("DEICIDE", 2000);
 
@@ -1448,9 +1448,12 @@ namespace Wrath.Enemies
 
         Vector3 GroundPoint(Vector3 pos) => new Vector3(pos.x, GroundTop(pos), pos.z);
 
-        void Speak(float duration, bool voice = true)
+        /// <summary>Fala na língua dos anjos: a frase gravada (VoiceLines.SayTongue) ou, sem ela, o som antigo.</summary>
+        void Speak(float duration, string line = null, bool voice = true)
         {
-            GameEvents.RaiseSubtitle(bossName, Glossolalia.Line(), duration);
+            string text = Glossolalia.Line();
+            if (voice && line != null && VoiceLines.SayTongue(line, bossName, text) > 0f) return;
+            GameEvents.RaiseSubtitle(bossName, text, duration);
             if (voice) Sound("angel_voice");
         }
 

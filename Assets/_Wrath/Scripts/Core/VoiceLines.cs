@@ -109,6 +109,44 @@ namespace Wrath.Core
             return words;
         }
 
+        /// <summary>
+        /// Língua dos anjos (Ato 2): frases gravadas numa língua inventada, com a mesma voz e o mesmo tratamento do Anjo.
+        /// A legenda é a que o chamador passa (as letras gregas do Glossolalia). "tongue_calm" escolhe uma das calmas
+        /// em rodízio; as outras chaves são uma frase só. Devolve 0 se o arquivo não existe (o chamador usa o som antigo).
+        /// </summary>
+        public static float SayTongue(string key, string speaker, string subtitle)
+        {
+            if (key == "tongue_calm")
+            {
+                rotation.TryGetValue(key, out int i);
+                rotation[key] = i + 1;
+                key = i % 2 == 0 ? "tongue_calm_01" : "tongue_calm_02";
+            }
+            if (!TongueWords.TryGetValue(key, out float wordsEnd)) return 0f;
+            var clip = Resources.Load<AudioClip>(Sfx.Folder + "voice/" + key);
+            if (clip == null) return 0f;
+            float now = Time.unscaledTime;
+            Sfx.Stop(current, 0.15f);
+            current = Sfx.Play2D("voice/" + key, 1f, 1f, pitchJitter: 0f, maxInstances: 1, priority: 0, minInterval: 0f);
+            float words = Mathf.Min(wordsEnd, clip.length);
+            busyUntil = now + words;
+            duckUntil = now + words + DuckHold;
+            if (WrathHUD.Instance != null) GameEvents.RaiseSubtitle(speaker, subtitle, words + 1.2f);
+            else VoiceSubtitles.Show(speaker, subtitle, words + 1.2f);
+            return words;
+        }
+
+        /// <summary>Segundos até o fim da última palavra de cada frase da língua dos anjos (medidos na gravação).</summary>
+        static readonly Dictionary<string, float> TongueWords = new Dictionary<string, float>
+        {
+            { "tongue_calm_01", 6.6f },
+            { "tongue_calm_02", 4.4f },
+            { "tongue_rage_01", 4.3f },
+            { "tongue_rage_02", 3.8f },
+            { "tongue_judgement", 4.4f },
+            { "tongue_summon", 3.8f },
+        };
+
         /// <summary>Uma das falas, em rodízio (não repete a última). cooldown vale para o grupo.</summary>
         public static float SayOneOf(bool interrupt, float cooldown, params string[] keys) => SayOneOf(null, interrupt, cooldown, keys);
 
