@@ -304,6 +304,7 @@ namespace Wrath.Act3
             yield return new WaitForSeconds(1.0f);
             ChaseAudio.Thunder(true, 0.9f);
             GameEvents.RaiseBigMessage("ACT III", "RUN FOR YOUR LIFE");
+            VoiceLines.Say("angel_run_pilgrim");   // calmo, depois o titã: "RUN... PILGRIM!"
             yield return new WaitForSeconds(3f);
             if (!dead) hud.Hint("HOLD  Q  TO LOOK BACK", 3.5f);
         }
@@ -366,6 +367,10 @@ namespace Wrath.Act3
             }
             spawner.Tick(p.z, az);
             if (exiting) return;
+
+            // o anjo colado nas costas fala (sem cortar outra fala, no máximo a cada 16 s)
+            if (angel != null && angel.Pursuing && !runner.Caught && angel.Closeness > 0.65f)
+                VoiceLines.SayOneOf(false, 16f, "angel_hear_heart", "angel_every_road", "angel_closer");
 
             int index = Mathf.FloorToInt(p.z / L);
             CheckSeal(index, p.z);
@@ -453,6 +458,7 @@ namespace Wrath.Act3
         {
             exiting = true;
             PendingCheckpoint = -1;
+            VoiceLines.Say("angel_go_then");   // fica para trás: "I will wait for you... where the sky ends"
             angel.StopAt(spawner.DoorZ - 16f);
             meteors.Stop();
             runner.SetRunning(false);
@@ -507,6 +513,7 @@ namespace Wrath.Act3
         {
             atmosphere.Pulse(0.6f);
             hud.Pop(doomed ? "IT HAS YOU" : "DON'T STOP", UIKit.Crimson, doomed ? 1.4f : 0.8f);
+            VoiceLines.Say("angel_kneel", doomed, 12f);
         }
 
         void OnNearMissed(SummonedObstacle o) => hud.Pop("CLOSE CALL", UIKit.Ember, 0.6f);
@@ -537,7 +544,7 @@ namespace Wrath.Act3
             {
                 case HazardKind.Barrier: hud.Pop("SEAL BROKEN", gold, 0.8f); break;
                 case HazardKind.LowGravity: hud.Pop("WEIGHTLESS", gold, 1f); atmosphere.LensKick(0.4f); break;
-                case HazardKind.Invert: hud.Pop("UP IS DOWN", gold, 1.6f); atmosphere.LensKick(0.8f); break;
+                case HazardKind.Invert: hud.Pop("UP IS DOWN", gold, 1.6f); atmosphere.LensKick(0.8f); VoiceLines.Say("angel_up_is_down"); break;
             }
         }
 
@@ -545,6 +552,7 @@ namespace Wrath.Act3
         {
             if (dead) return;
             dead = true;
+            VoiceLines.Say("angel_rest");   // "Rest. The deceiver will not have you tonight."
             WrathInput.GameplayEnabled = false;
             hud.ShowTracker = false;
             var save = SaveSystem.Active;
@@ -557,7 +565,8 @@ namespace Wrath.Act3
         {
             TimeController.SlowMotion(0.3f, 1f);
             yield return new WaitForSecondsRealtime(1.2f);
-            WrathHUD.Instance?.ShowDeath(true);
+            // corte para o preto: alma, falas e música (DeathScreen); R recomeça do último selo a qualquer momento
+            WrathHUD.Instance?.ShowDeath(DeathContext.For(player, DeathAct.Chase), this);
             SetCursorLocked(false);
         }
 

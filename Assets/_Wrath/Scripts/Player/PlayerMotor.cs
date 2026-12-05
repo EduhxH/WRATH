@@ -109,6 +109,13 @@ namespace Wrath.Player
         /// não aplica gravidade nem chama CharacterController.Move. Padrão: false.
         /// </summary>
         public bool ExternalControl { get; set; }
+        /// <summary>
+        /// Slide pedido por outro sistema (Ato 4: Shift no chão, sem nada para agarrar ao alcance). Vale como segurar a
+        /// tecla de slide, mas nunca vira slam no ar. Escrito a cada quadro antes do motor. Padrão: false.
+        /// </summary>
+        public bool AltSlideHeld { get; set; }
+        bool altSlideWasHeld;
+        bool SlideHeldAny => WrathInput.SlideHeld || AltSlideHeld;
 
         /// <summary>Base do movimento (frente/direita). Vazio = o próprio jogador (segue o yaw da câmera).</summary>
         public Transform MoveSpace { get; set; }
@@ -200,7 +207,9 @@ namespace Wrath.Player
 
             if (!InputLocked && WrathInput.JumpPressed) jumpBufferTimer = jumpBufferTime;
             else jumpBufferTimer -= dt;
-            if (!InputLocked && WrathInput.SlidePressed) lastSlidePress = Time.time;
+            bool altSlidePressed = AltSlideHeld && !altSlideWasHeld;
+            altSlideWasHeld = AltSlideHeld;
+            if (!InputLocked && (WrathInput.SlidePressed || altSlidePressed)) lastSlidePress = Time.time;
 
             if (State != MoveState.Dash && State != MoveState.Lunge)
                 Stamina = Mathf.Min(staminaPips, Stamina + staminaRegenPerSecond * dt);
@@ -392,7 +401,7 @@ namespace Wrath.Player
                 return;
             }
 
-            bool wantsStop = InputLocked || (!ForceSlide && (!WrathInput.SlideHeld || (slideMaxTime > 0f && stateTimer > slideMaxTime)));
+            bool wantsStop = InputLocked || (!ForceSlide && (!SlideHeldAny || (slideMaxTime > 0f && stateTimer > slideMaxTime)));
             if ((wantsStop && stateTimer > slideMinTime) || (!IsGrounded && Time.time - lastGroundedTime > coyoteTime))
             {
                 if (TryStand())
@@ -447,7 +456,7 @@ namespace Wrath.Player
 
         bool SlideRequested()
         {
-            if (!slideNeedsPress) return WrathInput.SlideHeld;
+            if (!slideNeedsPress) return SlideHeldAny;
             return Time.time - lastSlidePress < 0.15f && Time.time - lastSlideEnd > slideCooldown;
         }
 
@@ -683,7 +692,7 @@ namespace Wrath.Player
             if (State == MoveState.Slam) return; // tratado em TickSlam
             Landed?.Invoke(impact);
             // segurando ctrl ao aterrissar = entra em slide direto (mantém o momento)
-            if (State == MoveState.Normal && !InputLocked && WrathInput.SlideHeld)
+            if (State == MoveState.Normal && !InputLocked && SlideHeldAny)
             {
                 Vector3 h = new Vector3(velocity.x, 0f, velocity.z);
                 if (h.sqrMagnitude > 4f) StartSlide(h.normalized);

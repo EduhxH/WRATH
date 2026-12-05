@@ -3,10 +3,10 @@ using UnityEngine;
 namespace Wrath.Act4
 {
     /// <summary>
-    /// Superfície que se move e carrega o jogador: ossos do Colosso, ilhas de resgate subindo, placas do dorso.
-    /// O ColossusClimbAndStamina usa a superfície em que o jogador pisa (ou agarra) como referencial: o movimento dela
-    /// é aplicado ao jogador antes do PlayerMotor (sem colisão, como um elevador) e continua no ar por
-    /// airborneFollow segundos (inércia), no referencial AirFrame (o corpo inteiro do Colosso, não a placa que mexe).
+    /// Superfície que se move e carrega o jogador: o braço do Colosso, o corredor agarrado pela mão.
+    /// O ColossusClimb usa a superfície em que o jogador pisa (ou agarra) como referencial: o movimento dela é aplicado
+    /// ao jogador antes do PlayerMotor (sem colisão, como um elevador) e continua no ar por airborneFollow segundos
+    /// (inércia), no referencial AirFrame.
     /// Quem move a superfície só muda o transform no Update (ordem ≤ -70); o Physics.SyncTransforms vem depois (-60).
     /// Use um Rigidbody cinemático no mesmo objeto: mover colisores de um corpo cinemático é barato para a física.
     /// </summary>
@@ -21,9 +21,9 @@ namespace Wrath.Act4
         public float domainRadius;
         [Tooltip("Centro do domínio, no espaço local.")]
         public Vector3 domainCenter;
-        [Tooltip("Faz parte do Colosso: tremores arremessam quem está em pé, a estamina regenera devagar.")]
+        [Tooltip("Faz parte do Colosso (o braço): não conta como chão de checkpoint.")]
         public bool colossus;
-        [Tooltip("Chão firme de ilha: a estamina regenera rápido.")]
+        [Tooltip("Chão firme (plataforma da espiral, corredor).")]
         public bool island;
 
         public MovingSurface AirFrame => airFrame != null ? airFrame : this;

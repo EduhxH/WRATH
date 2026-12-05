@@ -9,11 +9,17 @@ using Wrath.Core;
 namespace Wrath.UI
 {
     /// <summary>
-    /// Menus do jogo, gerados por código (uGUI) com o UIKit: painéis de vidro com borda brilhante, letras animadas,
-    /// telas que entram com fade e botões escalonados.
-    /// - Título: sem botões, por cima do lobby (a MenuCamera mostra a sala). Qualquer tecla começa; Esc abre as Configurações.
-    /// - Configurações (Tela, Iluminação, Controles, Áudio, Jogo; a dificuldade fica na aba Jogo) e Pausa.
-    /// O diretor da cena (IGameFlow: GameDirector ou Act3Director) abre/fecha os menus e trata o Esc (Back()).
+    /// Menus do jogo, gerados por código (uGUI) com o UIKit, na estética gótica da HUD (GothicArt, fonte Cloister Black):
+    /// uma faixa escura vertical à esquerda (carvão gasto, bordas de ferro com filete de bronze, brasas subindo) com o
+    /// título e um menu de texto centralizado; no foco, uma placa de metal com a gema e a ponta de lâmina cresce atrás
+    /// do item. Títulos entram como título de missão (letras que se fecham com clarão) e os itens entram cortando.
+    /// O cenário aparece inteiro à direita.
+    /// - Título: por cima do lobby (a MenuCamera mostra a sala): o logo oficial (Resources/UI/WrathLogo.png),
+    ///   PLAY / SETTINGS / QUIT. Esc abre as Configurações.
+    /// - Configurações: título e abas (Tela, Iluminação, Controles, Áudio, Jogo) na faixa; as opções num painel à direita.
+    /// - Pausa: PAUSED, RESUME / SETTINGS / RESTART / TITLE SCREEN, com o jogo congelado à direita.
+    /// O diretor da cena (IGameFlow: GameDirector, Act3Director, Act4Director, EpilogueDirector) abre/fecha os menus
+    /// e trata o Esc (Back()). O PLAY chama a ação passada em OpenTitle.
     /// </summary>
     public class WrathMenu : MonoBehaviour
     {
@@ -26,10 +32,21 @@ namespace Wrath.UI
         /// <summary>Segundos desde que a tela atual abriu (evita que o clique que fechou um menu já comece o jogo).</summary>
         public float ScreenAge => Time.unscaledTime - screenShownAt;
 
+        const float BannerX = 90f, BannerW = 560f;
+
         IGameFlow director;
         Canvas canvas;
-        RectTransform root;
+        RectTransform root, bannerRt;
+        CanvasGroup bannerGroup;
         GameObject mainScreen, settingsScreen, pauseScreen, vignette, pauseDim;
+        Action playAction;
+        float openedAt;
+        RectTransform logoRt;
+        Image logoGlow;
+        readonly List<AnimatedText> titles = new List<AnimatedText>();
+
+        struct Ember { public RectTransform rt; public Image img; public float speed, phase, life; }
+        readonly List<Ember> embers = new List<Ember>();
         GameObject current;
         float screenShownAt;
         readonly Stack<GameObject> history = new Stack<GameObject>();
@@ -74,8 +91,11 @@ namespace Wrath.UI
         // API usada pelo diretor da cena (GameDirector / Act3Director)
         // =====================================================================
 
-        public void OpenTitle()
+        /// <summary>Tela de título. onPlay = o que o PLAY faz (o GameDirector voa a câmera e começa a partida).</summary>
+        public void OpenTitle(Action onPlay = null)
         {
+            playAction = onPlay;
+            Opened();
             canvas.enabled = true;
             vignette.SetActive(true);
             pauseDim.SetActive(false);
@@ -94,12 +114,18 @@ namespace Wrath.UI
         public void ShowPause(bool show)
         {
             if (!show) { Close(); return; }
+            Opened();
             canvas.enabled = true;
             vignette.SetActive(false);
             pauseDim.SetActive(true);
             history.Clear();
             UIKit.UseMenuCursor(true);
             Show(pauseScreen, false);
+        }
+
+        void Opened()
+        {
+            if (!canvas.enabled) openedAt = Time.unscaledTime;
         }
 
         public void Close()
@@ -137,7 +163,8 @@ namespace Wrath.UI
             screenShownAt = Time.unscaledTime;
             Refresh();
 
-            // entrada: botões escalonados
+            // entrada: título de missão e botões escalonados (as letras entram cortando)
+            foreach (var a in titles) if (a != null && a.transform.IsChildOf(current.transform)) a.Restart(0.05f);
             int i = 0;
             foreach (var fx in current.GetComponentsInChildren<GlowButtonFx>(true)) fx.PlayEntrance(0.08f + i++ * 0.06f);
 
@@ -165,6 +192,45 @@ namespace Wrath.UI
                 var cg = current.GetComponent<CanvasGroup>();
                 if (cg != null) cg.alpha = Mathf.Clamp01((Time.unscaledTime - screenShownAt) / 0.25f);
             }
+            // a faixa entra deslizando da esquerda quando o menu abre
+            float k = Mathf.Clamp01((Time.unscaledTime - openedAt) / 0.35f);
+            float e = 1f - (1f - k) * (1f - k) * (1f - k);
+            bannerRt.anchoredPosition = new Vector2(BannerX - (1f - e) * 120f, 0f);
+            bannerGroup.alpha = e;
+            UpdateEmbers(Time.unscaledDeltaTime);
+
+            // logo: desce grande e assenta com um clarão; depois respira devagar
+            if (logoRt != null && current == mainScreen)
+            {
+                float lk = Mathf.Clamp01((Time.unscaledTime - screenShownAt - 0.1f) / 0.5f);
+                float le = 1f - (1f - lk) * (1f - lk) * (1f - lk);
+                float breathe = 1f + 0.012f * Mathf.Sin(Time.unscaledTime * 1.6f);
+                logoRt.localScale = Vector3.one * Mathf.Lerp(1.35f, 1f, le) * breathe;
+                float flash = Mathf.Clamp01(1f - Mathf.Abs(lk - 0.85f) * 6f);
+                logoGlow.color = new Color(1f, 0.15f, 0.08f, 0.35f + 0.1f * Mathf.Sin(Time.unscaledTime * 2.3f) + flash * 0.6f);
+            }
+        }
+
+        /// <summary>Brasas subindo devagar dentro da faixa.</summary>
+        void UpdateEmbers(float dt)
+        {
+            float h = bannerRt.rect.height;
+            for (int i = 0; i < embers.Count; i++)
+            {
+                var em = embers[i];
+                em.life += dt * em.speed;
+                if (em.life > 1f)
+                {
+                    em.life = 0f;
+                    em.phase = UnityEngine.Random.Range(0f, 10f);
+                    em.speed = UnityEngine.Random.Range(0.05f, 0.12f);
+                }
+                float x = 40f + Mathf.Repeat(em.phase * 97f, BannerW - 80f) + Mathf.Sin(Time.unscaledTime * 0.9f + em.phase) * 14f;
+                em.rt.anchoredPosition = new Vector2(x, em.life * h);
+                float a = Mathf.Sin(em.life * Mathf.PI) * (0.35f + 0.35f * Mathf.PerlinNoise(em.phase, Time.unscaledTime * 3f));
+                em.img.color = new Color(1f, 0.42f + 0.2f * em.life, 0.16f, a);
+                embers[i] = em;
+            }
         }
 
         // =====================================================================
@@ -184,10 +250,11 @@ namespace Wrath.UI
             root = (RectTransform)transform;
 
             vignette = UIKit.Image(root, "Vignette", Color.white, null, UIKit.VignetteSprite).gameObject;
-            var dim = UIKit.Image(root, "PauseDim", new Color(0.05f, 0f, 0f, 0.78f));
+            var dim = UIKit.Image(root, "PauseDim", new Color(0.05f, 0f, 0f, 0.55f));
             pauseDim = dim.gameObject;
-            var dimVig = UIKit.Image(dim.transform, "Vignette", Color.white, null, UIKit.VignetteSprite);
+            UIKit.Image(dim.transform, "Vignette", Color.white, null, UIKit.VignetteSprite);
 
+            BuildBanner();
             BuildMain();
             BuildSettings();
             BuildPause();
@@ -200,6 +267,41 @@ namespace Wrath.UI
                 a.reveal = false;
                 a.glitchChance = 0f;
             }
+            // ...menos os títulos e os itens de menu, que entram como nos jogos de ação (título de missão / corte)
+            foreach (var a in titles) UIKit.TitleIn(a);
+            foreach (var fx in GetComponentsInChildren<GlowButtonFx>(true))
+            {
+                var la = fx.GetComponentInChildren<AnimatedText>(true);
+                if (la != null) UIKit.SlashIn(la).revealSlide = 50f;
+            }
+        }
+
+        /// <summary>A faixa escura da esquerda (a mesma em todas as telas: só o conteúdo troca).</summary>
+        void BuildBanner()
+        {
+            bannerRt = UIKit.Rect("Banner", root, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(BannerX, 0f), new Vector2(BannerW, 40f));
+            bannerGroup = bannerRt.gameObject.AddComponent<CanvasGroup>();
+            bannerGroup.blocksRaycasts = false;
+            var shadow = UIKit.Image(bannerRt, "Shadow", new Color(0f, 0f, 0f, 0.6f), null, UIKit.GlowSprite, true);
+            shadow.rectTransform.offsetMin = new Vector2(-46f, -46f);
+            shadow.rectTransform.offsetMax = new Vector2(46f, 46f);
+            var cloth = UIKit.Stretch("Cloth", bannerRt).gameObject.AddComponent<RawImage>();
+            cloth.texture = UIKit.BannerTexture;
+            cloth.raycastTarget = false;
+            // bordas de ferro com filete de bronze e um fio carmesim por dentro
+            UIKit.Image(bannerRt, "EdgeR", Color.white, UIKit.Rect("EdgeR", bannerRt, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f), new Vector2(4f, 0f), new Vector2(16f, 0f)), GothicArt.Trim, true);
+            UIKit.Image(bannerRt, "EdgeL", Color.white, UIKit.Rect("EdgeL", bannerRt, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(-4f, 0f), new Vector2(16f, 0f)), GothicArt.Trim, true);
+            UIKit.Image(bannerRt, "RimR", new Color(UIKit.Crimson.r, UIKit.Crimson.g, UIKit.Crimson.b, 0.45f),
+                UIKit.Rect("RimR", bannerRt, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f), new Vector2(-14f, 0f), new Vector2(2f, 0f)));
+            // brilho de brasa no pé da faixa
+            UIKit.Image(bannerRt, "Heat", new Color(1f, 0.2f, 0.05f, 0.22f),
+                UIKit.Rect("Heat", bannerRt, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(BannerW * 1.3f, 380f)), UIKit.SoftDot);
+            for (int i = 0; i < 18; i++)
+            {
+                var img = UIKit.Image(bannerRt, "Ember", new Color(1f, 0.5f, 0.2f, 0f),
+                    UIKit.Rect("Ember", bannerRt, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * UnityEngine.Random.Range(3f, 6f)));
+                embers.Add(new Ember { rt = img.rectTransform, img = img, life = UnityEngine.Random.value, phase = UnityEngine.Random.Range(0f, 10f), speed = UnityEngine.Random.Range(0.05f, 0.12f) });
+            }
         }
 
         GameObject NewScreen(string name)
@@ -209,65 +311,85 @@ namespace Wrath.UI
             return go;
         }
 
-        Button MenuButton(Transform parent, string text, float x, float y, UnityAction onClick, float w = 440f, float h = 76f, int size = 38) =>
-            UIKit.GlowButton(UIKit.TopLeft(parent, text, x, y, w, h), text, size, onClick);
+        /// <summary>Item de menu centralizado na faixa (y = topo, em px da referência 1920x1080).</summary>
+        Button BannerItem(Transform parent, string text, float y, UnityAction onClick, int size = 40) =>
+            UIKit.BannerButton(UIKit.TopLeft(parent, text, BannerX, y, BannerW, 62f), text, size, onClick);
 
-        /// <summary>Título de tela (osso, brilho carmesim, letras entram uma a uma) + subtítulo digitando.</summary>
-        void Title(Transform parent, string title, string sub)
+        /// <summary>Item preso ao pé da faixa (y = distância do pé da tela).</summary>
+        Button BannerFootItem(Transform parent, string text, float y, UnityAction onClick, int size = 28) =>
+            UIKit.BannerButton(UIKit.Rect(text, parent, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(BannerX, y), new Vector2(BannerW, 54f)), text, size, onClick);
+
+        /// <summary>Título grande em letra gótica (osso com brasa embaixo), que entra como título de missão.</summary>
+        Text BannerTitle(Transform parent, string title, float y, int size, float height)
         {
-            var t = UIKit.Text(UIKit.TopLeft(parent, "Title", 120f, 70f, 1400f, 110f), title, 86, TextAnchor.MiddleLeft, UIKit.Bone, true, true);
+            var t = UIKit.Text(UIKit.TopLeft(parent, "Title", BannerX + 38f, y, 1200f, height), title, size, TextAnchor.MiddleLeft, Color.white, true, true);
             var a = t.GetComponent<AnimatedText>();
-            a.tracking = 6f;
-            a.revealStagger = 0.05f;
-            if (string.IsNullOrEmpty(sub)) return;
-            var s = UIKit.Text(UIKit.TopLeft(parent, "Sub", 124f, 178f, 1400f, 36f), sub, 22, TextAnchor.MiddleLeft, UIKit.Ash, false, true);
-            var sa = s.GetComponent<AnimatedText>();
-            sa.revealDelay = 0.35f;
-            sa.revealStagger = 0.008f;
-            sa.revealRise = 6f;
-            var line = UIKit.Image(parent, "Line", new Color(UIKit.Crimson.r, UIKit.Crimson.g, UIKit.Crimson.b, 0.55f), UIKit.TopLeft(parent, "Line", 122f, 220f, 900f, 2f));
+            a.gradient = true;
+            a.top = new Color(1f, 0.96f, 0.9f);
+            a.bottom = new Color(1f, 0.6f, 0.42f);
+            a.flicker = 0.08f;
+            a.tracking = 2f;
+            titles.Add(a);
+            return t;
         }
+
+        /// <summary>Altura / largura do logo oficial recortado (1600 × 322).</summary>
+        const float LogoAspect = 322f / 1600f;
+
+        /// <summary>Logo oficial do jogo (Resources/UI/WrathLogo.png) com um brilho vermelho atrás; sem o arquivo, título em texto.</summary>
+        void Logo(Transform parent, float y)
+        {
+            var tex = Resources.Load<Texture2D>("UI/WrathLogo");
+            if (tex == null) { BannerTitle(parent, "WRATH", y, 176, 210f); return; }
+            const float w = 760f;
+            float h = w * LogoAspect;   // proporção do arquivo original (a importação pode redimensionar a textura)
+            logoRt = UIKit.Rect("Logo", parent, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(BannerX + 30f + w * 0.5f, -y - h * 0.5f), new Vector2(w, h));
+            logoGlow = UIKit.Image(logoRt, "Glow", new Color(1f, 0.15f, 0.08f, 0.35f),
+                UIKit.Rect("Glow", logoRt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(w * 1.25f, h * 2.6f)), UIKit.SoftDot);
+            var shadow = UIKit.Stretch("Shadow", logoRt).gameObject.AddComponent<RawImage>();
+            shadow.texture = tex;
+            shadow.color = new Color(0f, 0f, 0f, 0.75f);
+            shadow.raycastTarget = false;
+            shadow.rectTransform.anchoredPosition = new Vector2(6f, -6f);
+            var img = UIKit.Stretch("Image", logoRt).gameObject.AddComponent<RawImage>();
+            img.texture = tex;
+            img.raycastTarget = false;
+        }
+
+        /// <summary>Divisor: um tubo de metal fino com a gema no meio.</summary>
+        void Divider(Transform parent, float y)
+        {
+            UIKit.Image(parent, "Divider", Color.white, UIKit.TopLeft(parent, "Divider", BannerX + 40f, y - 7f, BannerW - 80f, 16f), GothicArt.Rail, true);
+            UIKit.Image(parent, "DividerGem", Color.white, UIKit.Rect("DividerGem", parent, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(BannerX + BannerW * 0.5f, -y - 1f), new Vector2(22f, 30f)), GothicArt.Gem);
+        }
+
+        Text Tagline(Transform parent, string text, float y, int size = 30)
+        {
+            var tag = UIKit.Text(UIKit.TopLeft(parent, "Tagline", BannerX + 42f, y, BannerW - 60f, 44f), text, size, TextAnchor.MiddleLeft, UIKit.Ember, true, true);
+            var ta = tag.GetComponent<AnimatedText>();
+            ta.tracking = 6f;
+            ta.waveAmp = 1f;
+            ta.waveSpeed = 2.5f;
+            return tag;
+        }
+
+        Text Footer(Transform parent, string text, float y = 34f) =>
+            UIKit.Text(UIKit.Rect("Footer", parent, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(BannerX, y), new Vector2(BannerW, 28f)), text, 16, TextAnchor.MiddleCenter, UIKit.Faint, false);
 
         void BuildMain()
         {
             mainScreen = NewScreen("MainScreen");
             var t = mainScreen.transform;
+            Logo(t, 96f);
+            Tagline(t, "ADAPT  OR  DIE", 292f, 34);
+            Divider(t, 356f);
 
-            // título à direita, como na referência: letras de fogo que cintilam e às vezes dão um glitch
-            var logo = UIKit.Text(UIKit.TopRight(t, "Logo", 90f, 40f, 1100f, 220f), "WRATH", 210, TextAnchor.MiddleRight, Color.white, true, true);
-            var la = logo.GetComponent<AnimatedText>();
-            la.gradient = true;
-            la.top = new Color(1f, 0.62f, 0.3f);
-            la.bottom = new Color(0.62f, 0.02f, 0.03f);
-            la.flicker = 0.22f;
-            la.glitchChance = 0.12f;
-            la.tracking = 10f;
-            la.revealStagger = 0.11f;
-            la.revealRise = 90f;
-            la.revealDuration = 0.55f;
-            var tag = UIKit.Text(UIKit.TopRight(t, "Tagline", 96f, 255f, 1100f, 50f), "ADAPT  OR  DIE", 40, TextAnchor.MiddleRight, UIKit.Bone, true, true);
-            var ta = tag.GetComponent<AnimatedText>();
-            ta.revealDelay = 0.7f;
-            ta.revealStagger = 0.045f;
-            ta.tracking = 6f;
-            ta.waveAmp = 1.2f;
-            ta.waveSpeed = 2.5f;
-
-            // sem botões: o jogo começa com qualquer tecla (o GameDirector escuta)
-            var press = UIKit.Text(UIKit.Rect("PressAnyKey", t, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 130f), new Vector2(1200f, 60f)),
-                "PRESS  ANY  KEY", 34, TextAnchor.MiddleCenter, UIKit.Bone, true, true);
-            var pa = press.GetComponent<AnimatedText>();
-            pa.revealDelay = 1.4f;
-            pa.tracking = 8f;
-            pa.flicker = 0.35f;
-            pa.waveAmp = 1.5f;
-            pa.waveSpeed = 2f;
-
-            var hint = UIKit.Text(UIKit.Rect("Hint", t, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(150f, 40f), new Vector2(1300f, 30f)),
-                "ESC  SETTINGS", 18, TextAnchor.MiddleLeft, UIKit.Faint, false, true);
-            hint.GetComponent<AnimatedText>().revealDelay = 1.2f;
-            UIKit.Text(UIKit.Rect("Version", t, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-60f, 40f), new Vector2(800f, 30f)),
-                "CIRCLE I  ·  LIMBO  ·  DEMO", 18, TextAnchor.MiddleRight, UIKit.Faint, false);
+            var play = BannerItem(t, "PLAY", 470f, () => { if (playAction != null) playAction(); });
+            var settings = BannerItem(t, "SETTINGS", 548f, () => { Open(settingsScreen); SelectTab(currentTab, true); });
+            var quit = BannerItem(t, "QUIT", 626f, () => director.Quit());
+            UIKit.ChainVertical(play, settings, quit);
+            firstItem[mainScreen] = play;
+            Footer(t, "CIRCLE I  ·  LIMBO  ·  DEMO");
         }
 
         // ---------------------------------------------------------------------
@@ -278,15 +400,27 @@ namespace Wrath.UI
         {
             settingsScreen = NewScreen("SettingsScreen");
             var t = settingsScreen.transform;
-            Title(t, "SETTINGS", "CHANGES APPLY RIGHT AWAY AND ARE SAVED.   LB / RB SWITCH TABS ON A GAMEPAD.");
+            BannerTitle(t, "SETTINGS", 96f, 74, 110f);
+            Divider(t, 220f);
 
             string[] tabs = { "SCREEN", "LIGHTING", "CONTROLS", "AUDIO", "GAME" };
             for (int i = 0; i < tabs.Length; i++)
             {
                 int idx = i;
-                tabButtons.Add(UIKit.GlowButton(UIKit.TopLeft(t, "Tab" + i, 120f + i * 222f, 246f, 206f, 58f), tabs[i], 26, () => SelectTab(idx, false)));
+                var tab = BannerItem(t, tabs[i], 262f + i * 66f, () =>
+                {
+                    SelectTab(idx, false);
+                    var items = tabItems[idx];
+                    if (items.Count > 0 && EventSystem.current != null) EventSystem.current.SetSelectedGameObject(items[0].gameObject);
+                }, 32);
+                UIKit.FxOf(tab).Focused += () => { if (currentTab != idx) SelectTab(idx, false); };   // passar por uma aba já a mostra
+                tabButtons.Add(tab);
             }
-            var panelRect = UIKit.TopLeft(t, "Panel", 110f, 330f, 1080f, 540f);
+
+            // painel das opções à direita da faixa (estica com a largura da tela)
+            UIKit.Text(UIKit.Rect("Hint", t, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(BannerX + BannerW + 64f, -104f), new Vector2(-(BannerX + BannerW + 64f) - 60f, 30f)),
+                "CHANGES APPLY RIGHT AWAY AND ARE SAVED.   LB / RB SWITCH TABS ON A GAMEPAD.", 20, TextAnchor.MiddleLeft, UIKit.Ash, false, true);
+            var panelRect = UIKit.Rect("Panel", t, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(BannerX + BannerW + 56f, -150f), new Vector2(-(BannerX + BannerW + 56f) - 56f, 560f));
             UIKit.Glass(t, "Panel", panelRect, UIKit.GlassBg, 0.35f);
 
             tabItems.Add(BuildTab(panelRect, "Screen", BuildScreenRows));
@@ -295,8 +429,8 @@ namespace Wrath.UI
             tabItems.Add(BuildTab(panelRect, "Audio", BuildAudioRows));
             tabItems.Add(BuildTab(panelRect, "Game", BuildGameRows));
 
-            settingsReset = MenuButton(t, "RESET DEFAULTS", 120f, 900f, () => { GameSettings.ResetToDefaults(); Refresh(); }, 360f, 62f, 26);
-            settingsBack = MenuButton(t, "BACK", 500f, 900f, () => Back(), 240f, 62f, 28);
+            settingsReset = BannerFootItem(t, "RESET DEFAULTS", 120f, () => { GameSettings.ResetToDefaults(); Refresh(); }, 26);
+            settingsBack = BannerFootItem(t, "BACK", 60f, () => Back(), 30);
             SelectTab(0, false);
         }
 
@@ -315,6 +449,10 @@ namespace Wrath.UI
             return items;
         }
 
+        /// <summary>
+        /// Mostra uma aba. Navegação: na faixa, cima/baixo passa pelas abas, RESET e BACK (com volta) e direita entra
+        /// nas opções; nas opções, cima/baixo anda entre elas (esquerda/direita mudam o valor) e passar do topo volta à aba.
+        /// </summary>
         void SelectTab(int index, bool focusFirst)
         {
             currentTab = index;
@@ -324,24 +462,31 @@ namespace Wrath.UI
                 var fx = UIKit.FxOf(tabButtons[i]);
                 if (fx != null) fx.Fixed = i == index;
             }
-            var items = new List<Selectable>(tabItems[index]) { settingsReset, settingsBack };
-            UIKit.ChainVertical(items.ToArray());
-            var first = items[0];
-            var nav = first.navigation;
-            nav.selectOnUp = tabButtons[index];
-            first.navigation = nav;
-            for (int i = 0; i < tabButtons.Count; i++)
-                tabButtons[i].navigation = new Navigation
+            var items = tabItems[index];
+            Selectable first = items.Count > 0 ? items[0] : null;
+            if (items.Count > 0)
+            {
+                UIKit.ChainVertical(items.ToArray());
+                var nav = first.navigation;
+                nav.selectOnUp = tabButtons[index];
+                first.navigation = nav;
+                var last = items[items.Count - 1];
+                nav = last.navigation;
+                nav.selectOnDown = settingsReset;
+                last.navigation = nav;
+            }
+            var column = new List<Selectable>(tabButtons) { settingsReset, settingsBack };
+            for (int i = 0; i < column.Count; i++)
+                column[i].navigation = new Navigation
                 {
                     mode = Navigation.Mode.Explicit,
-                    selectOnLeft = tabButtons[(i + tabButtons.Count - 1) % tabButtons.Count],
-                    selectOnRight = tabButtons[(i + 1) % tabButtons.Count],
-                    selectOnDown = first,
-                    selectOnUp = settingsBack,
+                    selectOnUp = column[(i + column.Count - 1) % column.Count],
+                    selectOnDown = column[(i + 1) % column.Count],
+                    selectOnRight = first,
                 };
-            firstItem[settingsScreen] = first;
+            firstItem[settingsScreen] = tabButtons[index];
             foreach (var st in allSteppers) st.Refresh();
-            if (focusFirst && EventSystem.current != null) EventSystem.current.SetSelectedGameObject(first.gameObject);
+            if (focusFirst && EventSystem.current != null) EventSystem.current.SetSelectedGameObject(tabButtons[index].gameObject);
         }
 
         UIStepper Row(RectTransform parent, List<Selectable> items, string label, Func<string> display, Action<int> step, Func<float> fill = null, bool applyDisplay = false)
@@ -438,20 +583,17 @@ namespace Wrath.UI
         {
             pauseScreen = NewScreen("PauseScreen");
             var t = pauseScreen.transform;
-            var title = UIKit.Text(UIKit.TopLeft(t, "Title", 140f, 170f, 1200f, 140f), "PAUSED", 120, TextAnchor.MiddleLeft, UIKit.Bone, true, true);
-            var ta = title.GetComponent<AnimatedText>();
-            ta.tracking = 8f;
-            ta.flicker = 0.12f;
-            ta.revealStagger = 0.06f;
-            float y = 380f, step = 96f;
-            var resume = MenuButton(t, "RESUME", 150f, y, () => director.SetPaused(false));
-            var settings = MenuButton(t, "SETTINGS", 150f, y += step, () => { Open(settingsScreen); SelectTab(currentTab, true); });
-            var restart = MenuButton(t, "RESTART", 150f, y += step, () => director.Restart());
-            var menu = MenuButton(t, "TITLE SCREEN", 150f, y += step, () => director.ReturnToMenu());
+            BannerTitle(t, "PAUSED", 100f, 104, 130f);
+            Tagline(t, "ADAPT  OR  DIE", 236f, 26);
+            Divider(t, 296f);
+            float y = 400f, step = 78f;
+            var resume = BannerItem(t, "RESUME", y, () => director.SetPaused(false));
+            var settings = BannerItem(t, "SETTINGS", y += step, () => { Open(settingsScreen); SelectTab(currentTab, true); });
+            var restart = BannerItem(t, "RESTART", y += step, () => director.Restart());
+            var menu = BannerItem(t, "TITLE SCREEN", y += step, () => director.ReturnToMenu());
             UIKit.ChainVertical(resume, settings, restart, menu);
             firstItem[pauseScreen] = resume;
-            UIKit.Text(UIKit.Rect("Hint", t, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-60f, 40f), new Vector2(800f, 30f)),
-                "ESC RESUME    R RESTART", 18, TextAnchor.MiddleRight, UIKit.Faint, false);
+            Footer(t, "ESC  RESUME    ·    R  RESTART");
         }
     }
 }

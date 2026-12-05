@@ -39,7 +39,7 @@ namespace Wrath.Levels
         WrathPlayer player;
         Level12World world;
         SwordTutorial tutorial;
-        bool inArena;
+        bool inArena, viaWell;
 
         public Level12World World => world;
 
@@ -91,6 +91,7 @@ namespace Wrath.Levels
             world.Enter(Area.Lobby, Cam);
             // ao pegar a espada no altar: painel com as habilidades dela
             world.Altar.Taken += () => tutorial = SwordTutorial.Show(player);
+            GuideVoice.Attach(gameObject, director, world, player.transform);   // a luz fala (VoiceLines guide_*)
             MusicPlayer.Instance?.PlayMenu();   // faixas no componente MusicPlayer ("WRATH Music")
             if (director.StartedFromRestart) director.BeginRun();
             else director.ShowTitle(world.MenuCameraPosition, world.MenuCameraTarget, c => world.Enter(Area.Lobby, Cam, c));
@@ -113,6 +114,7 @@ namespace Wrath.Levels
         {
             if (player.Health.IsDead || director.IsPaused) return;
             LevelEvents.RaiseLevel1WaterEntered();
+            viaWell = true;
             director.PauseBlocked = true;
             if (tutorial != null) tutorial.Hide();
             Vector3 impulse = world.EmergePoint.forward * emergeForward + Vector3.up * emergeUp;
@@ -145,8 +147,17 @@ namespace Wrath.Levels
         {
             director.MarkFightStart();
             GameEvents.RaiseBigMessage("CIRCLE I", "LIMBO");
+            if (viaWell) StartCoroutine(GuideSeesTheAngel());
             yield return new WaitForSeconds(bossIntroDelay);
             if (boss != null && !player.Health.IsDead) boss.Begin();
+        }
+
+        /// <summary>A luz aponta o Anjo quando ele desce (só na primeira vez, vindo do poço).</summary>
+        IEnumerator GuideSeesTheAngel()
+        {
+            viaWell = false;
+            yield return new WaitForSeconds(1.4f);
+            if (!player.Health.IsDead) VoiceLines.Say("guide_fallen");
         }
 
         // =====================================================================

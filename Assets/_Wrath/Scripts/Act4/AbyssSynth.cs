@@ -12,16 +12,16 @@ namespace Wrath.Act4
         Flap,       // batida de asa do Colosso
         Roar,       // rugido do Serafim Colosso
         Groan,      // aviso do tremor
-        Stab,       // estocada acertando o Sigilo
-        Shatter,    // Sigilo destruído
+        Stab,       // a espada entrando na testa do Colosso (e cada clique do cravar)
+        Shatter,    // o Colosso vencido (barra do cravar cheia)
         Geyser,     // gêiser de luz
-        Glare,      // reflexo da espada nos olhos
+        Glare,      // o olhar do Colosso (começo do QTE e o salto)
         Gust,       // rajada da asa
         Whistle,    // bloco caindo em você
         Impact,     // bloco batendo / mão do Colosso pousando
-        Grab,       // agarrar a runa
+        Grab,       // agarrar o pelo / subir numa borda
         Scrape,     // passo de escalada
-        Reveal,     // um Sigilo desperta
+        Reveal,     // a janela do ESPAÇO abre (QTE)
         Implode,    // o núcleo implode (buraco negro)
     }
 
