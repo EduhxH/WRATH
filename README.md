@@ -48,7 +48,7 @@ The project has no Windows-only code: the importers and assets use portable path
 | Fire / strike | Left mouse | RT |
 | Alt fire (sword: hold = thrust) | Right mouse | LT |
 | Parry | F or middle mouse | RB |
-| Grab (Act 4: hold to climb the colossus; dash and parry are off there) | Shift | RB |
+| Grab / let go (Act 4: walking into the golden runes also grabs; dash and parry are off there) | Shift | RB |
 | Switch weapon | 1-4 / mouse wheel | Y |
 | Pause menu / back one level in menus | Esc | Start |
 | Restart (paused, dead or at the end) | R | Select |
@@ -154,8 +154,8 @@ Through the temple door you fall into an endless pastel sky of white architectur
 - **How it plays:**
   - Walk to an edge and look out: after 0.7 s a bridge unfolds where you look. Fall off and a rescue island assembles under you, then carries you back up.
   - Hold the right mouse button (LT) to raise the sword: its light is a compass that brightens as you aim at the current target and chimes when it locks on. Hold it on the colossus's eyes for 1.2 s and it dives and plants a wing as a ramp for about 4 s.
-  - Hold Shift (RB) to grab the golden runes. The stamina ring drains slowly while you hang and fast during a shake (a groan warns you first); cream plates are rest spots. There is no dash in Act 4.
-  - Hold the left mouse button (RT) to charge, release to stab: three full stabs break a Sigil. Sigil I freezes a wing into a bridge, Sigil II is reached by jumping across four swinging back plates, and on Sigil III, on the crown, the shakes never stop. Each broken Sigil is a checkpoint (R restarts from the last one).
+  - Walk into the golden runes to grab them (or press Shift / RB), and press it again to let go. The stamina ring drains slowly while you hang and a little faster during a shake. A groan warns you first, and if you are standing on the colossus you grab the nearest runes. Cream plates are rest spots, and a shake can't throw you off them. If you fall off while it flies, you are brought back to the last cream plate. There is no dash in Act 4.
+  - Hold the left mouse button (RT) to charge and release to stab, also while hanging: two full stabs break a Sigil. Sigil I, next to the rune lane, freezes a wing into a bridge. Sigil II is down a stair of four cream plates behind its back, and breaking it opens the way up to the crown and Sigil III. Each broken Sigil is a checkpoint (R restarts from the last one). The pacing is tuned for a 5-minute demo (`Act4Tuning`).
 - **The ending:** slow motion, an implosion, a black sphere with a white-gold accretion disk and gravitational lensing, a spiral pull, the sound distorting into silence and a white flash. The epilogue, loaded in the background, wakes you in a green valley between a dirt path and a stream: no weapons, no HUD, just water, breeze and birds, and the credits roll while you walk. Esc after the credits returns to the title.
 - **Look:** Act 4 follows its reference art (white and cream architecture with ink outlines, a peach-to-cyan sky that is also the fog); the valley is golden hour with a lens flare. Everything is generated in code in the same PS1 style, with new URP shaders in `Shaders/` (`AbyssBlock`, `AbyssSky`, `BlackHoleDisk`, `BlackHoleLens`, `Valley*`, `StreamWater`).
 - **Design, art guide and checklist:** [docs/ACT4_UP_IS_DOWN.md](docs/ACT4_UP_IS_DOWN.md) (in Portuguese) has the level flow, every tuning number, the shader and art-direction guide, the assembly checklist and the known risks.
@@ -348,6 +348,18 @@ Planned: recorded pain groans layered into the climax of the industrial track (b
 ## Development log
 
 Newest first: what changed, what is half done and what comes next, so anyone can pick the work up.
+
+### 2026-12-05 (later): Act 4 climbing made demo-friendly
+
+The game is shown in a 5-minute slot, so Act 4 has to play in about 2-3 minutes, and climbing the colossus was too hard.
+
+- **Done**
+  - **Grabbing** (`ColossusClimbAndStamina`): walking or jumping into the golden runes grabs them, and Shift / RB grabs and lets go (`holdToGrip` brings back hold-to-hang). It never grabs through a wall. When a shake is coming, a player standing on the colossus grabs the nearest runes. Climbing off the top of a rune wall finds a ledge in front, to the sides or sticking out. Falling off while the colossus flies brings you back to the last cream plate (white flash, *CAUGHT*), and cream plates are safe during shakes. You can stab while hanging.
+  - **Route** (`ColossusBody`): the rune lane is 2.9 m wide, with a dark rail on its outer side, and the middle wings no longer collide. Sigil II's niche moved left, and its right fin retracts when Sigil II breaks, so you walk from the core to the lane. The four swinging back plates are now a fixed stair of cream rest plates. A cream plate on the collar and runes on the right side of the head lead to the crown. Checked against the colliders with the player's capsule: the lane is clear from x 1.6 to 3.0 from the belt to the collar.
+  - **Tuning** (`Act4Tuning`, version 3): stamina drain 2.5/s (×2 in a shake), climbing 5 m/s, reach 2 m, leap cost 6. Shakes every 16-24 s (9-13 s on the crown), 1.6 s long after a 1.4 s warning. Two full stabs per Sigil (charge 0.7 s, range 3.4 m). The angel arrives 4.5 s after landing and transforms in 7 s; the glare takes 0.7 s and the ramp stays 6 s.
+- **Not tested in Play mode yet:** the runtime and editor code compile and the route was measured against the collider layout, but nobody has climbed it in the editor.
+- **Next:** play Act 4 from the plaza to the black hole and time it. If it is still too long, shorten `plantTime`, `staggerTime` or `transformTime`.
+- **After pulling:** nothing to rebuild. The colossus is built in code, and the saved scene picks up the new numbers because `Act4Tuning.Version` went up (values changed by hand in the `Act4Director` Inspector are replaced).
 
 ### 2026-12-05: Act 4 "Up is Down" and the ending
 

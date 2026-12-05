@@ -28,13 +28,14 @@ O jogador atravessa a luz da porta do templo do Ato 3 e cai num **céu infinito 
 |---|---|---|
 | Andar / saltar | WASD / Espaço | analógico esquerdo / A |
 | Erguer a espada (bússola de luz, reflexo nos olhos) | segurar botão direito | segurar LT |
-| Carregar a estocada / cravar | segurar e largar o botão esquerdo | segurar e largar RT |
-| Agarrar as runas douradas | segurar Shift | segurar RB |
-| Salto agarrado, gasta 12 de estamina (com W: impulso pela parede acima; sem W: salto para trás) | Espaço agarrado | A agarrado |
+| Carregar a estocada / cravar (também agarrado) | segurar e largar o botão esquerdo | segurar e largar RT |
+| Agarrar as runas douradas | andar contra elas, ou Shift | andar contra elas, ou RB |
+| Largar | Shift agarrado | RB agarrado |
+| Salto agarrado, gasta 6 de estamina (com W: impulso pela parede acima, volta a agarrar sozinho; sem W: salto para trás) | Espaço agarrado | A agarrado |
 | Pausa | Esc | Start |
 | Recomeçar no último Sigilo | R (na pausa ou depois de morrer) | Select |
 
-Não há dash no Ato 4: o Shift agarra, e o anel de estamina substitui os traços de stamina do HUD.
+Não há dash no Ato 4: o Shift agarra e larga, e o anel de estamina substitui os traços de stamina do HUD. Para o agarrar clássico (segurar o botão para ficar pendurado), liga `holdToGrip` no Tuning; as dicas mudam com ele.
 
 ---
 
@@ -43,14 +44,14 @@ Não há dash no Ato 4: o Shift agarra, e o anel de estamina substitui os traço
 1. **Queda de entrada.** Vindo do Ato 3 (ou do começo), o jogador cai devagar pelo céu pastel (sem rede de resgate nem pontes durante a queda) e aterra na praça central. Só aparece o cartão **ACT IV / UP IS DOWN** se não veio do Ato 3 (o Ato 3 já o mostra).
 2. **O mundo monta-se.** As ilhas a menos de 72 m montam-se em onda de dominó (cada bloco sobe, passa do ponto e encaixa com um som geométrico). Olhar para o vazio da borda de uma ilha durante 0,7 s desdobra uma ponte de 20 a 34 m na direção do olhar.
 3. **Cair = plataforma abaixo.** Quem cai do mundo não morre: 9 m abaixo do último chão (ou depois de 1,2 s a cair) monta-se uma ilha de resgate por baixo, com o colisor já lá no primeiro quadro. Depois ela sobe de volta à altura da luta em 3,6 s.
-4. **O Anjo chega** 10 s depois de aterrar (aos 3,5 s aparece a dica das pontes), surge no céu e **puxa os blocos** das espirais e das ilhas distantes durante 9 s até virar o Serafim Colossal. Começa a música `music_epic`.
-5. **Ele voa em círculo** (raio 90 m, altura 30 m) e ataca de 12 a 16 s: rajada da asa (empurra e tira 6) ou chuva de blocos (marcas no chão, tira 14).
-6. **Luz nos olhos.** Segurar o botão direito ergue a espada: a luz da lâmina é a **bússola**: fica mais forte quanto mais a mira se alinha com o alvo do momento (os olhos, a rampa ou o Sigilo) e toca um sino quando trava. Aponta-a aos olhos dentro de um cone de 7° durante 1,2 s: ele irrita-se, **mergulha** (3,2 s) e **apoia a asa de baixo na ilha como rampa** durante 4 s. Enquanto o jogador está na asa, a rampa aguenta até 8 s a mais.
-7. **Subida.** Sobe a asa a correr. Nas costas, agarra as runas douradas com Shift; o anel de estamina gasta devagar agarrado e muito depressa durante um **tremor** (0,9 s de aviso e 2,2 s de tremor). Placas creme são descanso (a estamina volta).
-8. **Sigilos (3 a 4 estocadas cada; cada Sigilo partido é um checkpoint):**
-   - **Sigilo I**, na omoplata direita, ao lado da faixa de runas. Partido, **paralisa a asa de cima direita**, que fica rígida e horizontal: uma ponte de descanso.
-   - **Sigilo II**, no núcleo das costas, num nicho com tampa entre duas barbatanas. Só se chega pelas **4 placas dorsais que balançam** atrás das costas (saltos no ar). Depois dele entra `music_wrath`.
-   - **Sigilo III**, na coroa (31,5 m). Os **tremores são constantes** (de 4 a 6 s, 2,8 s cada): topo da faixa → gola → runas da nuca → topo da cabeça.
+4. **O Anjo chega** 4,5 s depois de aterrar (aos 1,5 s aparece a dica das pontes), surge no céu e **puxa os blocos** das espirais e das ilhas distantes durante 7 s até virar o Serafim Colossal. Começa a música `music_epic`.
+5. **Ele voa em círculo** (raio 90 m, altura 30 m) e ataca de 14 a 20 s: rajada da asa (empurra e tira 6) ou chuva de blocos (marcas no chão, tira 14).
+6. **Luz nos olhos.** Segurar o botão direito ergue a espada: a luz da lâmina é a **bússola**: fica mais forte quanto mais a mira se alinha com o alvo do momento (os olhos, a rampa ou o Sigilo) e toca um sino quando trava. Aponta-a aos olhos dentro de um cone de 11° durante 0,7 s: ele irrita-se, **mergulha** (2,6 s) e **apoia a asa de baixo na ilha como rampa** durante 6 s. Enquanto o jogador está na asa, a rampa aguenta até 12 s a mais.
+7. **Subida.** Sobe a asa a correr. Nas costas, anda contra a faixa de runas douradas e o jogador agarra-se sozinho (ou Shift); Shift larga. O anel de estamina gasta devagar agarrado e um pouco mais depressa durante um **tremor** (1,4 s de aviso e 1,6 s de tremor; no aviso, quem está de pé no Colosso fora de uma placa creme agarra-se sozinho à runa mais perto). Placas creme são descanso: a estamina volta e o tremor não arremessa quem está nelas. **Cair do Colosso enquanto ele voa devolve o jogador à última placa creme** (clarão branco, *CAUGHT*).
+8. **Sigilos (2 estocadas cheias cada, mais se não carregar até ao fim; também se crava agarrado; cada Sigilo partido é um checkpoint):**
+   - **Sigilo I**, na omoplata direita, ao lado da faixa de runas: crava-se agarrado à faixa. Partido, **paralisa a asa de cima direita**, que fica rígida e horizontal: uma ponte de descanso.
+   - **Sigilo II**, no núcleo das costas, num nicho com tampa entre duas barbatanas. Da placa creme em cima da omoplata desce-se uma **escada de 4 placas creme** atrás das costas (degraus de 1,5 m) até à plataforma do núcleo. Partido, a barbatana direita recolhe-se e do núcleo anda-se até à faixa de runas. Depois dele entra `music_wrath`.
+   - **Sigilo III**, na coroa (31,5 m). Tremores de 9 a 13 s (2 s cada): faixa de runas até ao topo → placa creme na gola, à direita do pescoço → runas do lado direito da cabeça → topo da cabeça.
 9. **Buraco negro → epílogo** (ver abaixo).
 
 ### O fim: buraco negro
@@ -78,7 +79,7 @@ Tudo em `Assets/_Wrath/Scripts/Act4/` (namespace `Wrath.Act4`) e `Assets/_Wrath/
 | `BlockAssembler` | Todos os blocos que se montam (onda de dominó, *overshoot*, flash, som). | −75 |
 | `ManifoldProceduralWorld` | Ilhas, pontes do olhar, ilhas de resgate ("cair = plataforma abaixo"), espirais e megaestruturas distantes. | −70 |
 | `ColossusBossController` + `ColossusBody` + `Sigil` | Máquina de estados do Colosso (dormente, transformação, voo, irritado, mergulho, rampa, passeio, atordoado, morte), tremores, ataques, Sigilos. O corpo é ~340 blocos em ossos animados. | −70 |
-| `ColossusClimbAndStamina` + `ClimbableSurface` + `MovingSurface` | Agarrar runas, trepar, salto agarrado, anel de estamina, ser arremessado no tremor, transporte em cima do corpo em movimento. | −60 |
+| `ColossusClimbAndStamina` + `ClimbableSurface` + `MovingSurface` | Agarrar runas (também sozinho), trepar, salto agarrado, anel de estamina, ser arremessado no tremor, resgate para a última placa creme, transporte em cima do corpo em movimento. | −60 |
 | `SotCSwordController` | Erguer a espada (bússola de luz e reflexo nos olhos), estocada carregada, procura do Sigilo, pose da lâmina. | 20 |
 | `Act4HUD` | Anel de estamina, anel da carga, brilho de foco, mensagens, dicas, fade. | — |
 | `BlackHoleEndingSequence` | As 4 fases do fim e a passagem para o epílogo. | — |
@@ -99,12 +100,14 @@ Ficheiros partilhados que mudaram para o ato (tudo desligado por omissão, os ou
 | Mundo | raio de montagem 72 m; praça 24 m; 0,42 s por bloco; onda +0,018 s/m | |
 | Ponte do olhar | 0,7 s a olhar; 20-34 m; 30 m/s; até 8 pontes | a ponte corre mais depressa do que o jogador (16 m/s) |
 | Resgate | 9 m abaixo ou 1,2 s a cair; ilha de 9 m; sobe em 3,6 s; até 3 ilhas | mais funda quanto mais depressa se cai (+0,45 m por m/s) |
-| Voo | raio 90 m, altura 30 m, 12 m/s; com o jogador em cima: raio 55 m, 8 m/s, inclinação até 15° | |
-| Acesso | luz nos olhos 1,2 s num cone de 7°; mergulho 3,2 s; rampa 4 s (+8 s com o jogador na asa); decolagem 2,6 s | |
-| Tremores | aviso 0,9 s; 2,2 s; de 9 a 14 s em cima (Sigilos I e II); de 4 a 6 s e 2,8 s no Sigilo III | |
-| Ataques | de 12 a 16 s; chuva de blocos 14; rajada 6; atordoado 2,5 s depois de cada Sigilo | |
-| Estamina | 100; gasto agarrado 7/s (×4,5 no tremor); recupera 40/s no descanso, 60/s numa ilha, 15/s noutras partes do corpo; salto agarrado 12 | arremessado depois de 0,4 s de pé num tremor |
-| Espada | carga 1,1 s; estocada 0,18 s; dano 34 × (0,15 + 0,85 × carga^1,5); Sigilo com 100 | 3 estocadas cheias (4 se não carregar até ao fim) |
+| Ritmo | dica das pontes 1,5 s depois de aterrar; o Anjo chega 3 s depois; transformação 7 s; dica do reflexo 1,5 s depois dela | para uma apresentação de 5 minutos: o ato todo em 2 a 3 minutos |
+| Voo | raio 90 m, altura 30 m, 12 m/s; com o jogador em cima: raio 55 m, 5 m/s, inclinação até 8° | |
+| Acesso | luz nos olhos 0,7 s num cone de 11°; mergulho 2,6 s; rampa 6 s (+12 s com o jogador na asa); decolagem 2,6 s | |
+| Tremores | aviso 1,4 s; 1,6 s; de 16 a 24 s em cima (Sigilos I e II); de 9 a 13 s e 2 s no Sigilo III; 10% de chance de tremer logo depois de uma estocada | |
+| Ataques | de 14 a 20 s; chuva de blocos 14; rajada 6; atordoado 2 s depois de cada Sigilo | |
+| Escalada | alcance 2 m; 5 m/s (45% no tremor); agarra sozinho (`autoGrab`); Shift alterna (`holdToGrip` desligado); placas creme seguras no tremor (`restIsSafe`); resgate 6 m abaixo do último apoio (`returnToBody`, `returnDrop`) | nunca agarra através de uma parede |
+| Estamina | 100; gasto agarrado 2,5/s (×2 no tremor); recupera 60/s no descanso, 80/s numa ilha, 30/s noutras partes do corpo; salto agarrado 6 | arremessado depois de 1,2 s de pé num tremor, fora das placas creme |
+| Espada | carga 0,7 s; estocada 0,18 s; alcance 3,4 m; dano 55 × (0,15 + 0,85 × carga^1,5); Sigilo com 100 | 2 estocadas cheias (3 ou mais se não carregar até ao fim) |
 | Cura | até +6 por estocada que acerta (de 40% a 100%, conforme a carga); +35 de vida e de dano duro por Sigilo | |
 
 ---
@@ -190,6 +193,7 @@ Tudo sintetizado no `AbyssSynth` (sem ficheiros): blocos a encaixar, sinos da b�
 - [ ] Toda a superfície onde se trepa tem `Act4_Rune` **e** `ClimbableSurface` com um `BoxCollider` não-*trigger*. Os descansos têm `Act4_RestPlate`.
 - [ ] Os Sigilos têm um colisor *trigger* para a estocada: a procura do alvo é a única consulta que usa `QueryTriggerInteraction.Collide`. Todas as outras usam `Ignore` (neste projeto as consultas acertam em *triggers* por omissão).
 - [ ] O corpo move-se por ossos. Cada parte móvel tem `MovingSurface` + `Rigidbody` cinemático, e o movimento dela é aplicado ao jogador antes do `PlayerMotor`, como num elevador. Quem mexe numa superfície só muda o `transform` no `Update` (ordem ≤ −70); a escalada (−60) chama `Physics.SyncTransforms()` depois, porque `autoSyncTransforms` está desligado.
+- [ ] A rota tem folga para o corpo do jogador agarrado (a cápsula do `BodyBlocked`): a faixa de runas está livre de x 1,6 a 3,0 da cinta até à gola, e as runas do lado da cabeça de x 3,4 a 4,5. Mexer em blocos perto da faixa (barbatanas, tampa do nicho, placa da omoplata, trilho, asas) pode voltar a fechá-la.
 - [ ] Teste rápido: **Debug Start Sigil** = 0, 1 e 2; em cada um, sobe a rampa, agarra a faixa de runas, aguenta um tremor e parte o Sigilo.
 - [ ] Se o Colosso atravessar ilhas ao voar, ajusta `circleHeight` e `roamRadius` no Tuning.
 
@@ -211,6 +215,8 @@ Tudo sintetizado no `AbyssSynth` (sem ficheiros): blocos a encaixar, sinos da b�
 ## 5. Riscos conhecidos e afinação
 
 - **O Colosso pode atravessar ilhas** em alguns ângulos de voo: sobe `circleHeight` ou ajusta `roamRadius`.
+- **Escalada fácil de propósito:** o `Act4Tuning` (versão 3) está afinado para uma apresentação de 5 minutos. Para um jogo mais duro: `holdToGrip` ligado, `restIsSafe` e `returnToBody` desligados, mais gasto de estamina e tremores mais frequentes (a versão 1 tinha 7/s ×4,5, um tremor a cada 9 a 14 s e 3 estocadas por Sigilo). Os valores mexidos no Inspector ficam guardados na cena; subir `Act4Tuning.Version` substitui-os pelos padrões do código.
+- **Ainda não jogado:** a escalada nova compila e a rota foi medida contra os colisores, mas ninguém a subiu no editor. Agarrar sozinho pode disparar onde não se quer (andar encostado às runas): se acontecer, aperta a condição em `WantsAutoGrab`.
 - **Custo do vale:** ~70 mil vértices de terreno em 4 trechos com colisão, ~150 árvores, ~6000 tufos de relva e ~900 fetos, mesclados em poucas malhas por trecho. A relva e os fetos não projetam sombra. Para máquinas fracas: `grassCount`, `fernCount` e `treeCount` no `ValleyBuilder`.
 - **Tempo de geração:** o vale gera-se no `Awake` da cena, com o ecrã preto. O tempo aparece na consola (`[ValleyBuilder] vale pronto em ... ms`); ainda não foi medido.
 - **Sombras:** a distância vem do URP Asset (SHADOWS: LOW corta para 30 m). As sombras compridas das colinas ao pôr do sol precisam de SHADOWS: HIGH.

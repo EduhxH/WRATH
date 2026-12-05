@@ -12,7 +12,7 @@ namespace Wrath.Act4
     [Serializable]
     public class Act4Tuning
     {
-        public const int Version = 2;
+        public const int Version = 3;
 
         [Header("Mundo (ilhas que se montam)")]
         [Tooltip("Seed das ilhas, das pontes e do cenário distante.")]
@@ -62,6 +62,8 @@ namespace Wrath.Act4
         public float bridgeHintDelay = 1.5f;
         [Tooltip("Segundos depois da dica da ponte até o anjo chegar.")]
         public float angelDelay = 3f;
+        [Tooltip("Duração da transformação do Anjo em Colosso (blocos voando até o corpo).")]
+        public float transformTime = 7f;
         [Tooltip("Segundos depois da transformação até a dica do reflexo nos olhos.")]
         public float glareHintDelay = 1.5f;
 
@@ -115,12 +117,22 @@ namespace Wrath.Act4
         public float regenIsland = 80f;
         public float regenBody = 30f;
         [Tooltip("Alcance para agarrar uma superfície com runas.")]
-        public float grabReach = 1.8f;
+        public float grabReach = 2f;
         public float climbSpeed = 5f;
         [Tooltip("Custo do salto agarrado (subir de uma vez / pular para trás).")]
         public float leapCost = 6f;
         [Tooltip("Em pé sobre o Colosso durante o tremor: segundos até ser arremessado.")]
         public float flingGrace = 1.2f;
+        [Tooltip("Ligado = segurar Shift/RB para ficar agarrado (como no Shadow of the Colossus). Desligado = o botão alterna: aperta para agarrar, aperta de novo para soltar.")]
+        public bool holdToGrip = false;
+        [Tooltip("Agarra sozinho ao andar ou pular contra as runas douradas (e na runa mais perto quando o tremor vem).")]
+        public bool autoGrab = true;
+        [Tooltip("Em pé numa placa creme de descanso o tremor não arremessa.")]
+        public bool restIsSafe = true;
+        [Tooltip("Caiu do Colosso com ele voando: volta para a última placa de descanso em que pisou.")]
+        public bool returnToBody = true;
+        [Tooltip("Metros abaixo do último apoio no Colosso até o resgate.")]
+        public float returnDrop = 6f;
 
         [Header("Espada: bússola de luz e estocada")]
         public float chargeTime = 0.7f;

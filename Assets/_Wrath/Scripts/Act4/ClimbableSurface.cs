@@ -4,8 +4,8 @@ namespace Wrath.Act4
 {
     /// <summary>
     /// Marca um colisor do Colosso (ou de qualquer coisa) como escalável e/ou como plataforma de descanso.
-    /// - climbable: segurar o botão de agarrar (Shift / RB) perto dele prende o jogador (runas douradas = escalável).
-    /// - restSpot: em pé aqui a estamina regenera rápido (placas creme lisas do Colosso).
+    /// - climbable: o botão de agarrar (Shift / RB) perto dele, ou andar contra ele, prende o jogador (runas douradas = escalável).
+    /// - restSpot: em pé aqui a estamina regenera rápido e o tremor não arremessa (placas creme lisas do Colosso).
     /// Fica no mesmo objeto do colisor. Para tornar outra parte escalável: adicione o componente e use o
     /// material Act4_Rune (o jogador precisa VER que dá para subir).
     /// </summary>

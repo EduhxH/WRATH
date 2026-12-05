@@ -38,6 +38,8 @@ namespace Wrath.Act4
         public float Glare01 => Mathf.Clamp01(glare / Mathf.Max(0.05f, tuning.glareToProvoke));
         public bool ShakeTelegraph => shakePhase == 1;
         public bool Shaking => shakePhase == 2;
+        /// <summary>Voando com o jogador (ou acabando de levantar/atordoado): cair dele aciona o resgate da escalada.</summary>
+        public bool InFlight => Current == State.Roaming || Current == State.Stagger || Current == State.Lifting;
         public bool PlayerAboard { get; private set; }
         public EnemyHealth Proxy { get; private set; }
         public Vector3 EyePosition => Body != null && Body.EyePoint != null ? Body.EyePoint.position : transform.position;
@@ -188,6 +190,7 @@ namespace Wrath.Act4
             circleAngle = Mathf.Atan2(pos.z - center.z, pos.x - center.x);
             ApplyRoot();
             FinishBody();
+            if (index >= 2) Body.OpenNiche(true);   // depois do FinishBody (ele religa os colisores do corpo)
             if (Body.Angel != null) Body.Angel.SetHaloBoost(0.2f);
             StartFight();
         }
@@ -242,11 +245,17 @@ namespace Wrath.Act4
             glare = Time.time - lastGlareTime > 0.15f ? Mathf.Max(0f, glare - dt * 0.6f) : glare;
             Body.EyeGlow = 1f + Glare01 * 2.5f + (Current == State.Provoked ? 2f : 0f);
             Body.LookTarget = player != null ? player.EyePosition : (Vector3?)null;
-            bool onHead = PlayerAboard && player != null && Body.Head.InverseTransformPoint(player.transform.position).y > 2f;
+            // cabeça parada com o jogador da gola para cima: as runas do lado dela não fogem da mão
+            bool onHead = PlayerAboard && player != null && Body.Head.InverseTransformPoint(player.transform.position).y > -2.5f;
             Body.HeadLook = Mathf.MoveTowards(Body.HeadLook, onHead ? 0f : PlayerAboard ? 0.25f : 1f, dt);
             Body.Animate(dt, Time.time);
             FlapSound();
-            if (climb != null) climb.ShakeActive = shakePhase == 2;
+            if (climb != null)
+            {
+                climb.ShakeActive = shakePhase == 2;
+                climb.ShakeWarning = shakePhase == 1;
+                climb.RescueArmed = InFlight;
+            }
             var audio = AbyssAudio.Instance;
             if (audio != null)
             {
@@ -568,6 +577,7 @@ namespace Wrath.Act4
             int index = s.Index;
             if (Current == State.Dying) return;
             if (index == 0) Body.ParalyseWing();
+            else if (index == 1) Body.OpenNiche(false);
             StopShake();
             SigilIndex = index + 1;
             SigilBroken?.Invoke(index);

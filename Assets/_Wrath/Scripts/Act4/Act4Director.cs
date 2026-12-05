@@ -66,7 +66,7 @@ namespace Wrath.Act4
         WrathMenu menu;
         MusicPlayer music;
         bool running, dead, ended, arrivedFromAct3;
-        bool hintRamp, hintClimb, hintAboard, hintStab, hintShake, hintCatch, hintBridge, hintRaise;
+        bool hintRamp, hintClimb, hintAboard, hintStab, hintShake, hintCatch, hintBridge, hintRaise, hintReturn;
         float aboardTime, sessionPlayTime;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -235,6 +235,7 @@ namespace Wrath.Act4
             climb.Gripped += OnGripped;
             climb.StaminaEmpty += OnStaminaEmpty;
             climb.Flung += OnFlung;
+            climb.Returned += OnReturned;
             sword.StabHit += OnStabHit;
             world.BridgeBuilt += OnBridgeBuilt;
             world.CatchSpawned += OnCatchSpawned;
@@ -256,6 +257,7 @@ namespace Wrath.Act4
                 climb.Gripped -= OnGripped;
                 climb.StaminaEmpty -= OnStaminaEmpty;
                 climb.Flung -= OnFlung;
+                climb.Returned -= OnReturned;
             }
             if (sword != null) sword.StabHit -= OnStabHit;
             if (world != null)
@@ -324,7 +326,7 @@ namespace Wrath.Act4
         /// <summary>O Anjo surge no céu e puxa os blocos das espirais e das ilhas distantes até virar o Colosso.</summary>
         IEnumerator AngelArrives()
         {
-            boss.BeginTransformation(FormationCore, player.transform.position, 9f);
+            boss.BeginTransformation(FormationCore, player.transform.position, tuning.transformTime);
             GameEvents.RaiseSubtitle(AngelName, Glossolalia.Line(), 3.5f);
             hud.Hint("IT IS GATHERING THE ABYSS  —  LOOK UP", 4f);
             abyssAudio.DroneLevel = 1f;
@@ -474,14 +476,16 @@ namespace Wrath.Act4
             hud.Pop("IT CAME DOWN", Act4HUD.Gold, 1.1f);
             if (hintRamp) return;
             hintRamp = true;
-            hud.Hint("RUN UP THE WING   ·   HOLD  SHIFT  —  GRAB THE GOLDEN RUNES", 5.5f);
+            hud.Hint(tuning.holdToGrip ? "RUN UP THE WING   ·   HOLD  SHIFT  —  GRAB THE GOLDEN RUNES"
+                                       : "RUN UP THE WING   ·   WALK INTO THE GOLDEN RUNES TO CLIMB", 5.5f);
         }
 
         void OnGripped()
         {
             if (hintClimb) return;
             hintClimb = true;
-            hud.Hint("W A S D  —  CLIMB   ·   SPACE  —  LEAP   ·   WATCH THE RING", 5f);
+            hud.Hint(tuning.holdToGrip ? "W A S D  —  CLIMB   ·   SPACE  —  LEAP   ·   WATCH THE RING"
+                                       : "W A S D  —  CLIMB   ·   SPACE  —  LEAP   ·   SHIFT  —  LET GO", 5f);
         }
 
         void OnShakeStarted()
@@ -490,12 +494,31 @@ namespace Wrath.Act4
             hud.Pop("HOLD ON", Act4HUD.Gold, 1.2f);
             if (hintShake) return;
             hintShake = true;
-            hud.Hint("HOLD  SHIFT  —  DON'T LET GO   ·   STANDING, IT THROWS YOU OFF", 4.5f);
+            hud.Hint(tuning.holdToGrip ? "HOLD  SHIFT  —  DON'T LET GO   ·   STANDING, IT THROWS YOU OFF"
+                   : tuning.restIsSafe ? "STAY ON THE RUNES OR A CREAM PLATE  —  ANYWHERE ELSE IT THROWS YOU OFF"
+                   : "STAY ON THE RUNES  —  STANDING, IT THROWS YOU OFF", 4.5f);
         }
 
         void OnStaminaEmpty() => hud.Pop("YOUR GRIP FAILS", UIKit.Crimson, 1.1f);
 
         void OnFlung() => hud.Pop("THROWN OFF", UIKit.Crimson, 1f);
+
+        /// <summary>O resgate da escalada devolveu o jogador à última placa de descanso: flash branco curto.</summary>
+        void OnReturned()
+        {
+            hud.FadeTo(0.85f, 0.05f, White);
+            StartCoroutine(FadeOutLater(0.1f, 0.45f));
+            hud.Pop("CAUGHT", Act4HUD.Cyan, 0.9f);
+            if (hintReturn) return;
+            hintReturn = true;
+            hud.Hint("FALLING OFF BRINGS YOU BACK TO THE LAST CREAM PLATE", 4f);
+        }
+
+        IEnumerator FadeOutLater(float delay, float seconds)
+        {
+            yield return new WaitForSeconds(delay);
+            if (!ended) hud.FadeTo(0f, seconds);
+        }
 
         void OnStabHit(Sigil s, bool broke)
         {
@@ -513,11 +536,11 @@ namespace Wrath.Act4
             if (index >= 2) return;   // o último leva ao fim
             hud.Pop("SIGIL " + Roman(index) + " BROKEN", Act4HUD.Gold, 1.8f);
             GameEvents.RaiseSubtitle(AngelName, Glossolalia.Line(), 2.5f);
-            if (index == 0) StartCoroutine(HintLater("ITS WING IS STILL  —  REST ON IT   ·   THE NEXT SIGIL IS ON ITS BACK", 3f, 5.5f));
+            if (index == 0) StartCoroutine(HintLater("NEXT SIGIL: ITS BACK  —  CLIMB ONTO THE PLATE ABOVE, THEN DOWN THE STEPS BEHIND IT", 3f, 6f));
             else
             {
                 music.Play("music_wrath");
-                StartCoroutine(HintLater("THE CROWN   ·   IT WILL NOT STOP SHAKING", 3f, 5f));
+                StartCoroutine(HintLater("THE WAY OPENED  —  CLIMB THE RUNES ON YOUR RIGHT UP TO ITS CROWN", 3f, 6f));
             }
         }
 

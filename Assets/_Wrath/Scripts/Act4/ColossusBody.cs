@@ -14,15 +14,17 @@ namespace Wrath.Act4
     /// Espaço local: raiz na pelve, frente +Z, costas −Z, direita +X. Tudo é descrito no espaço da raiz em pose
     /// de repouso (todos os ossos com rotação zero) e convertido para o osso dono.
     ///
-    /// Rota de escalada (lado direito; o esquerdo é decorativo):
-    ///  rampa = asa de baixo apoiada na ilha → cinto das costas (descanso, y 4,6) → faixa de runas à direita das
-    ///  costas (x 2,6, y 4,6 → 21,4) com a plataforma do meio ao lado (y 9,75) → Sigilo I na omoplata direita
-    ///  (y 17), ao lado da faixa; em cima da omoplata, descanso (y 18,7).
+    /// Rota de escalada (lado direito; o esquerdo é decorativo). Feita para uma apresentação curta: larga, com
+    /// descanso perto e sem pulos difíceis.
+    ///  rampa = asa de baixo apoiada na ilha → cinto das costas (descanso, y 4,6) → faixa larga de runas à direita
+    ///  das costas (x 0,6..3,5, y 4,6 → 21,4; trilho escuro do lado de fora) → Sigilo I na omoplata direita (y 17),
+    ///  ao lado da faixa: estoca-se agarrado. Em cima da omoplata, descanso (y 18,7).
     ///  Depois do Sigilo I a asa de cima direita fica rígida e horizontal: ponte de descanso (y 19,6).
-    ///  Sigilo II no núcleo das costas (y 12,6), num nicho entre duas barbatanas e com tampa: só se chega pelas
-    ///  4 placas dorsais que balançam atrás das costas (pulos no ar), da omoplata até a plataforma do núcleo (y 11,2).
-    ///  Sigilo III na coroa (y 31,5): topo da faixa → gola (y 22,2) (ou runas atrás do ombro direito) →
-    ///  runas da nuca → topo da cabeça (runas).
+    ///  Sigilo II no núcleo das costas (y 12,6), num nicho entre duas barbatanas e com tampa: da placa da omoplata
+    ///  desce-se uma escada de 4 placas de descanso atrás das costas (degraus de 1,5 m) até a plataforma do núcleo
+    ///  (y 11,2). Quebrado o Sigilo II, a barbatana direita sai: do núcleo anda-se até a faixa de runas.
+    ///  Sigilo III na coroa (y 31,5): topo da faixa → descanso na gola, à direita do pescoço (y 22,7) → runas do
+    ///  lado direito da cabeça → topo da cabeça. (Ou: runas atrás do ombro direito → ombro → as mesmas runas.)
     /// A pose (bater de asas, rampa, tremor, atordoado, asa paralisada) é aplicada por Animate, chamado pelo
     /// ColossusBossController depois de mover a raiz.
     /// </summary>
@@ -43,8 +45,16 @@ namespace Wrath.Act4
         static readonly Vector3[] WingRoot = { new Vector3(5f, 19.2f, -2.2f), new Vector3(3.5f, 11f, -3f), new Vector3(3f, 4f, -2.5f) };
         readonly List<Transform> tail = new List<Transform>();
         readonly Transform[] dorsal = new Transform[4];
-        static readonly float[] DorsalHeight = { 19.3f, 16.6f, 13.9f, 11.2f };
-        const float DorsalCenterZ = -6f, DorsalRadius = 4.2f, DorsalSwing = 40f;
+        // escada de placas de descanso atrás das costas: da placa da omoplata direita (y 18,7) até a boca do nicho
+        static readonly Vector3[] DorsalBase =
+        {
+            new Vector3(4.4f, 18.1f, -8.6f), new Vector3(2.2f, 16.6f, -10.4f),
+            new Vector3(-0.4f, 15.1f, -11f), new Vector3(-2.4f, 13.6f, -9.6f),
+        };
+        const float DorsalSway = 0.4f;
+        // faixa de runas das costas (centro e largura em x) e nicho do Sigilo II (deslocado para a esquerda)
+        const float LaneX = 2.05f, LaneWidth = 2.9f, NicheX = -1.3f;
+        Transform nicheFin;
         readonly List<ClimbableSurface> wingRest = new List<ClimbableSurface>();   // prancha da asa de cima direita
 
         /// <summary>Pose de repouso de cada osso, no espaço da raiz.</summary>
@@ -83,6 +93,8 @@ namespace Wrath.Act4
         public float Stagger { get; set; }
         /// <summary>A asa de cima direita foi paralisada pelo Sigilo I (fica horizontal: ponte de descanso).</summary>
         public bool WingParalysed { get; private set; }
+        /// <summary>A barbatana direita do nicho saiu (Sigilo II destruído): do núcleo se anda até a faixa de runas.</summary>
+        public bool NicheOpen { get; private set; }
         /// <summary>Peso do olhar da cabeça (0 com o jogador em cima da cabeça).</summary>
         public float HeadLook { get; set; } = 1f;
         public Vector3? LookTarget { get; set; }
@@ -137,7 +149,7 @@ namespace Wrath.Act4
                 prev = t;
                 tp += new Vector3(0f, -2.4f, -0.25f);
             }
-            for (int i = 0; i < 4; i++) dorsal[i] = Bone("Dorsal" + i, Spine, new Vector3(0f, DorsalHeight[i], DorsalCenterZ - DorsalRadius));
+            for (int i = 0; i < 4; i++) dorsal[i] = Bone("Dorsal" + i, Spine, DorsalBase[i]);
 
             BuildTorso();
             BuildHead();
@@ -210,17 +222,18 @@ namespace Wrath.Act4
             B(Spine, new Vector3(0f, 7f, 2.5f), new Vector3(J(4.6f), 2.6f, 0.6f), AbyssKit.Shell, false);
             B(Spine, new Vector3(0f, 10.2f, 2.5f), new Vector3(J(4.4f), 2.6f, 0.6f), AbyssKit.Shell, false);
             B(Spine, new Vector3(0f, 9f, -2.6f), new Vector3(4f, 10f, 1f), AbyssKit.ShellDark);
-            // faixa de runas à direita das costas (parte de baixo)
-            for (int i = 0; i < 4; i++) Rune(Spine, new Vector3(2.6f, 5.8f + 2.4f * i, -2.75f), new Vector3(1.8f, 2.4f, 1.2f));
-            // plataforma do meio (descanso), ao lado da faixa
-            Rest(Spine, new Vector3(4.8f, 9.4f, -4f), new Vector3(2.4f, 0.7f, 2.2f));
-            // barbatanas em volta do núcleo (Sigilo II) e a plataforma do núcleo
-            B(Spine, new Vector3(2.1f, 11.5f, -5.5f), new Vector3(0.9f, 8f, 3.8f), AbyssKit.ShellDark);
-            B(Spine, new Vector3(-2.1f, 11.5f, -5.5f), new Vector3(0.9f, 8f, 3.8f), AbyssKit.ShellDark);
-            Rest(Spine, new Vector3(0f, 10.9f, -5.2f), new Vector3(3.3f, 0.6f, 3.6f));
-            // tampa do nicho: ninguém cai de cima direto no núcleo (o caminho são as placas dorsais)
-            B(Spine, new Vector3(0f, 16.6f, -5.2f), new Vector3(3.3f, 0.6f, 3.6f), AbyssKit.ShellDark);
-            sigilAnchor[1] = Anchor("SigilII", Spine, new Vector3(0f, 12.6f, -3.16f), Vector3.back);
+            // faixa de runas à direita das costas (parte de baixo): x 0,6..3,5, face de trás em z = −3,35
+            for (int i = 0; i < 4; i++) Rune(Spine, new Vector3(LaneX, 5.8f + 2.4f * i, -2.75f), new Vector3(LaneWidth, 2.4f, 1.2f));
+            // trilho escuro do lado de fora da faixa: a lateral das runas não agarra (quem sobe a rampa agarra a face de trás)
+            B(Spine, new Vector3(3.65f, 9.4f, -2.75f), new Vector3(0.3f, 9.6f, 1.2f), AbyssKit.ShellDark, true, null, "LaneRail");
+            // barbatanas em volta do núcleo (Sigilo II) e a plataforma do núcleo. A plataforma passa por baixo da
+            // barbatana direita até x 1,25: quando ela sai (Sigilo II quebrado), do núcleo se anda até a faixa.
+            nicheFin = B(Spine, new Vector3(NicheX + 2.1f, 11.5f, -5.5f), new Vector3(0.9f, 8f, 3.8f), AbyssKit.ShellDark, true, null, "NicheFinR");
+            B(Spine, new Vector3(NicheX - 2.1f, 11.5f, -5.5f), new Vector3(0.9f, 8f, 3.8f), AbyssKit.ShellDark, true, null, "NicheFinL");
+            Rest(Spine, new Vector3(-0.85f, 10.9f, -5.2f), new Vector3(4.2f, 0.6f, 3.6f));
+            // tampa do nicho: ninguém cai de cima direto no núcleo (o caminho é a escada de placas dorsais)
+            B(Spine, new Vector3(NicheX, 16.6f, -5.2f), new Vector3(3.3f, 0.6f, 3.6f), AbyssKit.ShellDark);
+            sigilAnchor[1] = Anchor("SigilII", Spine, new Vector3(NicheX, 12.6f, -3.16f), Vector3.back);
 
             // peito: caixa aberta na frente (o Anjo brilha entre as costelas)
             B(Chest, new Vector3(0f, 18f, -2.3f), new Vector3(9f, 8f, 1.4f), AbyssKit.Shell);
@@ -230,14 +243,19 @@ namespace Wrath.Act4
             B(Chest, new Vector3(0f, 14.4f, 0f), new Vector3(8f, 0.8f, 4.6f), AbyssKit.ShellDark);
             float[] ribs = { 15.8f, 17.4f, 19f, 20.4f };
             foreach (float y in ribs) B(Chest, new Vector3(0f, y, 2f), new Vector3(J(7.2f), 0.6f, 0.8f), AbyssKit.ShellDark, false);
-            // faixa de runas (parte de cima): até a gola (y 21,4), todas com a face de trás em z = −3,35
-            for (int i = 0; i < 3; i++) Rune(Chest, new Vector3(2.6f, 15.4f + 2.4f * i, -2.75f), new Vector3(1.8f, 2.4f, 1.2f));
+            // faixa de runas (parte de cima): até a gola (y 21,4), todas com a face de trás em z = −3,35; trilho de fora
+            // abaixo e acima da omoplata (que cobre a lateral no meio)
+            for (int i = 0; i < 3; i++) Rune(Chest, new Vector3(LaneX, 15.4f + 2.4f * i, -2.75f), new Vector3(LaneWidth, 2.4f, 1.2f));
+            B(Chest, new Vector3(3.65f, 15f, -2.75f), new Vector3(0.3f, 1.6f, 1.2f), AbyssKit.ShellDark, true, null, "LaneRail");
+            B(Chest, new Vector3(3.65f, 20.05f, -2.75f), new Vector3(0.3f, 2.7f, 1.2f), AbyssKit.ShellDark, true, null, "LaneRail");
             // omoplata direita (junta da asa de cima) com o Sigilo I na face de trás, alinhada com a faixa
             B(Chest, new Vector3(4.4f, 17f, -2.8f), new Vector3(2f, 2.4f, 1.1f), AbyssKit.ShellDark, true, null, "ShoulderBladeR");
             B(Chest, new Vector3(-4.4f, 17f, -2.8f), new Vector3(2f, 2.4f, 1.1f), AbyssKit.ShellDark, true, null, "ShoulderBladeL");
             sigilAnchor[0] = Anchor("SigilI", Chest, new Vector3(4.4f, 17f, -3.37f), new Vector3(0.1f, 0.15f, -1f));
             // em cima da omoplata: descanso e largada para as placas dorsais
             Rest(Chest, new Vector3(4.6f, 18.45f, -4f), new Vector3(2.4f, 0.5f, 3.4f));
+            // gola, à direita do pescoço: descanso no topo da faixa e pé das runas do lado da cabeça (Sigilo III)
+            Rest(Chest, new Vector3(4f, 22.45f, -1.85f), new Vector3(1.4f, 0.5f, 1.5f));
             // ombros (descanso em cima)
             for (int s = 0; s < 2; s++)
             {
@@ -268,9 +286,12 @@ namespace Wrath.Act4
             for (int i = 0; i < 3; i++) Rune(Head, new Vector3(0f, 24.6f + 2.4f * i, -3.15f), new Vector3(2.6f, 2.4f, 1f));
             Rune(Head, new Vector3(0f, 31.1f, -1.5f), new Vector3(3.2f, 0.6f, 3f));
             Rune(Head, new Vector3(0f, 31.1f, 1.3f), new Vector3(3.2f, 0.6f, 2.6f));
+            // runas do lado direito da cabeça (x 3,3..4,5, fora do alcance do crânio): da gola até o topo
+            for (int i = 0; i < 3; i++) Rune(Head, new Vector3(3.9f, 24.6f + 2.4f * i, 0.3f), new Vector3(1.2f, 2.4f, 2.6f));
+            B(Head, new Vector3(3.15f, 27f, 0.3f), new Vector3(0.3f, 7.2f, 2.4f), AbyssKit.ShellDark, false);   // junta com o crânio
             sigilAnchor[2] = Anchor("SigilIII", Head, new Vector3(0f, 31.45f, 1.7f), new Vector3(0f, 0.85f, 0.5f));
             // coroa: anel de blocos creme e a auréola acima
-            for (int i = 0; i < 10; i++)
+            for (int i = 1; i < 10; i++)   // sem o bloco 0 (+X): é onde as runas do lado da cabeça chegam no topo
             {
                 float a = i * 36f * Mathf.Deg2Rad;
                 Vector3 p = new Vector3(Mathf.Cos(a) * 3.9f, 31.2f + (i % 2) * 0.5f, 0.3f + Mathf.Sin(a) * 3.9f);
@@ -322,8 +343,9 @@ namespace Wrath.Act4
                     float along = pl * (i + 0.5f);
                     float tAll = (seg == 0 ? along : WingLenIn[pair] + along) / total;
                     float width = Mathf.Lerp(2.8f, 1.6f, tAll);
-                    // prancha (anda-se nela: rampa e ponte de descanso)
-                    var plank = B(bone, segRoot + new Vector3(along * x, 0f, 0f), new Vector3(pl, 0.8f, width), AbyssKit.Shell, true, null, "Plank");
+                    // prancha (anda-se nela: rampa e ponte de descanso). As do par do meio não têm colisor: batem ao lado
+                    // da faixa de runas e só atrapalhariam quem sobe.
+                    var plank = B(bone, segRoot + new Vector3(along * x, 0f, 0f), new Vector3(pl, 0.8f, width), AbyssKit.Shell, pair != 1, null, "Plank");
                     if (pair == 0 && s == 1)
                     {
                         var c = plank.gameObject.AddComponent<ClimbableSurface>();
@@ -362,8 +384,8 @@ namespace Wrath.Act4
             for (int i = 0; i < dorsal.Length; i++)
             {
                 Vector3 c = restRoot[dorsal[i]];
-                B(dorsal[i], c, new Vector3(2.8f, 0.6f, 2.8f), AbyssKit.Shell, true, null, "DorsalPlate");
-                B(dorsal[i], c + new Vector3(0f, -0.6f, 0f), new Vector3(1.4f, 0.6f, 1.4f), i % 2 == 0 ? AbyssKit.Red : AbyssKit.Teal, false, null, "DorsalKeel");
+                Rest(dorsal[i], c, new Vector3(2.4f, 0.6f, 2.4f)).name = "DorsalPlate";
+                B(dorsal[i], c + new Vector3(0f, -0.6f, 0f), new Vector3(1.2f, 0.6f, 1.2f), i % 2 == 0 ? AbyssKit.Red : AbyssKit.Teal, false, null, "DorsalKeel");
             }
         }
 
@@ -471,6 +493,26 @@ namespace Wrath.Act4
         }
 
         // =====================================================================
+        // Sigilo II: o nicho abre
+        // =====================================================================
+
+        /// <summary>
+        /// Sigilo II destruído: a barbatana direita do nicho se recolhe (silent = some na hora: checkpoint) e do
+        /// núcleo se anda até a faixa de runas, o caminho para a coroa.
+        /// </summary>
+        public void OpenNiche(bool silent)
+        {
+            if (NicheOpen) return;
+            NicheOpen = true;
+            if (nicheFin == null) return;
+            if (nicheFin.TryGetComponent(out Collider c)) c.enabled = false;
+            blocks.Remove(nicheFin);
+            if (silent) Destroy(nicheFin.gameObject);
+            else BlockAssembler.Get().Shrink(nicheFin, 0f, 0.35f, true);
+            nicheFin = null;
+        }
+
+        // =====================================================================
         // Pose
         // =====================================================================
 
@@ -534,14 +576,12 @@ namespace Wrath.Act4
                 tail[i].localRotation = Quaternion.Euler(a - 4f + st * 6f, 0f, b) * Noise(6f, 10f + i);
             }
 
-            // placas dorsais: balançam atrás das costas (vão e voltam de um lado ao outro, defasadas)
+            // placas dorsais: escada fixa atrás das costas, só um balanço leve de lado (defasado)
             for (int i = 0; i < dorsal.Length; i++)
             {
-                float ang = -90f + DorsalSwing * Mathf.Sin(time * 0.75f + i * 1.7f);
-                float rad = ang * Mathf.Deg2Rad;
-                Vector3 c = new Vector3(Mathf.Cos(rad) * DorsalRadius, DorsalHeight[i], DorsalCenterZ + Mathf.Sin(rad) * DorsalRadius);
+                Vector3 c = DorsalBase[i] + new Vector3(Mathf.Sin(time * 0.5f + i * 1.7f) * DorsalSway, 0f, 0f);
                 dorsal[i].localPosition = c - restRoot[Spine];
-                dorsal[i].localRotation = Quaternion.Euler(0f, -(ang + 90f) * 0.4f, 0f);
+                dorsal[i].localRotation = Quaternion.identity;
             }
 
             // olhos

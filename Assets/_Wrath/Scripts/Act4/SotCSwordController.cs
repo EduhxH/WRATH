@@ -157,10 +157,11 @@ namespace Wrath.Act4
             if (!EnsureSword()) return;
             if (TimeController.Paused) return;
 
-            bool can = !Locked && !player.Health.IsDead && WrathInput.GameplayEnabled && !player.Motor.ExternalControl;
+            // agarrado ao Colosso dá para carregar e estocar (o Sigilo I fica do lado da faixa de runas)
+            bool gripping = climb != null && climb.IsGripping;
+            bool can = !Locked && !player.Health.IsDead && WrathInput.GameplayEnabled && (!player.Motor.ExternalControl || gripping);
             bool fireHeld = can && WrathInput.FireHeld;
             bool altHeld = can && WrathInput.AltFireHeld;
-            bool gripping = climb != null && climb.IsGripping;
             stateT += dt;
 
             switch (Current)
