@@ -1,18 +1,34 @@
 // Epílogo (o vale ao entardecer): luz e vento compartilhados pelos shaders URP do vale
-// (WRATH/ValleyTerrain, WRATH/ValleyFoliage, WRATH/StreamWater).
-// Ambiente de hemisfério e vento são globais (Wrath.Epilogue.ValleyBuilder define com Shader.SetGlobal*).
+// (WRATH/ValleyTerrain, WRATH/ValleyFoliage, WRATH/ValleyProp, WRATH/StreamWater).
+// Ambiente (harmônicos esféricos) e vento são globais (Wrath.Epilogue.ValleyBuilder define com Shader.SetGlobal*).
+// O visual PS2 (pontilhado Bayer 4×4 + 5 bits por canal) vem de PS2Dither.hlsl: cada shader chama PS2Quantize
+// no fim do fragmento.
 #ifndef WRATH_VALLEY_COMMON_INCLUDED
 #define WRATH_VALLEY_COMMON_INCLUDED
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+#include "PS2Dither.hlsl"
 
-float4 _ValleyAmbSky;     // luz do céu (de cima)
-float4 _ValleyAmbGround;  // rebatida do chão (de baixo)
+float4 _ValleyAmbSky;     // luz do céu (de cima): reserva se os vetores SH não chegaram
+float4 _ValleyAmbGround;  // rebatida do chão (de baixo): idem
 float4 _ValleyWind;       // xy direção do vento (xz do mundo), z força (m), w frequência
+// ambiente em SH de ordem 2 (L0+L1+L2), no formato de unity_SHAr..unity_SHC (ValleyBuilder.UploadAmbientSH)
+float4 _ValleySHAr, _ValleySHAg, _ValleySHAb;
+float4 _ValleySHBr, _ValleySHBg, _ValleySHBb;
+float4 _ValleySHC;        // w = 1 quando o ValleyBuilder subiu o SH
 
+// Luz ambiente que chega numa face de normal n (mesma conta do ShadeSH9 do Unity): céu em cima, chão embaixo e o
+// brilho dourado do lado do sol.
 float3 ValleyAmbient(float3 n)
 {
-    return lerp(_ValleyAmbGround.rgb, _ValleyAmbSky.rgb, saturate(n.y * 0.5 + 0.5));
+    if (_ValleySHC.w < 0.5)   // cena antiga ou prévia sem o SH: o degradê de hemisfério de antes
+        return lerp(_ValleyAmbGround.rgb, _ValleyAmbSky.rgb, saturate(n.y * 0.5 + 0.5));
+    float4 vA = float4(n, 1.0);
+    float3 l01 = float3(dot(_ValleySHAr, vA), dot(_ValleySHAg, vA), dot(_ValleySHAb, vA));
+    float4 vB = n.xyzz * n.yzzx;
+    float3 l2 = float3(dot(_ValleySHBr, vB), dot(_ValleySHBg, vB), dot(_ValleySHBb, vB));
+    l2 += _ValleySHC.rgb * (n.x * n.x - n.y * n.y);
+    return max(l01 + l2, 0.0);
 }
 
 float4 ValleyShadowCoord(float3 positionWS)
@@ -24,7 +40,7 @@ float4 ValleyShadowCoord(float3 positionWS)
 #endif
 }
 
-// Sol (com sombra) + hemisfério. wrap > 0 amacia o terminador (folhas, grama).
+// Sol (com sombra) + ambiente SH. wrap > 0 amacia o terminador (folhas, grama).
 float3 ValleyLighting(float3 positionWS, float3 N, float wrap, out float3 sunColor, out float sunShadow, out float3 sunDir)
 {
     Light mainLight = GetMainLight(ValleyShadowCoord(positionWS), positionWS, half4(1.0, 1.0, 1.0, 1.0));

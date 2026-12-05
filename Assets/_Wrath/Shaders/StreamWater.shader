@@ -122,6 +122,7 @@ Shader "WRATH/StreamWater"
 
                 float alpha = saturate(lerp(_ShallowColor.a, _DeepColor.a, depth) + fres * 0.35 + foam * 0.5);
                 col = MixFog(col, IN.fog);
+                col = PS2Quantize(col, IN.positionCS.xy);   // PS2: Bayer 4×4 + 5 bits por canal (PS2Dither.hlsl)
                 return half4(col, alpha);
             }
             ENDHLSL

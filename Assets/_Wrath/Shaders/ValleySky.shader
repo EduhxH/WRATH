@@ -28,6 +28,7 @@ Shader "WRATH/ValleySky"
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
+            #include "PS2Dither.hlsl"
 
             float4 _SunDir;
             half4 _SunColor, _Zenith, _Mid, _Horizon, _Ground, _CloudLit, _CloudShade;
@@ -105,6 +106,7 @@ Shader "WRATH/ValleySky"
                 float ang = acos(s);
                 float disc = 1.0 - smoothstep(_SunSize * 0.85, _SunSize, ang);
                 c += _SunColor.rgb * disc;
+                c = PS2Quantize(c, i.pos.xy);   // PS2: o degradê do céu em 5 bits por canal, pontilhado (Bayer 4×4)
                 return half4(c, 1.0);
             }
             ENDCG

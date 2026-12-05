@@ -105,6 +105,7 @@ Shader "WRATH/ValleyFoliage"
                 float3 albedo = tex.rgb * _BaseColor.rgb * lerp(0.78, 1.18, IN.color.g) * IN.color.a;
                 float3 col = albedo * lit;
                 col = MixFog(col, IN.fog);
+                col = PS2Quantize(col, IN.positionCS.xy);   // PS2: Bayer 4×4 + 5 bits por canal (PS2Dither.hlsl)
                 return half4(col, 1.0);
             }
             ENDHLSL

@@ -1,7 +1,8 @@
 // Chão do epílogo: grama e terra batida misturadas pela cor de vértice (ValleyBuilder pinta a trilha e as margens).
 // Cor de vértice: r = terra (trilha), g = margem úmida/musgo (riacho), a = oclusão. Texturas em projeção de cima
 // (XZ do mundo, filtro Point, estilo PS1) com uma variação grande para a grama não repetir.
-// Luz: sol baixo com sombras + hemisfério (ValleyCommon.hlsl); névoa do Unity (RenderSettings).
+// Luz: sol baixo com sombras + ambiente SH (ValleyCommon.hlsl); névoa do Unity (RenderSettings); saída em 5 bits
+// por canal com pontilhado Bayer 4×4, como o framebuffer do PS2 (PS2Dither.hlsl).
 Shader "WRATH/ValleyTerrain"
 {
     Properties
@@ -97,6 +98,7 @@ Shader "WRATH/ValleyTerrain"
                 float3 lit = ValleyLighting(IN.positionWS, N, 0.12, sunColor, sunShadow, sunDir);
                 float3 col = albedo * lit;
                 col = MixFog(col, IN.fog);
+                col = PS2Quantize(col, IN.positionCS.xy);   // PS2: Bayer 4×4 + 5 bits por canal (PS2Dither.hlsl)
                 return half4(col, 1.0);
             }
             ENDHLSL

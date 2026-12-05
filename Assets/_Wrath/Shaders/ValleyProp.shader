@@ -97,6 +97,7 @@ Shader "WRATH/ValleyProp"
                 float3 lit = ValleyLighting(IN.positionWS, N, 0.05, sunColor, sunShadow, sunDir);
                 float3 col = albedo * lit;
                 col = MixFog(col, IN.fog);
+                col = PS2Quantize(col, IN.positionCS.xy);   // PS2: Bayer 4×4 + 5 bits por canal (PS2Dither.hlsl)
                 return half4(col, 1.0);
             }
             ENDHLSL
