@@ -48,8 +48,13 @@ namespace Wrath.Core
             { "angel_nine", (Angel, "Nine of us... and still you do not see... whose hand holds the blade.") },
         };
 
+        /// <summary>Enquanto alguém fala, todo o resto (música, efeitos, ambiente dos Atos 3 e 4) cai para este nível.</summary>
+        public const float DuckLevel = 0.2f;   // cerca de -14 dB
+        const float DuckAttack = 0.15f, DuckRelease = 0.9f, DuckHold = 0.5f;   // segundos
+
         static SfxHandle current;
-        static float busyUntil;
+        static float busyUntil, duckUntil, duck = 1f;
+        static int duckFrame = -1;
         static readonly Dictionary<string, float> lastSaid = new Dictionary<string, float>();
         static readonly Dictionary<string, int> rotation = new Dictionary<string, int>();
 
@@ -58,12 +63,34 @@ namespace Wrath.Core
         {
             current = default;
             busyUntil = 0f;
+            duckUntil = 0f;
+            duck = 1f;
+            duckFrame = -1;
             lastSaid.Clear();
             rotation.Clear();
         }
 
         /// <summary>Alguém está falando (até ~o fim das palavras; o eco pode continuar).</summary>
         public static bool Busy => Time.time < busyUntil;
+
+        /// <summary>
+        /// Multiplicador de volume para tudo que não é fala: 1 normal, DuckLevel enquanto alguém fala (desce em DuckAttack s,
+        /// volta em DuckRelease s depois das palavras + DuckHold, então o começo do eco ainda fica limpo).
+        /// </summary>
+        public static float Duck
+        {
+            get
+            {
+                if (duckFrame != Time.frameCount)
+                {
+                    duckFrame = Time.frameCount;
+                    float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+                    bool talking = Time.time < duckUntil;
+                    duck = Mathf.MoveTowards(duck, talking ? DuckLevel : 1f, dt * (1f - DuckLevel) / (talking ? DuckAttack : DuckRelease));
+                }
+                return duck;
+            }
+        }
 
         /// <summary>Toca a fala. Devolve a duração das palavras (0 se não tocou). speaker troca o nome na legenda.</summary>
         public static float Say(string key, bool interrupt = true, float cooldown = 0f, string speaker = null)
@@ -79,6 +106,7 @@ namespace Wrath.Core
             current = Sfx.Play2D("voice/" + key, 1f, 1f, pitchJitter: 0f, maxInstances: 1, priority: 0, minInterval: 0f);
             float words = Mathf.Max(1.5f, clip.length * (key.StartsWith("guide") ? 0.82f : 0.65f));   // o resto é eco
             busyUntil = now + words;
+            duckUntil = now + words + DuckHold;
             lastSaid[key] = now;
             float shown = words + 1.2f;
             string who = speaker ?? line.who;
@@ -109,6 +137,7 @@ namespace Wrath.Core
         {
             Sfx.Stop(current, 0.3f);
             busyUntil = 0f;
+            duckUntil = 0f;
         }
     }
 

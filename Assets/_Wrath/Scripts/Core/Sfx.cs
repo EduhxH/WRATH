@@ -69,6 +69,7 @@ namespace Wrath.Core
             public float startTime;      // tempo real (unscaled) em que começa / começou
             public float startAt;        // posição inicial no clipe (fitTo)
             public float volume;         // pedido × Mix
+            public bool isVoice;         // fala (voice/...): não abaixa no ducking
             public float fade = 1f, fadeSpeed;
             public bool stopping;
             public Transform follow;
@@ -188,6 +189,7 @@ namespace Wrath.Core
             s.transform.position = follow != null ? follow.position : position;
 
             v.key = mixKey;
+            v.isVoice = mixKey.StartsWith("voice/");
             v.id = nextId++;
             v.active = true;
             v.volume = Mathf.Max(0f, volume) * MixOf(mixKey);
@@ -200,7 +202,7 @@ namespace Wrath.Core
             v.startAt = Mathf.Clamp(startAt, 0f, Mathf.Max(0f, clip.length - 0.02f));
             v.startTime = now + Mathf.Max(0f, delay);
             v.waiting = delay > 0f;
-            s.volume = v.volume * Volume;
+            s.volume = v.volume * Volume * (v.isVoice ? 1f : VoiceLines.Duck);
             if (!v.waiting) Begin(v);
             return new SfxHandle { voice = index, id = v.id };
         }
@@ -323,7 +325,7 @@ namespace Wrath.Core
             bool paused = TimeController.Paused;
             if (AudioListener.pause != paused) AudioListener.pause = paused;
 
-            float now = Time.unscaledTime, dt = Time.unscaledDeltaTime, master = Volume;
+            float now = Time.unscaledTime, dt = Time.unscaledDeltaTime, master = Volume, duck = VoiceLines.Duck;
             for (int i = 0; i < VoiceCount; i++)
             {
                 var v = voices[i];
@@ -344,13 +346,13 @@ namespace Wrath.Core
                     v.fade = Mathf.MoveTowards(v.fade, 0f, v.fadeSpeed * dt);
                     if (v.fade <= 0f) { s.Stop(); Release(v); continue; }
                 }
-                s.volume = v.volume * v.fade * master;
+                s.volume = v.volume * v.fade * master * (v.isVoice ? 1f : duck);
             }
 
             for (int i = attached.Count - 1; i >= 0; i--)
             {
                 if (attached[i] == null) { attached.RemoveAt(i); attachedVolume.RemoveAt(i); continue; }
-                attached[i].volume = attachedVolume[i] * master;
+                attached[i].volume = attachedVolume[i] * master * duck;
             }
         }
 

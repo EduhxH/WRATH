@@ -36,8 +36,9 @@ namespace Wrath.Act3
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => Instance = null;
 
-        static float Sfx => Mathf.Clamp01(GameSettings.Current.sfxVolume);
-        static float Music => Mathf.Clamp01(GameSettings.Current.musicVolume);
+        // × VoiceLines.Duck: tudo abaixa enquanto o Anjo fala
+        static float Sfx => Mathf.Clamp01(GameSettings.Current.sfxVolume) * VoiceLines.Duck;
+        static float Music => Mathf.Clamp01(GameSettings.Current.musicVolume) * VoiceLines.Duck;
 
         public void Init(ChaseRunner r, BossPursuitAI a, ChaseAtmosphere atmos)
         {

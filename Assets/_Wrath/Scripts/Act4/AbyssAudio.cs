@@ -52,7 +52,7 @@ namespace Wrath.Act4
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => Instance = null;
 
-        static float SfxVolume => Mathf.Clamp01(GameSettings.Current.sfxVolume);
+        static float SfxVolume => Mathf.Clamp01(GameSettings.Current.sfxVolume) * VoiceLines.Duck;   // abaixa quando o Colosso fala
 
         public static AbyssAudio Create(Transform parent = null)
         {

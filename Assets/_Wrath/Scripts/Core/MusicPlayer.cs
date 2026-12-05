@@ -147,7 +147,7 @@ namespace Wrath.Core
             float dt = Time.unscaledDeltaTime;
             float step = fadeTime > 0f ? dt / fadeTime : 1f;
             level = Mathf.MoveTowards(level, targetLevel, step);
-            float music = Mathf.Clamp01(GameSettings.Current.musicVolume);
+            float music = Mathf.Clamp01(GameSettings.Current.musicVolume) * VoiceLines.Duck;   // abaixa quando alguém fala
             for (int i = 0; i < 2; i++)
             {
                 weights[i] = Mathf.MoveTowards(weights[i], i == active ? 1f : 0f, step);
