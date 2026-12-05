@@ -10,6 +10,8 @@ Voices:
   demon  - the titan: layers an octave and a fifth below driven into saturation, detuned "throats", a rasp,
            a ghost of the angel an octave up, a 6.5 s dark hall and long stereo echoes.
   turn   - angel until `turn` seconds, then demon, with a reverse-reverb swell rising into the first demonic word.
+The demon part sounds like the approved demo (~/Music/angel_run_pilgrim_demo.mp3, the old make_angel_voice.py
+with --demo-sounds): thunder on its first word, two sub drops and the abyss rumble (beds/abyss_rumble.wav) under it.
 
 python3 make_voice_lines.py [key ...]        (no keys = every line)
 python3 make_voice_lines.py --demo out.mp3   (all lines in a row, for listening)
@@ -22,6 +24,8 @@ from scipy.signal import butter, sosfilt, fftconvolve
 SR = 48000
 HERE = pathlib.Path(__file__).resolve().parent
 TAKES = HERE / 'takes'
+BEDS = HERE / 'beds'
+AUDIO = HERE.parents[1] / 'Assets/_Wrath/Resources/Audio'
 OUT = HERE.parents[1] / 'Assets/_Wrath/Resources/Audio/voice'
 
 # key: (take, start s, voice, turn s or None) - the line ends where the next one in the same take starts
@@ -43,8 +47,17 @@ LINES = {
     'angel_laughing':    ('angel_lines', 50.4, 'demon', None),
     'angel_blind':       ('angel_lines', 57.3, 'demon', None),
     'angel_nine':        ('angel_lines', 60.2, 'angel', None),
+    # Act 2: the tongue of angels (an invented language; the subtitles are Greek letters)
+    'tongue_calm_01':    ('angel_tongue', 0.0, 'angel', None),     # Aeshar-im... vel toh-aar nesh-ael. Ombrah... sel-aun.
+    'tongue_calm_02':    ('angel_tongue', 7.2, 'angel', None),     # Ommanei... tharesh val-ae... dohr-im ash-aal.
+    'tongue_rage_01':    ('angel_tongue', 12.0, 'demon', None),    # Nah-esh! Varr-ak tohm... ESH-KALAR!
+    'tongue_rage_02':    ('angel_tongue', 16.45, 'demon', None),   # Ul-maresh vaek... dohr... KHA-ZAEL!
+    'tongue_judgement':  ('angel_tongue', 20.65, 'demon', None),   # Sar-avim... lu-teth oruun... DAAL-ESH!
+    'tongue_summon':     ('angel_tongue', 25.4, 'demon', None),    # Khol-umah, vesh kerat... ahn-ruul!
 }
-TAIL = {'guide': 1.6, 'angel': 3.0, 'demon': 3.5, 'turn': 4.0}   # room for the echo after the last word
+# starts of lines that were cut from the game: they still end the line before them in the take
+BOUNDS = {'guide_lines': [6.2, 10.3, 12.7, 18.7, 24.4, 30.6], 'angel_lines': [47.1]}
+TAIL = {'guide': 1.6, 'angel': 3.0, 'demon': 4.0, 'turn': 4.0}   # room for the echo after the last word
 
 
 # ---------------------------------------------------------------- audio tools
@@ -134,17 +147,16 @@ def angel_parts(dry):
 
 
 def demon_body(dry):
-    low = drive(filt(pitched(dry, -12), 'low', 1500), 3.0) * 0.75 + drive(filt(pitched(dry, -7), 'low', 1800), 2.2) * 0.35
+    low = drive(filt(pitched(dry, -12), 'low', 1800), 3.0) * 0.95 + drive(filt(pitched(dry, -7), 'low', 2200), 2.2) * 0.45
     throats = sum(delay(pitched(dry, c / 100.0), d) for c, d in [(-18, 0.011), (14, 0.017), (-9, 0.023)]) / 3
     grit = drive(filt(dry, 'band', [900, 5000]), 6.0) * 0.25
     ghost = filt(pitched(dry, 12, 'preserved'), 'high', 1500) * 0.10
-    clear = dry + filt(dry, 'band', [1800, 4500]) * 0.35                     # words stay readable on top
-    return filt(clear + low + throats * 0.3 + grit + ghost, 'high', 35)
+    return filt(dry * 0.75 + low + throats * 0.35 + grit + ghost, 'high', 35)
 
 
 def demon_space(x):
-    L, R = reverb(x, hall_ir(6.5, 1400, predelay=0.05, seed=2), 0.36)
-    eL, eR = echoes(x, [(0.33, 0.22, -0.8), (0.61, 0.18, 0.8), (1.05, 0.13, -0.5), (1.6, 0.09, 0.6), (2.3, 0.06, 0)])
+    L, R = reverb(x, hall_ir(6.5, 1400, predelay=0.05, seed=2), 0.42)
+    eL, eR = echoes(x, [(0.33, 0.30, -0.8), (0.61, 0.24, 0.8), (1.05, 0.17, -0.5), (1.6, 0.11, 0.6), (2.3, 0.07, 0)])
     return L + eL, R + eR
 
 
@@ -167,11 +179,37 @@ def turn_voice(dry, turn):
     return aL + dL + swell, aR + dR + swell
 
 
+def sound(path, n, at, gain, rate=1.0):
+    """A sound file mixed in at `at` seconds; rate < 1 plays it slower and deeper."""
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(path), '-af', f'asetrate={SR * rate:.0f},aresample={SR}',
+                          '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True, check=True).stdout
+    s = np.frombuffer(raw, np.float32).astype(np.float64) * gain
+    out = np.zeros(n)
+    i = int(at * SR)
+    if 0 <= i < n: out[i:i + len(s)] += s[:n - i]
+    return out
+
+
+def demo_bed(n, turn, speech_end, seed):
+    """What the demo lays under the titan: thunder on the first demonic word, sub drops, the abyss rumble."""
+    rate = np.random.default_rng(seed).uniform(0.85, 1.05)                  # every line gets its own thunder
+    thunder = sound(next(AUDIO.glob('ambience/thunder_near_01.ogg')), n, turn - 0.05, 0.55, rate)
+    loop = decode(BEDS / 'abyss_rumble.wav')
+    rumble = np.tile(loop, n // len(loop) + 1)[:n] * ramp(n, turn - 0.3, 1.2)
+    rumble = filt(rumble, 'low', 300) * (1 - ramp(n, n / SR - 2.5, 2.5))
+    t = np.arange(int(2.5 * SR)) / SR
+    drop = np.sin(2 * np.pi * (55 * t - 12 * t ** 2 / 2)) * np.exp(-t * 1.6) * 0.7
+    boom = np.zeros(n)
+    for at in [turn] + ([turn + 1.6] if speech_end > turn + 1.8 else []):   # the second drop only under a long line
+        i = int(at * SR); boom[i:i + len(drop)] += drop[:n - i]
+    return thunder + rumble * 0.6 + boom
+
+
 # ---------------------------------------------------------------- lines
 def cut(key):
     take, start, voice, turn = LINES[key]
     words = json.loads((TAKES / f'{take}.words.json').read_text())
-    starts = sorted(s for t, s, v, u in LINES.values() if t == take)
+    starts = sorted([s for t, s, v, u in LINES.values() if t == take] + BOUNDS.get(take, []))
     nxt = next((s for s in starts if s > start + 0.01), None)
     x = decode(TAKES / f'{take}.mp3')
     last = max((e for s, e, w in words if s >= start - 0.05 and (nxt is None or s < nxt - 0.05)), default=len(x) / SR)
@@ -185,11 +223,15 @@ def cut(key):
 
 def render(key):
     dry, voice, turn = cut(key)
+    speech_end = len(dry) / SR - 0.35
     dry = fit(dry, len(dry) + int(TAIL[voice] * SR))
     if voice == 'guide': L, R = guide_voice(dry)
     elif voice == 'angel': L, R = angel_voice(dry)
     elif voice == 'demon': L, R = demon_space(demon_body(dry))
     else: L, R = turn_voice(dry, turn)
+    if voice in ('demon', 'turn'):
+        bed = demo_bed(len(dry), turn if voice == 'turn' else 0.12, speech_end, seed=sum(map(ord, key)))
+        L, R = L + bed, R + bed
     out = np.stack([L, R], 1)
     out = filt(out.T, 'high', 25).T
     # trim the silent end of the tail, then level: -1 dBFS peak

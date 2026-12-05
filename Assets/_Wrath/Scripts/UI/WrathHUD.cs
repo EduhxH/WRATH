@@ -439,7 +439,8 @@ namespace Wrath.UI
             var sub = Rect("Subtitles", root, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 230f), new Vector2(1400f, 110f));
             subtitleGroup = sub.gameObject.AddComponent<CanvasGroup>();
             subtitleSpeaker = Txt("Speaker", sub, R(new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 30f)), "", 22, TextAnchor.MiddleCenter, Blood);
-            subtitleText = Txt("Line", sub, R(new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -4f), new Vector2(0f, 44f)), "", 34, TextAnchor.MiddleCenter, Color.white);
+            subtitleText = Txt("Line", sub, R(new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -32f), new Vector2(0f, 84f)), "", 34, TextAnchor.UpperCenter, Color.white);
+            subtitleText.horizontalOverflow = HorizontalWrapMode.Wrap;   // falas longas ("Run, pilgrim...") quebram em 2 linhas dentro dos 1400 px
             subtitleHint = Txt("Hint", sub, R(new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(0f, 24f)), "[ the tongue of angels — you cannot understand it ]", 16, TextAnchor.MiddleCenter, new Color(1f, 1f, 1f, 0.45f));
             subtitleGroup.alpha = 0f;
 
