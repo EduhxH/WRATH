@@ -327,7 +327,7 @@ namespace Wrath.Act4
         IEnumerator AngelArrives()
         {
             boss.BeginTransformation(FormationCore, player.transform.position, tuning.transformTime);
-            GameEvents.RaiseSubtitle(AngelName, Glossolalia.Line(), 3.5f);
+            VoiceLines.Say("angel_look_at_me", speaker: AngelName);
             hud.Hint("IT IS GATHERING THE ABYSS  —  LOOK UP", 4f);
             abyssAudio.DroneLevel = 1f;
             music.Play("music_epic");
@@ -461,7 +461,7 @@ namespace Wrath.Act4
         void OnTransformationFinished()
         {
             GameEvents.RaiseBigMessage("THE COLOSSAL SERAPH", "IT BECAME THE SKY");
-            GameEvents.RaiseSubtitle(AngelName, Glossolalia.Line(), 3f);
+            VoiceLines.Say("angel_sky_now", speaker: AngelName);
             PendingCheckpoint = 0;
             StartCoroutine(TeachGlare(tuning.glareHintDelay));
         }
@@ -469,6 +469,7 @@ namespace Wrath.Act4
         void OnProvoked()
         {
             hud.Pop("IT SEES YOU", UIKit.Crimson, 1.2f);
+            VoiceLines.Say("angel_blind", true, 20f, AngelName);   // a luz da espada nos olhos: ele mergulha
         }
 
         void OnPlantedRamp()
@@ -492,6 +493,7 @@ namespace Wrath.Act4
         {
             if (!climb.OnColossus) return;
             hud.Pop("HOLD ON", Act4HUD.Gold, 1.2f);
+            VoiceLines.SayOneOf(AngelName, false, 18f, "angel_off_me", "angel_cling");
             if (hintShake) return;
             hintShake = true;
             hud.Hint(tuning.holdToGrip ? "HOLD  SHIFT  —  DON'T LET GO   ·   STANDING, IT THROWS YOU OFF"
@@ -535,7 +537,7 @@ namespace Wrath.Act4
             climb.Refill();
             if (index >= 2) return;   // o último leva ao fim
             hud.Pop("SIGIL " + Roman(index) + " BROKEN", Act4HUD.Gold, 1.8f);
-            GameEvents.RaiseSubtitle(AngelName, Glossolalia.Line(), 2.5f);
+            VoiceLines.Say(index == 0 ? "angel_older_light" : "angel_laughing", speaker: AngelName);
             if (index == 0) StartCoroutine(HintLater("NEXT SIGIL: ITS BACK  —  CLIMB ONTO THE PLATE ABOVE, THEN DOWN THE STEPS BEHIND IT", 3f, 6f));
             else
             {
@@ -571,6 +573,7 @@ namespace Wrath.Act4
             PendingCheckpoint = -1;
             hud.ShowGameplay = false;
             hud.ClearHint();
+            VoiceLines.Say("angel_nine", speaker: AngelName);   // as últimas palavras, antes do buraco negro
             sword.Locked = true;
             if (boss.Proxy != null) GameEvents.RaiseBossDefeated(boss.Proxy);
             music.FadeOut();
