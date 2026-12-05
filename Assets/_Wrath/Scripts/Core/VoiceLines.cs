@@ -21,12 +21,6 @@ namespace Wrath.Core
         {
             // Ato 1-2: a luz-guia
             { "guide_wake", (Guide, "Wake, pilgrim. You were not made to sleep here. Follow my light.") },
-            { "guide_stay_close", (Guide, "Stay close. The dark here is hungry.") },
-            { "guide_this_way", (Guide, "This way, pilgrim.") },
-            { "guide_relics", (Guide, "There... the relics of the faithful. Take them. They were left for you.") },
-            { "guide_blade", (Guide, "Good. Feel how the blade answers you. It knows what you must do.") },
-            { "guide_well", (Guide, "Now the well. Do not be afraid of the water... it only shows the truth.") },
-            { "guide_breathe", (Guide, "Breathe, pilgrim. And go down.") },
             { "guide_fallen", (Guide, "There it is. A fallen one. Strike it down. Heaven is watching.") },
             // Ato 3: a perseguição
             { "angel_run_pilgrim", (Angel, "You cut my wings... in the house of the Lord. Now... run. RUN... PILGRIM! Run... and SEE... where your master... LEADS you!") },
