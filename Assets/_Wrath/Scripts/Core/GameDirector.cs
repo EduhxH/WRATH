@@ -16,7 +16,7 @@ namespace Wrath.Core
     /// melhor tempo/rank, tempo jogado).
     ///
     /// O fluxo de cada nível fica num script próprio (Atos 1-2: Level1_2_Core/Level12Flow), que usa esta API:
-    ///   ShowTitle()   — título por cima do cenário, sem menu: qualquer tecla começa, Esc abre as Configurações.
+    ///   ShowTitle()   — título por cima do cenário (faixa à esquerda com PLAY / SETTINGS / QUIT); Esc abre as Configurações.
     ///   BeginRun()    — a partida começa (jogador controla, HUD aparece).
     ///   Respawn, KillPlaneEnabled, PauseBlocked, MarkFightStart().
     /// Cena avulsa (ex.: o Ato 3 do parceiro): deixe autoStart ligado e a partida começa sozinha.
@@ -113,8 +113,8 @@ namespace Wrath.Core
         // =====================================================================
 
         /// <summary>
-        /// Título por cima do cenário (sem menu tradicional): a câmera mostra o nível de camPosition e o título aparece.
-        /// Qualquer tecla/clique começa (a câmera voa até os olhos do jogador); Esc abre as Configurações.
+        /// Título por cima do cenário: a câmera mostra o nível de camPosition e a faixa do menu aparece à esquerda.
+        /// PLAY começa (a câmera voa até os olhos do jogador); Esc abre as Configurações.
         /// onCamera recebe a câmera do título (para o nível ajustar fundo/névoa nela).
         /// </summary>
         public void ShowTitle(Vector3 camPosition, Vector3 camTarget, Action<Camera> onCamera = null)
@@ -127,7 +127,7 @@ namespace Wrath.Core
             if (cam != null) cam.enabled = false;
             menuCam = MenuCamera.Create(camPosition, camTarget);
             onCamera?.Invoke(menuCam.Cam);
-            menu.OpenTitle();
+            menu.OpenTitle(StartFromTitle);
             music.PlayMenu();
         }
 
@@ -199,7 +199,6 @@ namespace Wrath.Core
                     if (menu.OnTitle) menu.OpenSettings();
                     else menu.Back();
                 }
-                else if (menu.OnTitle && menu.ScreenAge > 0.3f && AnyStartInput()) StartFromTitle();
                 return;
             }
 
@@ -226,17 +225,6 @@ namespace Wrath.Core
                 player.Camera.SetLook(rot.eulerAngles.y, 0f);
                 player.Health.TakeDamage(new DamageInfo(20f, player.Center, Vector3.up, DamageType.Environment, null, false));
             }
-        }
-
-        /// <summary>Qualquer tecla (menos Esc), clique ou A no controle.</summary>
-        static bool AnyStartInput()
-        {
-            var k = Keyboard.current;
-            if (k != null && k.anyKey.wasPressedThisFrame && !k.escapeKey.wasPressedThisFrame) return true;
-            var m = Mouse.current;
-            if (m != null && (m.leftButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame)) return true;
-            var g = Gamepad.current;
-            return g != null && g.buttonSouth.wasPressedThisFrame;
         }
 
         public void SetPaused(bool paused)
@@ -271,8 +259,8 @@ namespace Wrath.Core
         {
             TimeController.SlowMotion(0.3f, 1f);
             yield return new WaitForSecondsRealtime(1.1f);
-            WrathHUD.Instance?.ShowDeath(true);
-            Sfx.Play2D("ui/ui_death_screen", pitchJitter: 0f, priority: 0);
+            // corte para o preto: alma, falas e música (DeathScreen); R / Esc continuam aqui no Update
+            WrathHUD.Instance?.ShowDeath(DeathContext.For(player, DeathAct.Arena), this);
             WrathHUD.Instance?.SetCrosshairVisible(false);
             SetCursorLocked(false);
         }

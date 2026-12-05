@@ -9,10 +9,13 @@ using UnityEngine.UI;
 namespace Wrath.UI
 {
     /// <summary>
-    /// Kit de UI gerado por código (uGUI): painéis de vidro com borda brilhante (sprites procedurais 9-slice),
-    /// botões que brilham, crescem e têm um brilho que passa por cima, texto com letras animadas e
-    /// controles "&lt; valor &gt;". Paleta do inferno: osso, carmesim e brasa (amarelo só em detalhes mínimos).
-    /// Funciona com mouse, teclado (setas/Enter) e gamepad (D-pad/A).
+    /// Kit de UI gerado por código (uGUI). Estética gótica (GothicArt): molduras de ferro com filete de bronze,
+    /// botões com placa de metal, gema e ponta de lâmina, letras animadas no estilo dos jogos de ação estilosos
+    /// (letras que chegam de lado com clarão, títulos que se fecham) e controles "&lt; valor &gt;".
+    /// Fonte do jogo inteiro: Cloister Black (Resources/Fonts/CloisterBlack.ttf, licença 1001Fonts FFC); sem ela,
+    /// volta à fonte padrão. Blackletter em CAIXA ALTA fica ilegível, então GothicText deixa as palavras em
+    /// maiúsculas como "Título" (siglas e numerais romanos ficam como estão: ver Smart).
+    /// Paleta do inferno: osso, carmesim e brasa. Funciona com mouse, teclado (setas/Enter) e gamepad (D-pad/A).
     /// </summary>
     public static class UIKit
     {
@@ -29,13 +32,88 @@ namespace Wrath.UI
         public static readonly Color TextGlow = new Color(0.9f, 0.08f, 0.05f, 0.45f);
 
         static Font font;
+        static bool gothic;
+
+        /// <summary>Fonte do jogo: a gótica (Resources/Fonts/CloisterBlack) ou, sem ela, a padrão da Unity.</summary>
         public static Font Font
         {
             get
             {
+                if (font != null) return font;
+                font = Resources.Load<Font>("Fonts/CloisterBlack");
+                gothic = font != null;
                 if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
                 return font;
             }
+        }
+
+        /// <summary>A fonte gótica está em uso (os textos trocam CAIXA ALTA por "Título" e ficam um pouco maiores).</summary>
+        public static bool Gothic { get { var _ = Font; return gothic; } }
+
+        /// <summary>Tamanho ajustado à fonte: a gótica tem o olho da letra menor.</summary>
+        public static int Size(int size) => Gothic ? Mathf.RoundToInt(size * 1.12f) : size;
+
+        static readonly HashSet<string> KeepCaps = new HashSet<string>
+        {
+            "WASD", "ESC", "FPS", "FOV", "LB", "RB", "LT", "RT", "HP", "HUD", "UI", "OK", "AI",
+            "II", "III", "IV", "VI", "VII", "VIII", "IX", "XI", "XII",
+        };
+        static readonly HashSet<string> SmallWords = new HashSet<string>
+        {
+            "OR", "OF", "THE", "TO", "AN", "AND", "IN", "ON", "AT", "FOR", "BY", "IS", "IT", "AS", "YOUR",
+        };
+        static readonly List<int> visible = new List<int>();
+
+        /// <summary>
+        /// Com a fonte gótica, palavras em CAIXA ALTA viram "Título" ("TITLE SCREEN" → "Title Screen",
+        /// "ADAPT OR DIE" → "Adapt or Die"). Siglas (WASD, LB...), numerais romanos e letras sozinhas ficam;
+        /// tags de rich text são puladas (uma palavra pode atravessar uma tag). Texto já misto não muda.
+        /// </summary>
+        public static string Smart(string s)
+        {
+            if (string.IsNullOrEmpty(s) || !Gothic) return s;
+            bool any = false;
+            for (int i = 0; i + 1 < s.Length; i++)
+                if (char.IsUpper(s[i]) && char.IsUpper(s[i + 1])) { any = true; break; }
+            if (!any) return s;
+
+            visible.Clear();
+            for (int i = 0; i < s.Length; i++)
+            {
+                if (s[i] == '<')
+                {
+                    int close = s.IndexOf('>', i);
+                    if (close > i && close - i < 40 && i + 1 < s.Length && (char.IsLetter(s[i + 1]) || s[i + 1] == '/')) { i = close; continue; }
+                }
+                visible.Add(i);
+            }
+            var chars = s.ToCharArray();
+            bool firstWord = true;
+            int w = 0;
+            var sb = new System.Text.StringBuilder(16);
+            while (w < visible.Count)
+            {
+                char c = s[visible[w]];
+                if (!char.IsLetter(c)) { w++; continue; }
+                int start = w;
+                sb.Clear();
+                while (w < visible.Count && (char.IsLetter(s[visible[w]]) || (s[visible[w]] == '\'' && w + 1 < visible.Count && char.IsLetter(s[visible[w + 1]]))))
+                    sb.Append(s[visible[w++]]);
+                string word = sb.ToString();
+                bool upper = word.Length >= 2;
+                foreach (char ch in word) if (char.IsLetter(ch) && !char.IsUpper(ch)) { upper = false; break; }
+                if (upper && !KeepCaps.Contains(word))
+                {
+                    bool lower = !firstWord && SmallWords.Contains(word);
+                    for (int k = start; k < w; k++)
+                    {
+                        int at = visible[k];
+                        chars[at] = (k == start && !lower) ? char.ToUpperInvariant(s[at]) : char.ToLowerInvariant(s[at]);
+                    }
+                }
+                firstWord = false;
+            }
+            return new string(chars);
         }
 
         public static void EnsureEventSystem()
@@ -89,6 +167,7 @@ namespace Wrath.UI
         }
 
         /// <summary>Painel de vidro com borda brilhante (e brilho externo opcional).</summary>
+        /// <summary>Painel: moldura de ferro com filete de bronze e miolo escuro (GothicArt.Frame), com brilho carmesim opcional.</summary>
         public static Image Glass(Transform parent, string name, RectTransform rt, Color tint, float glow = 0f)
         {
             if (glow > 0f)
@@ -96,7 +175,7 @@ namespace Wrath.UI
                 var g = Image(parent, name + "Glow", new Color(Crimson.r, Crimson.g, Crimson.b, glow), Expand(rt, name + "Glow", 26f), GlowSprite, true);
                 g.transform.SetSiblingIndex(rt.GetSiblingIndex());
             }
-            return Image(parent, name, tint, rt, PanelSprite, true);
+            return Image(parent, name, new Color(1f, 1f, 1f, Mathf.Max(0.85f, tint.a)), rt, GothicArt.Frame, true);
         }
 
         static RectTransform Expand(RectTransform target, string name, float by)
@@ -122,11 +201,11 @@ namespace Wrath.UI
         /// <summary>Texto grosso com contorno escuro e brilho carmesim. animated = letras animadas (AnimatedText).</summary>
         public static Text Text(RectTransform rt, string text, int size, TextAnchor anchor, Color color, bool glow = true, bool animated = false)
         {
-            var t = rt.gameObject.AddComponent<Text>();
+            var t = rt.gameObject.AddComponent<GothicText>();
             t.font = Font;
             t.text = text;
-            t.fontSize = size;
-            t.fontStyle = FontStyle.Bold;
+            t.fontSize = Size(size);
+            t.fontStyle = Gothic ? FontStyle.Normal : FontStyle.Bold;
             t.alignment = anchor;
             t.color = color;
             t.raycastTarget = false;
@@ -142,7 +221,7 @@ namespace Wrath.UI
             {
                 var g = rt.gameObject.AddComponent<Outline>();
                 g.effectColor = TextGlow;
-                g.effectDistance = new Vector2(Mathf.Max(2f, size * 0.06f), Mathf.Max(2f, size * 0.06f));
+                g.effectDistance = new Vector2(Mathf.Max(2f, size * 0.05f), Mathf.Max(2f, size * 0.05f));
             }
             return t;
         }
@@ -210,6 +289,69 @@ namespace Wrath.UI
             return b;
         }
 
+        /// <summary>
+        /// Item de menu gótico (centralizado): sem foco é só o texto; no foco uma placa de metal cresce atrás dele,
+        /// com a gema na ponta esquerda, a ponta de lâmina na direita e um brilho carmesim; as letras se afastam e
+        /// clareiam. Clique pisca. "Fixed" (aba escolhida) deixa a placa meio acesa.
+        /// </summary>
+        public static Button BannerButton(RectTransform rt, string label, int size, UnityAction onClick)
+        {
+            var body = Stretch("Body", rt);
+            var hit = Image(body, "Hit", new Color(0f, 0f, 0f, 0f));
+            hit.raycastTarget = true;
+            float ph = Mathf.Min(52f, Mathf.Max(34f, size * 1.15f));
+            var plateRt = Rect("Plate", body, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(0f, ph));
+            var glow = Image(plateRt, "Glow", new Color(Crimson.r, Crimson.g, Crimson.b, 0f), null, GlowSprite, true);
+            glow.rectTransform.offsetMin = new Vector2(-26f, -26f);
+            glow.rectTransform.offsetMax = new Vector2(26f, 26f);
+            var plate = Image(plateRt, "Rail", new Color(1f, 1f, 1f, 0f), null, GothicArt.Rail, true);
+            var blade = Image(plateRt, "Blade", new Color(1f, 1f, 1f, 0f),
+                Rect("Blade", plateRt, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0f, 0.5f), new Vector2(-14f, 0f), new Vector2(ph * 1.75f, ph * 0.95f)), GothicArt.Blade);
+            var gem = Image(plateRt, "Gem", new Color(1f, 1f, 1f, 0f),
+                Rect("Gem", plateRt, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(4f, 0f), new Vector2(ph * 0.75f, ph)), GothicArt.Gem);
+            var txt = Text(Stretch("Label", body), label, size, TextAnchor.MiddleCenter, Bone, true, true);
+            var b = rt.gameObject.AddComponent<Button>();
+            b.targetGraphic = hit;
+            b.transition = Selectable.Transition.None;
+            if (onClick != null) b.onClick.AddListener(onClick);
+            var fx = rt.gameObject.AddComponent<GlowButtonFx>();
+            fx.Setup(body, null, null, null, txt);
+            fx.SetGothic(plateRt, plate, glow, blade, gem);
+            return b;
+        }
+
+        /// <summary>Entrada de texto no estilo dos jogos de ação: letras chegam da direita esticadas e brancas, uma a uma.</summary>
+        public static AnimatedText SlashIn(AnimatedText a, float delay = 0f)
+        {
+            a.reveal = true;
+            a.revealDelay = delay;
+            a.revealStagger = 0.03f;
+            a.revealDuration = 0.32f;
+            a.revealRise = 0f;
+            a.revealScale = 1f;
+            a.revealSlide = 70f;
+            a.revealStretch = 1.4f;
+            a.revealFlash = 1f;
+            a.revealSpread = 0f;
+            return a;
+        }
+
+        /// <summary>Título de missão: letras abertas que se fecham no lugar, crescendo de leve, com clarão branco.</summary>
+        public static AnimatedText TitleIn(AnimatedText a, float delay = 0f)
+        {
+            a.reveal = true;
+            a.revealDelay = delay;
+            a.revealStagger = 0.025f;
+            a.revealDuration = 0.7f;
+            a.revealRise = 0f;
+            a.revealScale = 1.25f;
+            a.revealSlide = 0f;
+            a.revealStretch = 0f;
+            a.revealFlash = 1f;
+            a.revealSpread = 46f;
+            return a;
+        }
+
         public static Text LabelOf(Button b) => b.GetComponentInChildren<Text>();
         public static GlowButtonFx FxOf(Selectable b) => b.GetComponent<GlowButtonFx>();
 
@@ -217,7 +359,7 @@ namespace Wrath.UI
         public static UIStepper Stepper(Transform parent, string name, string label, Func<string> display, Action<int> step, Func<float> fill = null)
         {
             var row = Rect(name, parent, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 54f));
-            var plate = Image(row, "Plate", new Color(0.4f, 0.06f, 0.06f, 0.18f), null, PanelSprite, true);
+            var plate = Image(row, "Plate", new Color(1f, 1f, 1f, 0.55f), null, GothicArt.CellSlot, true);
             plate.raycastTarget = true;
             var glow = Image(row, "Glow", new Color(Crimson.r, Crimson.g, Crimson.b, 0f), null, GlowSprite, true);
             glow.rectTransform.offsetMin = new Vector2(-20f, -20f);
@@ -234,9 +376,9 @@ namespace Wrath.UI
             Image barFill = null;
             if (fill != null)
             {
-                var barBg = Image(valueArea, "BarBg", new Color(1f, 1f, 1f, 0.1f),
-                    Rect("BarBg", valueArea, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(-6f, 7f), new Vector2(-150f, 3f)));
-                barFill = Image(barBg.rectTransform, "Fill", Crimson);
+                var barBg = Image(valueArea, "BarBg", new Color(1f, 1f, 1f, 0.9f),
+                    Rect("BarBg", valueArea, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(-6f, 5f), new Vector2(-150f, 7f)), GothicArt.CellSlot, true);
+                barFill = Image(barBg.rectTransform, "Fill", Crimson, null, GothicArt.CellFill);
             }
 
             var s = row.gameObject.AddComponent<UIStepper>();
@@ -284,11 +426,15 @@ namespace Wrath.UI
         // Sprites procedurais (cache)
         // =====================================================================
 
-        static Sprite panelSprite, glowSprite, shineSprite, diamondSprite, vignetteSprite;
-        static Texture2D cursorTex;
+        static Sprite panelSprite, glowSprite, shineSprite, diamondSprite, vignetteSprite, frameSprite, softDot;
+        static Texture2D cursorTex, bannerTex, distressTex;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { panelSprite = glowSprite = shineSprite = diamondSprite = vignetteSprite = null; cursorTex = null; }
+        static void ResetStatics()
+        {
+            panelSprite = glowSprite = shineSprite = diamondSprite = vignetteSprite = frameSprite = softDot = null;
+            cursorTex = bannerTex = distressTex = null;
+        }
 
         /// <summary>Distância (px) até um retângulo de cantos chanfrados; negativa dentro.</summary>
         static float Chamfer(float x, float y, float cx, float cy, float hw, float hh, float cut)
@@ -398,6 +544,143 @@ namespace Wrath.UI
             }
         }
 
+        /// <summary>Moldura vazada de cantos chanfrados (2 px), 9-slice: o selo da HUD (relíquias, fase do chefe).</summary>
+        public static Sprite FrameSprite
+        {
+            get
+            {
+                if (frameSprite != null) return frameSprite;
+                const int S = 64;
+                var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { name = "WRATH_UIFrame" };
+                var px = new Color[S * S];
+                for (int y = 0; y < S; y++)
+                    for (int x = 0; x < S; x++)
+                    {
+                        float d = Chamfer(x + 0.5f, y + 0.5f, S * 0.5f, S * 0.5f, S * 0.5f - 1f, S * 0.5f - 1f, 12f);
+                        float edge = Mathf.Clamp01(1f - Mathf.Abs(d + 1.5f) / 1.5f);
+                        float inner = d < -3f ? 0.14f : 0f;   // miolo levemente preenchido
+                        px[y * S + x] = new Color(1f, 1f, 1f, Mathf.Max(edge, inner) * Mathf.Clamp01(-d + 0.5f));
+                    }
+                tex.SetPixels(px);
+                frameSprite = MakeSprite(tex, 18f);
+                return frameSprite;
+            }
+        }
+
+        /// <summary>Ponto de luz redondo e macio (brilhos, brasas, aura da alma).</summary>
+        public static Sprite SoftDot
+        {
+            get
+            {
+                if (softDot != null) return softDot;
+                const int S = 64;
+                var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { name = "WRATH_UISoftDot" };
+                var px = new Color[S * S];
+                for (int y = 0; y < S; y++)
+                    for (int x = 0; x < S; x++)
+                    {
+                        float dx = (x + 0.5f) / S - 0.5f, dy = (y + 0.5f) / S - 0.5f;
+                        float a = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy) * 2f);
+                        px[y * S + x] = new Color(1f, 1f, 1f, a * a);
+                    }
+                tex.SetPixels(px);
+                softDot = MakeSprite(tex, 0f);
+                return softDot;
+            }
+        }
+
+        /// <summary>
+        /// Faixa vertical dos menus (referência: banner escuro à esquerda): carvão quente com veios verticais,
+        /// arranhões, manchas, topo um pouco mais claro e bordas laterais roídas.
+        /// </summary>
+        public static Texture2D BannerTexture
+        {
+            get
+            {
+                if (bannerTex != null) return bannerTex;
+                const int W = 256, H = 512;
+                var rng = new System.Random(1313);
+                bannerTex = new Texture2D(W, H, TextureFormat.RGBA32, false) { name = "WRATH_UIBanner", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+                var px = new Color32[W * H];
+                var scratch = new float[W * H];
+                for (int k = 0; k < 70; k++)
+                {
+                    int x = rng.Next(6, W - 6), y = rng.Next(0, H), len = rng.Next(12, 90);
+                    float a = 0.4f + (float)rng.NextDouble() * 0.6f;
+                    float drift = ((float)rng.NextDouble() - 0.5f) * 0.25f;
+                    for (int j = 0; j < len; j++)
+                    {
+                        int xx = Mathf.Clamp(x + Mathf.RoundToInt(j * drift), 0, W - 1), yy = y - j;
+                        if (yy < 0) break;
+                        scratch[yy * W + xx] = Mathf.Max(scratch[yy * W + xx], a * (1f - j / (float)len));
+                    }
+                }
+                for (int y = 0; y < H; y++)
+                {
+                    float v01 = y / (float)H;
+                    int el = Mathf.RoundToInt(Mathf.PerlinNoise(3.1f, y * 0.06f) * 5f + Mathf.PerlinNoise(9.7f, y * 0.4f) * 2f);
+                    int er = Mathf.RoundToInt(Mathf.PerlinNoise(17.3f, y * 0.06f) * 5f + Mathf.PerlinNoise(23.9f, y * 0.4f) * 2f);
+                    for (int x = 0; x < W; x++)
+                    {
+                        float grain = Mathf.PerlinNoise(x * 0.35f, y * 0.012f) * 0.6f + Mathf.PerlinNoise(x * 1.3f + 50f, y * 0.05f) * 0.4f;
+                        float speck = rng.NextDouble() < 0.004 ? 0.6f : 0f;
+                        float v = 0.022f + 0.022f * grain + 0.018f * v01 + 0.05f * scratch[y * W + x] - 0.012f * speck;
+                        float a = 0.95f;
+                        if (x < el || x >= W - er) a = 0f;
+                        else if (x == el || x == W - er - 1) a = 0.6f;
+                        px[y * W + x] = new Color(v * 1.45f, v * 0.72f, v * 0.66f, a);
+                    }
+                }
+                bannerTex.SetPixels32(px);
+                bannerTex.Apply(false, false);
+                return bannerTex;
+            }
+        }
+
+        /// <summary>
+        /// Manchas e arranhões na cor do banner, para pôr por cima de um título com Mask (letras "gastas", como
+        /// o título da referência). Fora das letras a Mask esconde tudo.
+        /// </summary>
+        public static Texture2D DistressTexture
+        {
+            get
+            {
+                if (distressTex != null) return distressTex;
+                const int W = 256, H = 96;
+                var rng = new System.Random(66613);
+                distressTex = new Texture2D(W, H, TextureFormat.RGBA32, false) { name = "WRATH_UIDistress", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Point };
+                var px = new Color32[W * H];
+                var ink = new Color32(10, 5, 5, 0);
+                for (int i = 0; i < px.Length; i++) px[i] = ink;
+                void Dot(int x, int y, byte a)
+                {
+                    x = ((x % W) + W) % W;
+                    if (y < 0 || y >= H) return;
+                    var c = px[y * W + x];
+                    if (a > c.a) { c.a = a; px[y * W + x] = c; }
+                }
+                // manchas grandes (ruído com limiar)
+                for (int y = 0; y < H; y++)
+                    for (int x = 0; x < W; x++)
+                    {
+                        float n = Mathf.PerlinNoise(x * 0.07f + 5f, y * 0.11f + 9f) * 0.7f + Mathf.PerlinNoise(x * 0.31f, y * 0.37f) * 0.3f;
+                        if (n > 0.66f) Dot(x, y, (byte)Mathf.Clamp(255f * (n - 0.66f) * 6f, 0f, 235f));
+                    }
+                // pontinhos
+                for (int k = 0; k < 900; k++) Dot(rng.Next(W), rng.Next(H), (byte)rng.Next(150, 255));
+                // arranhões diagonais finos
+                for (int k = 0; k < 26; k++)
+                {
+                    int x = rng.Next(W), y = rng.Next(H), len = rng.Next(8, 40);
+                    float dx = 1f, dy = (float)rng.NextDouble() * 0.8f - 0.4f;
+                    for (int j = 0; j < len; j++) Dot(x + Mathf.RoundToInt(j * dx), y + Mathf.RoundToInt(j * dy), 230);
+                }
+                distressTex.SetPixels32(px);
+                distressTex.Apply(false, false);
+                return distressTex;
+            }
+        }
+
         public static Sprite VignetteSprite
         {
             get
@@ -446,6 +729,20 @@ namespace Wrath.UI
     }
 
     // =========================================================================
+    // Texto com a caixa ajustada à fonte gótica
+    // =========================================================================
+
+    /// <summary>Text que passa tudo o que recebe por UIKit.Smart (CAIXA ALTA vira "Título" com a fonte gótica).</summary>
+    public class GothicText : Text
+    {
+        public override string text
+        {
+            get => base.text;
+            set => base.text = UIKit.Smart(value);
+        }
+    }
+
+    // =========================================================================
     // Letras animadas
     // =========================================================================
 
@@ -460,6 +757,11 @@ namespace Wrath.UI
         public float revealStagger = 0.035f;
         public float revealDuration = 0.4f;
         public float revealRise = 22f;
+        public float revealScale = 1.6f;    // escala da letra no começo da entrada
+        public float revealSlide;           // px: a letra chega da direita
+        public float revealStretch;         // esticada na horizontal no começo (0 = nada)
+        public float revealFlash;           // 0..1: a letra entra branca e ganha a cor
+        public float revealSpread;          // px extras entre letras no começo (título que se fecha)
         public float waveAmp;
         public float waveSpeed = 4f;
         public float wavePhase = 0.55f;
@@ -553,7 +855,7 @@ namespace Wrath.UI
             {
                 float k = reveal ? Mathf.Clamp01((t - revealDelay - q * revealStagger) / revealDuration) : 1f;
                 float ease = 1f - (1f - k) * (1f - k) * (1f - k);
-                Vector3 off = new Vector3((q - (quads - 1) * 0.5f) * tracking, (1f - ease) * -revealRise, 0f);
+                Vector3 off = new Vector3((q - (quads - 1) * 0.5f) * (tracking + revealSpread * (1f - ease)) + (1f - ease) * revealSlide, (1f - ease) * -revealRise, 0f);
                 if (waveAmp != 0f) off.y += Mathf.Sin(now * waveSpeed + q * wavePhase) * waveAmp;
                 float j = jitter + (glitching ? 9f : 0f);
                 if (j > 0f) off += new Vector3(Hash(q, frame) - 0.5f, Hash(q + 77, frame) - 0.5f, 0f) * j;
@@ -564,13 +866,17 @@ namespace Wrath.UI
                 Vector3 c = Vector3.zero;
                 for (int v = 0; v < 6; v++) c += Verts[q * 6 + v].position;
                 c /= 6f;
-                float scale = Mathf.Lerp(1.6f, 1f, ease);
+                float scale = Mathf.Lerp(revealScale, 1f, ease);
+                float sx = scale * (1f + revealStretch * (1f - ease));
+                float flash = revealFlash * (1f - ease);
                 for (int v = 0; v < 6; v++)
                 {
                     int idx = q * 6 + v;
                     var vert = Verts[idx];
-                    vert.position = c + (vert.position - c) * scale + off;
+                    Vector3 rel = vert.position - c;
+                    vert.position = c + new Vector3(rel.x * sx, rel.y * scale, rel.z) + off;
                     Color col = vert.color;
+                    if (flash > 0f) col = Color.Lerp(col, new Color(1f, 1f, 1f, col.a), flash);
                     if (gradient && maxY > minY)
                     {
                         float g = Mathf.InverseLerp(minY, maxY, Verts[idx].position.y);
@@ -601,8 +907,10 @@ namespace Wrath.UI
         public bool Fixed { get; set; }
         public event Action Focused;
 
-        RectTransform body, shine;
-        Image glow, plate;
+        RectTransform body, shine, gPlateRt;
+        Image glow, plate, gPlate, gGlow, gBlade, gGem;
+        float labelHalf;
+        int letters;
         Text label;
         AnimatedText anim;
         Selectable selectable;
@@ -616,6 +924,16 @@ namespace Wrath.UI
             anim = label.GetComponent<AnimatedText>();
             labelBase = label.color;
             selectable = GetComponent<Selectable>();
+        }
+
+        /// <summary>Item gótico: a placa de metal (com brilho, lâmina e gema) cresce atrás do texto no foco.</summary>
+        public void SetGothic(RectTransform plateRt, Image plateImg, Image glowImg, Image blade, Image gem)
+        {
+            gPlateRt = plateRt; gPlate = plateImg; gGlow = glowImg; gBlade = blade; gGem = gem;
+            if (label == null) return;
+            labelHalf = label.preferredWidth * 0.5f;
+            letters = 0;
+            foreach (char ch in label.text) if (!char.IsWhiteSpace(ch)) letters++;
         }
 
         /// <summary>Animação de entrada (chamada quando a tela abre), com atraso para escalonar.</summary>
@@ -699,10 +1017,25 @@ namespace Wrath.UI
                 lc.a = labelBase.a * (interactable ? 1f : 0.4f);
                 label.color = lc;
             }
+            float track = gPlateRt != null ? 5f * h : 3.5f * h;
             if (anim != null)
             {
-                anim.tracking = 3.5f * h;
+                anim.tracking = track;
                 anim.waveAmp = 1.6f * h;
+            }
+            if (gPlateRt != null)
+            {
+                float half = labelHalf + track * Mathf.Max(0, letters - 1) * 0.5f;
+                float k = Mathf.Clamp01(h * e);
+                float grow = 1f - (1f - k) * (1f - k);
+                gPlateRt.sizeDelta = new Vector2((half * 2f + 120f) * grow, gPlateRt.sizeDelta.y);
+                gPlateRt.anchoredPosition = new Vector2(-8f * (1f - grow), 0f);
+                gPlate.color = new Color(1f, 1f, 1f, k * 0.95f);
+                gBlade.color = new Color(1f, 1f, 1f, k);
+                float gemPulse = selected ? 0.08f * Mathf.Sin(Time.unscaledTime * 5f) : 0f;
+                gGem.color = new Color(1f, 1f, 1f, k);
+                gGem.rectTransform.localScale = Vector3.one * (1f + gemPulse + press * 0.25f);
+                gGlow.color = new Color(UIKit.Crimson.r, UIKit.Crimson.g * (1f + press * 2f), UIKit.Crimson.b, (0.55f * k + press * 0.5f) * e);
             }
         }
     }
@@ -776,7 +1109,7 @@ namespace Wrath.UI
             float dt = Time.unscaledDeltaTime;
             h = Mathf.MoveTowards(h, focused ? 1f : 0f, dt * 6f);
             bump = Mathf.MoveTowards(bump, 0f, dt * 4f);
-            if (plate != null) plate.color = Color.Lerp(new Color(0.4f, 0.06f, 0.06f, 0.18f), new Color(0.7f, 0.1f, 0.08f, 0.55f), h);
+            if (plate != null) plate.color = Color.Lerp(new Color(1f, 1f, 1f, 0.55f), new Color(1f, 0.62f, 0.55f, 1f), h);
             if (glow != null) glow.color = new Color(UIKit.Crimson.r, UIKit.Crimson.g, UIKit.Crimson.b, 0.5f * h);
             if (label != null) label.color = Color.Lerp(UIKit.Bone, Color.white, h);
             if (valueAnim != null)
