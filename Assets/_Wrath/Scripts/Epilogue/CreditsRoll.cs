@@ -38,7 +38,7 @@ namespace Wrath.Epilogue
 
         struct Line
         {
-            public Text text;
+            public Graphic text;   // linha de texto ou o logo
             public Color color;
             public float y;     // centro da linha, a partir do topo do conteúdo (positivo para baixo)
         }
@@ -61,7 +61,22 @@ namespace Wrath.Epilogue
         {
             Running = true;
             groupTarget = 1f;
+            // a música dos créditos: "eu metaforicamente não sei nadar", de Mariposa Alice (entra e sai com o rolo)
+            var clip = Resources.Load<AudioClip>("Audio/music/music_credits");
+            if (clip != null && music == null)
+            {
+                music = gameObject.AddComponent<AudioSource>();
+                music.clip = clip;
+                music.playOnAwake = false;
+                music.spatialBlend = 0f;
+                music.priority = 0;
+                music.volume = 0f;
+                music.Play();
+            }
         }
+
+        AudioSource music;
+        Image blackout;
 
         public void FadeOut() => groupTarget = 0f;
 
@@ -80,10 +95,14 @@ namespace Wrath.Epilogue
             group.interactable = false;
             group.blocksRaycasts = false;
 
+            // a tela vai ficando preta com o rolo (o jogador não chega ao fim do vale)
+            blackout = UIKit.Image(transform, "Blackout", new Color(0f, 0f, 0f, 0f), UIKit.Stretch("Blackout", transform));
+            blackout.raycastTarget = false;
+
             var column = UIKit.Rect("Column", transform, new Vector2(0.74f, 0f), new Vector2(0.74f, 1f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(800f, 0f));
             content = UIKit.Rect("Content", column, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(800f, 10f));
 
-            Add("WRATH", 104, UIKit.Bone, 120f, true);
+            AddLogo(170f);
             Add("ADAPT OR DIE", 30, Gold, 50f);
             Gap(90f);
             Add("ACT IV", 26, UIKit.Ash, 40f);
@@ -91,12 +110,22 @@ namespace Wrath.Epilogue
             Gap(150f);
 
             Heading("A GAME BY");
-            Add("THE WRATH TEAM", 40, UIKit.Bone, 54f);
+            Add("EDUARDO C", 40, UIKit.Bone, 54f);
+            Add("FILIPE R", 40, UIKit.Bone, 54f);
+            Add("VALERI K", 40, UIKit.Bone, 54f);
             Gap(24f);
             Small("MADE IN UNITY 6 FOR A GAME JAM");
             Gap(150f);
 
-            Heading("MUSIC");
+            Heading("ACT II BATTLE MUSIC");
+            Add("S'LICONE", 40, UIKit.Bone, 54f);
+            Small("BY YUNG EXU");
+            Gap(40f);
+            Heading("CREDITS MUSIC");
+            Add("EU METAFORICAMENTE NÃO SEI NADAR", 32, UIKit.Bone, 46f);
+            Small("BY MARIPOSA ALICE");
+            Gap(40f);
+            Heading("OTHER MUSIC");
             Add("COMPOSED BY THE TEAM IN LMMS", 32, UIKit.Bone, 46f);
             Small("PERCUSSION ONE-SHOTS FROM THE LMMS SAMPLE LIBRARY");
             Gap(40f);
@@ -138,6 +167,21 @@ namespace Wrath.Epilogue
         }
 
         void Heading(string text) => Add(text, 24, Gold, 40f);
+
+        /// <summary>O logo oficial (Resources/UI/WrathLogo.png) no topo dos créditos; sem o arquivo, o nome em texto.</summary>
+        void AddLogo(float height)
+        {
+            var tex = Resources.Load<Texture2D>("UI/WrathLogo");
+            if (tex == null) { Add("WRATH", 104, UIKit.Bone, 120f, true); return; }
+            const float w = 720f;
+            var rt = UIKit.Rect("Logo", content, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, -(cursor + height * 0.5f)), new Vector2(w, w * 322f / 1600f));
+            var img = rt.gameObject.AddComponent<RawImage>();
+            img.texture = tex;
+            img.raycastTarget = false;
+            lines.Add(new Line { text = img, color = Color.white, y = cursor + height * 0.5f });
+            cursor += height;
+        }
         void Small(string text) => Add(text, 22, UIKit.Ash, 34f);
         void Gap(float h) => cursor += h;
 
@@ -170,6 +214,10 @@ namespace Wrath.Epilogue
             float dt = TimeController.Paused ? 0f : Time.unscaledDeltaTime;
             groupAlpha = Mathf.MoveTowards(groupAlpha, groupTarget, dt / 2.5f);
             group.alpha = groupAlpha;
+            if (music != null) music.volume = Mathf.Clamp01(GameSettings.Current.musicVolume) * groupAlpha * Mathf.Lerp(0.3f, 1f, Smooth(0f, 0.55f, Progress));   // vai ficando mais alta
+            float dark = Smooth(0.03f, 0.35f, Progress);
+            if (blackout != null) blackout.color = new Color(0f, 0f, 0f, dark);
+            if (dark >= 0.99f && !TimeController.Paused) WrathInput.GameplayEnabled = false;   // no preto, o jogador para
             if (!Running) return;
 
             float screenH = canvasRect.rect.height;

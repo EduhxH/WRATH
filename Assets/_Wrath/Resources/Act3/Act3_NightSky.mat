@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Act3_NightSky
+  m_Shader: {fileID: 4800000, guid: 952404fcfe9ed114ea20854ac42de09a, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _BeaconIntensity: 0.6
+    - _BeaconWidth: 0.018
+    - _MoonSize: 0.055
+    - _StarDensity: 0.035
+    - _Whiteout: 0
+    m_Colors:
+    - _BandColor: {r: 0.11999995, g: 0.12999997, b: 0.15999997, a: 1}
+    - _BeaconColor: {r: 2.4, g: 2.1, b: 1.5, a: 1}
+    - _HaloColor: {r: 0.21999997, g: 0.23999995, b: 0.29999998, a: 1}
+    - _HorizonColor: {r: 0.08499997, g: 0.09499996, b: 0.11999995, a: 1}
+    - _MoonColor: {r: 1.9, g: 1.9, b: 2, a: 1}
+    - _MoonDir: {r: -0.35, g: 0.42, b: -0.84, a: 0}
+    - _StarColor: {r: 1.6, g: 1.6, b: 1.7500001, a: 1}
+    - _ZenithColor: {r: 0.008, g: 0.009, b: 0.016, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

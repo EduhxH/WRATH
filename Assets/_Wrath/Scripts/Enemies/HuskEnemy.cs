@@ -1,4 +1,5 @@
 using UnityEngine;
+using Wrath.Combat;
 using Wrath.Core;
 using Wrath.Player;
 
@@ -7,6 +8,8 @@ namespace Wrath.Enemies
     /// <summary>
     /// "Casca" — inimigo básico (bucha de canhão). Corre até o jogador, prepara (olhos brilham = hora do parry)
     /// e dá um bote. Usado pelo anjo na fase 2 e reaproveitável nos níveis.
+    /// Pode ser lançado ao ar pelo Air Combo (JuggleBody, adicionado sozinho): no ar ele não anda nem ataca, e ao cair
+    /// se recupera (ou fica atordoado, se veio cravado pelo Aerial Slam).
     /// </summary>
     [RequireComponent(typeof(CharacterController), typeof(EnemyHealth))]
     public class HuskEnemy : MonoBehaviour, IParryable
@@ -19,12 +22,15 @@ namespace Wrath.Enemies
         public float recoverTime = 0.6f;
         public float attackDamage = 20f;
         public float gravity = 30f;
+        [Tooltip("Saco de pancada para testes (menu WRATH → Testes): não anda nem ataca, só encara o jogador.")]
+        public bool trainingDummy;
 
         enum S { Spawning, Chase, Windup, Lunge, Recover, Stagger }
         S state = S.Spawning;
         float stateT;
         CharacterController cc;
         EnemyHealth health;
+        JuggleBody juggle;
         Transform visual, armL, armR, legL, legR, head;
         Renderer[] eyes;
         Vector3 velocity;
@@ -43,7 +49,9 @@ namespace Wrath.Enemies
             return go.AddComponent<HuskEnemy>();
         }
 
-        public bool CanBeParried => (state == S.Windup && stateT > windupTime - 0.3f) || state == S.Lunge;
+        public bool CanBeParried => !Airborne && ((state == S.Windup && stateT > windupTime - 0.3f) || state == S.Lunge);
+        /// <summary>No ar pelo Air Combo (o JuggleBody move o corpo).</summary>
+        public bool Airborne => juggle != null && juggle.IsAirborne;
         public Vector3 ParryPoint => transform.position + Vector3.up * 1.3f;
 
         void Awake()
@@ -64,18 +72,26 @@ namespace Wrath.Enemies
             visual = transform.Find("Visual");
             if (visual == null) BuildVisual();
             health.CacheRenderers();
+            juggle = GetComponent<JuggleBody>();
+            if (juggle == null) juggle = gameObject.AddComponent<JuggleBody>();
+            juggle.gravity = gravity;
+            juggle.LaunchBlocked = true;   // só depois de sair do chão
         }
 
         void OnEnable()
         {
             health.Damaged += OnDamaged;
             health.Died += OnDied;
+            juggle.Launched += OnLaunched;
+            juggle.Landed += OnLanded;
         }
 
         void OnDisable()
         {
             health.Damaged -= OnDamaged;
             health.Died -= OnDied;
+            juggle.Launched -= OnLaunched;
+            juggle.Landed -= OnLanded;
         }
 
         void Start()
@@ -135,9 +151,29 @@ namespace Wrath.Enemies
 
         void OnDamaged(DamageInfo info)
         {
+            if (Airborne) return;   // no ar o JuggleBody cuida do empurrão
             Vector3 k = info.Direction; k.y = 0f;
             knock += k.normalized * info.Knockback;
             if (info.Knockback >= 10f && state != S.Stagger) { state = S.Recover; stateT = 0f; }
+        }
+
+        /// <summary>Lançado: o bote é cancelado e ele grita.</summary>
+        void OnLaunched()
+        {
+            state = S.Recover;
+            stateT = 0f;
+            knock = Vector3.zero;
+            velocity = Vector3.zero;
+            Sfx.Play("enemies/husk_growl", transform.position + Vector3.up, pitch: 1.35f, range: 35f, follow: transform, maxInstances: 2, priority: 90, minInterval: 0.3f);
+        }
+
+        /// <summary>De volta ao chão: levanta (Recover) ou, cravado pelo Aerial Slam, fica atordoado (Stagger: dano em dobro).</summary>
+        void OnLanded(bool spiked)
+        {
+            if (health.IsDead) return;
+            SetState(spiked ? S.Stagger : S.Recover);
+            knock = Vector3.zero;
+            velocity = Vector3.zero;
         }
 
         public void OnParried(GameObject parrier)
@@ -154,6 +190,15 @@ namespace Wrath.Enemies
             if (health.IsDead) return;
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
+
+            // no ar (Air Combo): o JuggleBody move o corpo; aqui só a pose de quem foi arremessado
+            if (Airborne)
+            {
+                knock = Vector3.zero;
+                velocity = Vector3.zero;
+                Animate(dt);
+                return;
+            }
             stateT += dt;
 
             var player = WrathPlayer.Instance;
@@ -170,11 +215,12 @@ namespace Wrath.Enemies
             {
                 case S.Spawning:
                     visual.localPosition = new Vector3(0f, Mathf.Lerp(-2f, 0f, Mathf.Clamp01(stateT / 0.6f)), 0f);
-                    if (stateT >= 0.6f) SetState(S.Chase);
+                    if (stateT >= 0.6f) { juggle.LaunchBlocked = false; SetState(S.Chase); }
                     break;
 
                 case S.Chase:
                     if (!hasTarget) break;
+                    if (trainingDummy) { Face(dirToPlayer, 360f); break; }
                     move = (dirToPlayer + Separation()).normalized * moveSpeed;
                     Face(dirToPlayer, 720f);
                     if (dist < attackRange) SetState(S.Windup);
@@ -266,6 +312,18 @@ namespace Wrath.Enemies
 
             float armPitch = -swing * 0.6f;
             float glow = 1f;
+            if (Airborne)
+            {
+                // arremessado: braços para cima se debatendo, pernas soltas, cabeça para trás
+                float flail = Mathf.Sin(Time.time * 18f);
+                armL.localRotation = Quaternion.Euler(-140f + flail * 20f, 0f, 25f);
+                armR.localRotation = Quaternion.Euler(-140f - flail * 20f, 0f, -25f);
+                legL.localRotation = Quaternion.Euler(25f + flail * 15f, 0f, 0f);
+                legR.localRotation = Quaternion.Euler(-10f - flail * 15f, 0f, 0f);
+                if (head != null) head.localRotation = Quaternion.Euler(-30f, 0f, 0f);
+                SetEyeGlow(juggle.IsSpiked ? 4f : 2f);
+                return;
+            }
             switch (state)
             {
                 case S.Windup:
@@ -279,11 +337,14 @@ namespace Wrath.Enemies
             armR.localRotation = Quaternion.Euler(armPitch, 0f, -8f);
             if (head != null) head.localRotation = Quaternion.Euler(state == S.Stagger ? 35f : Mathf.Sin(Time.time * 7f) * 6f, 0f, 0f);
 
-            if (eyes != null)
-            {
-                mpb.SetColor("_BaseColor", new Color(1f, 0.1f, 0.05f) * 5f * glow);
-                foreach (var e in eyes) if (e != null) e.SetPropertyBlock(mpb);
-            }
+            SetEyeGlow(glow);
+        }
+
+        void SetEyeGlow(float glow)
+        {
+            if (eyes == null) return;
+            mpb.SetColor("_BaseColor", new Color(1f, 0.1f, 0.05f) * 5f * glow);
+            foreach (var e in eyes) if (e != null) e.SetPropertyBlock(mpb);
         }
     }
 }

@@ -48,6 +48,8 @@ The project has no Windows-only code: the importers and assets use portable path
 | Slide (ground) / Slam (air) | Ctrl or C | B |
 | Fire / strike | Left mouse | RT |
 | Alt fire (sword: hold = thrust) | Right mouse | LT |
+| Sword launcher (hold = rise with the enemy) | S + left mouse on the ground, or left mouse while sliding | stick back + RT, or RT while sliding |
+| Sword aerial slam (near a launched enemy) | Ctrl / C in the air, or left mouse aiming down | B, or RT aiming down |
 | Parry | F or middle mouse | RB |
 | Act 4: hold to grab the black fur and climb, release to let go; on the ground with no fur near, slide (dash and parry are off there) | Shift | RB |
 | Switch weapon | 1-4 / mouse wheel | Y |
@@ -122,20 +124,21 @@ The project has no Windows-only code: the importers and assets use portable path
 - **Health:** enemy blood heals you when you are close, and parries heal too. Part of the damage you take is "hard damage", which blocks healing for a few seconds. Run from the fight and you don't heal: ADAPT OR DIE.
 - **Weapons:**
   - **Sword of Eden:** a 3-hit combo; holding alt fire charges a thrust; strikes cut projectiles.
+  - **Air combo** (sword only, Acts 1-2; off in Acts 3 and 4): the launcher throws an enemy about 4.8 m up, where it hangs for a moment at the top; hold the attack to jump up with it. Each sword hit in the air keeps you and the enemy floating (lower gravity and a small lift), up to 4 hits. The aerial slam drives the enemy into the ground with a shockwave. Bosses can't be launched. Design, numbers and a test checklist: [docs/AIR_COMBO.md](docs/AIR_COMBO.md).
   - Shotgun, nailgun and rocket launcher (rocket jumps work).
 - **Sword of Eden 3D model** (`Resources/Models/sword_of_eden.glb`):
   - It is loaded at runtime in any scene.
   - Its 9 relics (`Relic_1` near the guard up to `Relic_9`) light up one per circle.
   - Killing the demo boss lights `Relic_1`.
 - **Parry:** sends projectiles back with aim assist and interrupts melee attacks.
-- **Style ranks:** D DAMNED → C CRUEL → B BLASPHEMOUS → A APOSTATE → S SACRILEGIOUS → **W WRATH**. Switching weapons between kills gives the ADAPTED bonus.
+- **Style ranks:** D DAMNED → C CRUEL → B BLASPHEMOUS → A APOSTATE → S SACRILEGIOUS → **W WRATH**. Switching weapons between kills gives the ADAPTED bonus. The air combo adds LAUNCHER, AIR JUGGLE and AERIAL SLAM.
 - **Boss: THE FIRST FALLEN** (3500 HP). Low-poly model: `Resources/Models/fallen_angel.glb`, animated in code by `AngelVisual`.
   - **Weak point:** its halo takes 2.5x damage from precise shots (hitscan and projectiles), with a WEAK POINT style bonus (`Enemies/WeakPoint.cs`).
   - **Phase 1 (ranged, hovering):**
     - *Golden Feather Rain*: glowing feather-blades fired in a fan or a spiral. They can be parried.
     - *Pillars of Light*: glowing circles fill on the floor, then a beam drops from the sky (chase, scatter and ring patterns).
     - *Celestial Dash*: it backs off, aims the sword (aim line), then charges in a straight line and leaves fire behind. Parry the end of the aim or the charge itself to stun it (GRACE REVOKED).
-    - *Column Volley*: it teleports beside one of the columns and fires three volleys of corrupted light at you. Hide behind another column. It also teleports between columns when it repositions.
+    - *Column Volley*: it fires three volleys of corrupted light at you. Hide behind a column. It never teleports in the first fight: it only flies, so you can always track it. Tick `canTeleport` (off by default; `Level12Flow` forces it off) to bring back the old version, where it teleports beside a column before the volley and between columns when it repositions.
   - **End of phase 1 (Act 2):** at 50% it raises `LevelEvents.OnBossPhase1Defeated`, screams and flies away; the floor breaks (see above). This is on while `endAfterPhase1` is ticked.
   - **Phase 2 (below 50%, only with `endAfterPhase1` unticked, kept for a later act):** the halo cracks, gold turns crimson/violet and it lands to fight on foot.
     - *Flaming Blade Combo*: two horizontal cuts plus an overhead strike that sends a shockwave along the floor. Jump over it or step aside. Each wind-up can be parried.
@@ -258,6 +261,7 @@ docs/           INTEGRATION.md (contract between the levels), the Act 3 and Act 
   - Sounds: `Sfx.Play("category/name", position)` in the world, `Sfx.Play2D(...)` for the player and the UI (see [For the sound designer](#for-the-sound-designer)).
   - Enemies use `EnemyHealth` plus `IDamageable`/`IParryable` from `Core/Damage.cs`.
   - New relics: add a factory to `SwordEnchantment.cs`, set its `circle` (0-8) and handle its `EnchantEffect` in `SwordOfEden.cs`.
+  - Air combo: the rules and every number are in `Player/AerialCombat.cs` (`AirComboTuning`, on the player); an enemy's body in the air is `Combat/JuggleBody.cs`. To make a new enemy launchable, give it a `CharacterController`, add a `JuggleBody` and skip its own movement while `IsAirborne` (see `HuskEnemy`). **WRATH → Testes** spawns Husks in Play mode.
 - Code comments and Inspector tooltips are in Brazilian Portuguese.
 - If you ever install the glTFast package, delete `Editor/GlbImporter.cs`: both claim the `.glb` extension.
 
@@ -291,6 +295,8 @@ docs/           INTEGRATION.md (contract between the levels), the Act 3 and Act 
 Music plays through `MusicPlayer` (it loads tracks from `Resources/Audio/music/` by name) and sound effects through `Sfx` (`Scripts/Core/Sfx.cs`). In Acts 1-2 the menu track plays on the title and in the lobby, the fight track in the arena, and the music fades out while the floor collapses (`Level12Flow`).
 
 The Mirror Water transition borrows existing sounds for now: `player/heartbeat_loop` while you look at the reflection, `boss/angel_voice` when its eyes light up, `gore/blood_spray` and `player/land` when the hand breaks the water, `player/parry_punch` on the grab, `boss/angel_teleport` on the pull and `player/jump` when you surface in Act 2. Dedicated sounds would fit better: water breaking, a wet grab, an underwater rush. To use new files, change the keys in `MirrorWaterTransition.Run`.
+
+The sword's air combo also borrows sounds: `weapons/sword_swing_03` pitched down for the launcher and the aerial slam, `weapons/sword_thrust_release` pitched up when the launcher connects, `enemies/husk_growl` pitched up when a Husk is launched, `weapons/sword_hit_flesh` on the downward cut and `player/slam_impact` (3D) when the enemy hits the ground. Dedicated sounds would fit better: a launcher whoosh, a downward cut, flesh hitting stone. The keys are in `AerialCombat.cs`, `SwordOfEden.cs` (`StartLauncher`, `PlayHelmBreaker`), `HuskEnemy.OnLaunched` and `JuggleBody.SpikeImpact`.
 
 Act 3 has its own audio on top of that: `Scripts/Act3/ChaseAudio.cs` plays the industrial track and the thunder, and `ChaseSynth.cs` synthesizes the chase sound effects (stone, wind, the angel's scream).
 
@@ -341,6 +347,9 @@ Act 4 and the epilogue synthesize all their sounds in code (`Scripts/Act4/AbyssS
 
 ### Voice lines
 
+- **Subtitles are synced to the recordings:** `VoiceLines.Timing` holds, for every line, the second each phrase starts in its `.ogg` (taken from the word timings in `ArtSource/voice/takes/*.words.json`); `VoiceCueRunner` swaps the subtitle phrase by phrase. If you change a line's text or its cut, regenerate the table. `guide_wake` is the guide's whole Act 1 speech (33 s), so its subtitle covers all of it.
+- **The fallen angel only speaks with recorded lines:** in the Act 2 fight it says `angel_hear_heart` (intro), `angel_kneel` (Divine Judgement), `angel_closer` (summon) and `angel_every_road` (corruption). The old glossolalia (Greek-letter subtitles and `boss/angel_voice`) is no longer used.
+
 The guide light (Act 1-2) and the fallen angel (Acts 3-4) speak in English, with subtitles. `VoiceLines.Say("guide_wake")` (`Scripts/Core/VoiceLines.cs`) plays `Resources/Audio/voice/<key>.ogg` in 2D, cuts the line before it and shows the subtitle (in the WrathHUD, or in its own overlay in Act 3); the subtitle text of every line is in the table at the top of `VoiceLines.cs`.
 
 While a line plays, everything else ducks so the voice is clear: `VoiceLines.Duck` (1 normally, `DuckLevel` = 0.2 while someone speaks, down in 0.15 s, back in 0.9 s) multiplies `Sfx` (all but `voice/`), `MusicPlayer`, `ChaseAudio` (Act 3) and `AbyssAudio` (Act 4). New audio code should multiply its volume by `VoiceLines.Duck` too.
@@ -369,6 +378,31 @@ Planned: recorded pain groans layered into the climax of the industrial track (b
 ## Development log
 
 Newest first: what changed, what is half done and what comes next, so anyone can pick the work up.
+
+### 2026-12-05 (late night): the gothic HUD in every act
+
+- **Done**
+  - New shared pieces in `UI/GothicWidgets.cs`: `GothicMeter` (progress bar in a metal tube with the gem, a blade tip and marked glass; it animates, leaves an orange tail when it drops and pulses on danger), `GothicPlaque` (metal plate for hints that fits its text) and `GothicUI.KeyCap` (iron key). New art in `GothicArt`: the spiked iron `Seal`, the iron `Ring` and a `Disc`.
+  - **Act 3:** the tracker shows "Temple · N m", the run to the temple as a gold meter and the angel's closeness as a crimson meter that pulses when it is on you; warnings come in like mission titles; hints sit on a metal plate.
+  - **Act 4:** the comic bursts became spiked iron seals (dark core, crimson when urgent), the keys (Shift, Space, RMB) are iron keys, the QTE ring is an iron ring, the MASH bar is the metal tube with gold glass, and hints sit on a plate.
+  - **Boss bars:** the Colossal Seraph now has the pixel-art boss bar too. It has no health, so the bar drains with each stage beaten (corridor, hand, arm, face) and empties while the sword is driven in; it hides during fades and scenes (`Act4Director.ShowColossusBar`). `BossBar` takes any health source (`WrathHUD.ShowBossBar`).
+  - **Layout at the bottom:** boss bar (y 6-160), hint plates (y ~168), subtitles of the recorded voice lines moved up to y 225 so nothing overlaps.
+  - **Credits:** the roll now opens with the official logo instead of "WRATH" in text.
+- **Not tested in Play mode yet:** it compiles (0 errors, 0 warnings). The sword tutorial keeps its rows (it already gets the iron frame and the font).
+
+### 2026-12-05 (night): air combo for the Sword of Eden
+
+- **Done** (inspired by Devil May Cry and FlowSlayer; design and test checklist in [docs/AIR_COMBO.md](docs/AIR_COMBO.md))
+  - **Launcher:** S + attack on the ground (or attack while sliding) throws an enemy up. Holding the attack makes the player jump with it, timed to reach the top together.
+  - **Apex freeze:** the enemy hangs at the top of its arc for 0.32 s.
+  - **Juggle:** each sword hit in the air restarts a 0.45 s window of ×0.2 gravity for the player and the enemy and lifts both a little, up to 4 hits per jump. Each hit has a short hitstop and the enemy slows down for a moment. Gun hits hold an enemy up a little.
+  - **Aerial slam:** slam (or attack aiming down) near an enemy in the air drives it into the ground; the impact deals damage, sends out a shockwave and staggers it.
+  - **Style:** LAUNCHER, AIR JUGGLE and AERIAL SLAM bonuses.
+  - **Code:** `Player/AerialCombat.cs` (rules and `AirComboTuning`) and `Combat/JuggleBody.cs` (the enemy's body in the air). The Husk is launchable and the angel is not. Off in Act 3, Act 4 and the epilogue (by scene name, `autoRun`, `ExternalControl` and `ExternallyDriven`). No Act 3 or Act 4 file changed.
+  - **Testing:** **WRATH → Testes → Spawnar Husk** and a 400 HP training Husk that doesn't move or attack (`HuskEnemy.trainingDummy`).
+- **Not tested in Play mode yet:** runtime and editor code compile (checked with Roslyn against the project's references).
+- **Next:** play the checklist in the Act 2 arena and tune `AirComboTuning`. Decide if air hits should deal less damage, since a 55 HP Husk dies in 2-3 sword hits. Add the launcher and the aerial slam to the Act 1 sword panel, and dedicated sounds (they reuse existing ones for now).
+- **After pulling:** nothing to rebuild; the player adds `AerialCombat` by itself. To keep tuned numbers, add the component to `Shared/Prefabs/Player_Master.prefab` (regenerating it from the WRATH menu also adds it). Shared scripts that changed: `PlayerMotor.cs` (`ComboGravityScale`, `SlamStarted`, `TrySlam`), `WrathPlayer.cs`, `SwordOfEden.cs`, `HuskEnemy.cs`, `WrathArenaBuilder.cs`.
 
 ### 2026-12-05 (night): gothic HUD and menus, blackletter font, official logo
 
@@ -492,7 +526,10 @@ The game is shown in a 5-minute slot, so Act 4 has to play in about 2-3 minutes,
 
 - **Cloister Black** font by Dieter Steffmann, from [1001 Fonts](https://www.1001fonts.com/cloister-black-font.html), under the 1001Fonts Free For Commercial Use licence: it may be embedded in the game, but the font file may not be redistributed or sold on its own.
 - **LibreQuake project:** viewmodel and gib models, palette (BSD-3-Clause). See `Assets/_Wrath/ThirdParty/LibreQuake/COPYING` and `ATTRIBUTION.txt`. Credit "LibreQuake project" in the game. Their GPL QuakeC code was not used.
-- **Music and thunder:** made by the team in LMMS and with Python scripts (`ArtSource/music/`). The drum and percussion one-shots come from the sample library bundled with LMMS; check their license before a public release.
+- **Game by:** Eduardo C, Filipe R and Valeri K.
+- **Act 2 battle music:** "S'LICONE" by YUNG EXU (`Resources/Audio/music/music_act2_slicone.ogg`, the `MusicPlayer` fight track; the file starts at 0:50 of the original, where the song kicks in).
+- **Credits music:** "eu metaforicamente não sei nadar" by Mariposa Alice (`Resources/Audio/music/music_credits.ogg`, played by `CreditsRoll`).
+- **Other music and thunder:** made by the team in LMMS and with Python scripts (`ArtSource/music/`). The drum and percussion one-shots come from the sample library bundled with LMMS; check their license before a public release.
 - **Sound effects:** the core ones are CC0 recordings from [Freesound](https://freesound.org); the list of files and authors is in `ArtSource/sfx/CREDITS.md`. The rest are synthesized by the team in Python (`ArtSource/sfx/`).
 - **Voices:** generated with [ElevenLabs](https://elevenlabs.io) (voices designed for the game); processed by the team (`ArtSource/voice/`). Check ElevenLabs' terms for the plan used before a commercial release.
 - **Phase 2 music instruments:** [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) SoundFont by S. Christian Collins (free; its license allows use in any music, commercial included).

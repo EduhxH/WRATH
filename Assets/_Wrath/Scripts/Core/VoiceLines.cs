@@ -20,7 +20,7 @@ namespace Wrath.Core
         static readonly Dictionary<string, (string who, string text)> Lines = new Dictionary<string, (string, string)>
         {
             // Ato 1-2: a luz-guia
-            { "guide_wake", (Guide, "Wake, pilgrim. You were not made to sleep here. Follow my light.") },
+            { "guide_wake", (Guide, "Wake, pilgrim. You are not made to sleep here. Follow my light. Stay close. The dark here is hungry. This way, pilgrim. There, the relics of the faithful. Take them. They were left for you. Good. Feel how the blade answers you. It knows what you must do. Now the well. Do not be afraid of the water. It only shows the truth. Breathe, pilgrim, and go down.") },
             { "guide_fallen", (Guide, "There it is. A fallen one. Strike it down. Heaven is watching.") },
             // Ato 3: a perseguição
             { "angel_run_pilgrim", (Angel, "You cut my wings... in the house of the Lord. Now... run. RUN... PILGRIM! Run... and SEE... where your master... LEADS you!") },
@@ -35,10 +35,36 @@ namespace Wrath.Core
             { "angel_look_at_me", (Angel, "Look at me, pilgrim. This is what you were sent to kill.") },
             { "angel_sky_now", (Angel, "I am the sky now. Climb... if your faith can carry you.") },
             { "angel_off_me", (Angel, "OFF ME, VERMIN!") },
-            { "angel_cling", (Angel, "You cling to me... like sin.") },
+            { "angel_cling", (Angel, "You cling to me... like sin. That light was older than your world!") },
             { "angel_laughing", (Angel, "Can you not hear him laughing? Below you. Always below you.") },
             { "angel_blind", (Angel, "You blind me with my own light?!") },
             { "angel_nine", (Angel, "Nine of us... and still you do not see... whose hand holds the blade.") },
+        };
+
+        /// <summary>
+        /// Legenda sincronizada: (fim da última palavra, frases com o segundo em que começam dentro do arquivo).
+        /// Gerado dos tempos por palavra em ArtSource/voice/takes/*.words.json (o corte do make_voice_lines.py começa
+        /// 0,12 s antes da primeira palavra). Se mudar um texto ou um corte, gere de novo.
+        /// </summary>
+        static readonly Dictionary<string, (float end, (float t, string text)[] cues)> Timing = new Dictionary<string, (float, (float, string)[])>
+        {
+            { "guide_wake", (32.90f, new[] { (0.00f, "Wake, pilgrim."), (1.88f, "You are not made to sleep here."), (4.34f, "Follow my light."), (6.22f, "Stay close."), (7.62f, "The dark here is hungry."), (10.26f, "This way, pilgrim."), (12.72f, "There, the relics of the faithful."), (15.64f, "Take them."), (16.60f, "They were left for you."), (18.66f, "Good."), (19.52f, "Feel how the blade answers you."), (21.94f, "It knows what you must do."), (24.38f, "Now the well."), (25.62f, "Do not be afraid of the water."), (28.02f, "It only shows the truth."), (30.62f, "Breathe, pilgrim, and go down.") }) },
+            { "guide_fallen", (4.94f, new[] { (0.16f, "There it is."), (1.34f, "A fallen one."), (2.86f, "Strike it down."), (4.06f, "Heaven is watching.") }) },
+            { "angel_run_pilgrim", (14.72f, new[] { (0.00f, "You cut my wings..."), (1.78f, "in the house of the Lord."), (5.20f, "Now... run."), (8.06f, "RUN..."), (9.68f, "PILGRIM!"), (10.94f, "Run... and SEE..."), (12.24f, "where your master..."), (13.60f, "LEADS you!") }) },
+            { "angel_hear_heart", (2.96f, new[] { (0.00f, "I can hear your heart, pilgrim.") }) },
+            { "angel_every_road", (4.14f, new[] { (0.08f, "Every road you take..."), (2.32f, "he paved for you.") }) },
+            { "angel_closer", (2.88f, new[] { (0.10f, "Closer."), (1.46f, "Always closer.") }) },
+            { "angel_kneel", (0.70f, new[] { (0.14f, "KNEEL!") }) },
+            { "angel_up_is_down", (6.12f, new[] { (0.14f, "Up is down for you now."), (3.10f, "You lost the way to Heaven..."), (4.88f, "long ago.") }) },
+            { "angel_rest", (2.94f, new[] { (0.16f, "Rest."), (1.10f, "The deceiver will not have you tonight.") }) },
+            { "angel_go_then", (5.04f, new[] { (0.16f, "Go, then."), (1.62f, "I will wait for you..."), (3.64f, "where the sky ends.") }) },
+            { "angel_look_at_me", (3.78f, new[] { (0.08f, "Look at me, pilgrim."), (1.80f, "This is what you were sent to kill.") }) },
+            { "angel_sky_now", (5.84f, new[] { (0.16f, "I am the sky now."), (2.68f, "Climb... if your faith can carry you.") }) },
+            { "angel_off_me", (1.28f, new[] { (0.16f, "OFF ME, VERMIN!") }) },
+            { "angel_cling", (6.02f, new[] { (0.10f, "You cling to me..."), (1.50f, "like sin."), (3.56f, "That light was older than your world!") }) },
+            { "angel_laughing", (6.40f, new[] { (0.12f, "Can you not hear him laughing?"), (2.74f, "Below you."), (4.40f, "Always below you.") }) },
+            { "angel_blind", (2.98f, new[] { (0.16f, "You blind me with my own light?!") }) },
+            { "angel_nine", (5.22f, new[] { (0.08f, "Nine of us..."), (1.54f, "and still you do not see..."), (3.24f, "whose hand holds the blade.") }) },
         };
 
         /// <summary>Enquanto alguém fala, todo o resto (música, efeitos, ambiente dos Atos 3 e 4) cai para este nível.</summary>
@@ -101,10 +127,9 @@ namespace Wrath.Core
             busyUntil = now + words;
             duckUntil = now + words + DuckHold;
             lastSaid[key] = now;
-            float shown = words + 1.2f;
             string who = speaker ?? line.who;
-            if (WrathHUD.Instance != null) GameEvents.RaiseSubtitle(who, line.text, shown);
-            else VoiceSubtitles.Show(who, line.text, shown);
+            if (Timing.TryGetValue(key, out var timing)) VoiceCueRunner.Play(who, timing.end, timing.cues);
+            else ShowSubtitle(who, line.text, words + 1.2f);
             return words;
         }
 
@@ -125,13 +150,69 @@ namespace Wrath.Core
             return d;
         }
 
+        internal static void ShowSubtitle(string who, string text, float seconds)
+        {
+            if (WrathHUD.Instance != null) GameEvents.RaiseSubtitle(who, text, seconds);
+            else VoiceSubtitles.Show(who, text, seconds);
+        }
+
         /// <summary>Corta a fala atual (morte, troca de cena).</summary>
         public static void Silence()
         {
+            VoiceCueRunner.Stop();
             Sfx.Stop(current, 0.3f);
             busyUntil = 0f;
             duckUntil = 0f;
         }
+    }
+
+    /// <summary>Troca a legenda frase a frase, no tempo da gravação (relógio sem escala: a câmera lenta não atrasa a voz).</summary>
+    public class VoiceCueRunner : MonoBehaviour
+    {
+        static VoiceCueRunner instance;
+        string who;
+        float startedAt, end;
+        (float t, string text)[] cues;
+        int next;
+
+        public static void Play(string who, float end, (float t, string text)[] cues)
+        {
+            if (instance == null)
+            {
+                var go = new GameObject("[VoiceCues]");
+                DontDestroyOnLoad(go);
+                instance = go.AddComponent<VoiceCueRunner>();
+            }
+            instance.who = who;
+            instance.end = end;
+            instance.cues = cues;
+            instance.next = 0;
+            instance.startedAt = Time.unscaledTime;
+            instance.enabled = true;
+            instance.Update();
+        }
+
+        public static void Stop()
+        {
+            if (instance == null || !instance.enabled) return;
+            instance.enabled = false;
+            VoiceLines.ShowSubtitle(instance.who, "", 0f);
+        }
+
+        void Update()
+        {
+            if (cues == null || next >= cues.Length) { enabled = false; return; }
+            float t = Time.unscaledTime - startedAt;
+            while (next < cues.Length && t >= cues[next].t)
+            {
+                // fica até a próxima frase começar; a última fica até o fim da fala + 1 s
+                float until = next + 1 < cues.Length ? cues[next + 1].t : end + 1f;
+                VoiceLines.ShowSubtitle(who, cues[next].text, until - t + 0.05f);
+                next++;
+            }
+        }
+
+        void OnDestroy() { if (instance == this) instance = null; }
     }
 
     /// <summary>Legenda das falas quando a cena não tem WrathHUD (Ato 3).</summary>
@@ -162,7 +243,7 @@ namespace Wrath.Core
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
             var root = (RectTransform)transform;
-            var sub = UIKit.Rect("Subtitles", root, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 150f), new Vector2(1500f, 110f));
+            var sub = UIKit.Rect("Subtitles", root, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 225f), new Vector2(1500f, 110f));   // acima das placas de dica e da barra do chefe
             group = sub.gameObject.AddComponent<CanvasGroup>();
             group.alpha = 0f;
             group.blocksRaycasts = false;

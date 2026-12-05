@@ -55,7 +55,7 @@ namespace Wrath.UI
 
         static readonly HashSet<string> KeepCaps = new HashSet<string>
         {
-            "WASD", "ESC", "FPS", "FOV", "LB", "RB", "LT", "RT", "HP", "HUD", "UI", "OK", "AI",
+            "WASD", "ESC", "FPS", "FOV", "LB", "RB", "LT", "RT", "HP", "HUD", "UI", "OK", "AI", "RMB", "LMB", "MMB", "QTE",
             "II", "III", "IV", "VI", "VII", "VIII", "IX", "XI", "XII",
         };
         static readonly HashSet<string> SmallWords = new HashSet<string>

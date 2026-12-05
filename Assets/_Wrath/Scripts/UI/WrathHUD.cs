@@ -837,6 +837,13 @@ namespace Wrath.UI
 
         void OnBossStarted(EnemyHealth b) => bossBar.Bind(b);
 
+        /// <summary>
+        /// Barra de chefe para algo sem EnemyHealth (o Colosso do Ato 4): health = 0..1, dead = estilhaça e cai,
+        /// phase2 = líquido violeta, hidden = some enquanto for verdade.
+        /// </summary>
+        public void ShowBossBar(string name, System.Func<float> health, System.Func<bool> dead, System.Func<bool> phase2 = null, System.Func<bool> hidden = null)
+            => bossBar.Bind(name, health, dead, phase2, hidden);
+
         void OnBossDefeated(EnemyHealth b) { }
 
         void OnEnchantment(SwordEnchantment e)

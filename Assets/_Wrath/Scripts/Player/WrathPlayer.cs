@@ -19,6 +19,8 @@ namespace Wrath.Player
         public PlayerWeapons Weapons { get; private set; }
         public PlayerParry Parry { get; private set; }
         public CharacterController Controller { get; private set; }
+        /// <summary>Air Combo da espada (lançador, juggle, Aerial Slam). Adicionado sozinho se faltar.</summary>
+        public AerialCombat Aerial { get; private set; }
 
         public Vector3 Center => transform.position + Vector3.up * (Motor != null ? Motor.CurrentHeight * 0.5f : 0.9f);
         public Vector3 EyePosition => Camera != null && Camera.Cam != null ? Camera.Cam.transform.position : transform.position + Vector3.up * 1.6f;
@@ -39,6 +41,9 @@ namespace Wrath.Player
             Weapons = GetComponent<PlayerWeapons>();
             Parry = GetComponent<PlayerParry>();
             if (GetComponent<PlayerAudio>() == null) gameObject.AddComponent<PlayerAudio>();   // sons (a cena salva não tem o componente)
+            // Air Combo: o Player_Master salvo pode não ter o componente; ele mesmo se desliga no Ato 3/4 e no epílogo
+            Aerial = GetComponent<AerialCombat>();
+            if (Aerial == null) Aerial = gameObject.AddComponent<AerialCombat>();
         }
 
         void OnDestroy()

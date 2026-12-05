@@ -20,9 +20,9 @@ namespace Wrath.Enemies
     ///   • Pilares de Luz: círculos luminosos se enchem no chão e um feixe cai do céu (perseguição, chuva, anel).
     ///   • Investida Celestial: recua, aponta a espada (linha de mira) e avança em linha reta deixando fogo.
     ///     Aparar no fim da mira ou durante a investida atordoa (GRACE REVOKED).
-    ///   • Rajada da Coluna (se coverAnchors estiver preenchido): teleporta para o lado de fora de uma coluna e dispara
-    ///     rajadas de luz corrompida mirando no jogador; as colunas servem de cobertura. Também se teleporta entre
-    ///     as colunas ao reposicionar.
+    ///   • Rajada da Coluna (se coverAnchors estiver preenchido): dispara rajadas de luz corrompida mirando no jogador;
+    ///     as colunas servem de cobertura. Com canTeleport, antes se teleporta para o lado de fora de uma coluna e
+    ///     também se teleporta entre as colunas ao reposicionar. Sem canTeleport (padrão, 1ª luta) só se move voando.
     ///   Ponto fraco: a auréola (WeakPoint) recebe dano x2,5 de tiros certeiros.
     /// Fim da fase 1 com endAfterPhase1 (Ato 2): aos 50% ele grita, fica invulnerável, dispara
     /// LevelEvents.OnBossPhase1Defeated (o chão da arena quebra) e some no alto. A perseguição continua no Ato 3.
@@ -51,6 +51,9 @@ namespace Wrath.Enemies
         public float arenaRadius = 26f;
         [Tooltip("Pontos ao lado das colunas para onde ele se teleporta na fase 1 (o Level12World preenche em runtime).")]
         public Transform[] coverAnchors;
+        [Tooltip("Ligado: ele se teleporta (para as colunas na fase 1, para perto do jogador na fase 2). " +
+                 "Desligado (1ª luta, mais fácil): só se move voando, e a Rajada da Coluna sai de onde ele estiver.")]
+        public bool canTeleport = false;
 
         [Header("Fluxo dos atos")]
         [Tooltip("Ligado (Ato 2): aos 50% ele grita, o chão quebra e o jogo segue para o Ato 3 (LevelEvents.OnBossPhase1Defeated). " +
@@ -237,7 +240,7 @@ namespace Wrath.Enemies
             AngelFX.Flash(visual.HaloPosition, 3f, Pal.Core, 0.35f, 12f);
 
             GameEvents.RaiseBigMessage(bossName, bossSubtitle);
-            Speak(3.5f);
+            Speak("angel_hear_heart");   // entrada
             yield return new WaitForSeconds(2.2f);
 
             health.Invulnerable = false;
@@ -293,7 +296,7 @@ namespace Wrath.Enemies
             else
             {
                 float dist = PlayerDistance();
-                if (dist > 16f && Random.value < 0.5f)
+                if (canTeleport && dist > 16f && Random.value < 0.5f)
                 {
                     yield return Blink();
                     pick = Attack.BladeCombo;
@@ -334,7 +337,7 @@ namespace Wrath.Enemies
         /// </summary>
         IEnumerator CoverVolley()
         {
-            yield return TeleportToCover();
+            if (canTeleport) yield return TeleportToCover();
             var pal = Pal;
             visual.SetPose(Pose.Cast, 10f);
             visual.SetFireBoost(1.2f);
@@ -402,7 +405,7 @@ namespace Wrath.Enemies
             visual.SetCorrupted();
             visual.Flash(0.5f);
             TimeController.SlowMotion(0.35f, 1.2f);
-            Speak(3f);
+            Speak("angel_every_road");   // a corrupção
             GameEvents.RaiseBigMessage("", "REALITY SHATTERS");
             AngelFX.Flash(visual.HaloPosition, 6f, pal.Core, 0.5f, 25f);
             AngelFX.Burst(visual.HaloPosition, Vector3.up, 90, pal.Glow, 4f, 18f, 1f, 0.1f, 0.4f, 0.5f, 1.2f);
@@ -433,7 +436,7 @@ namespace Wrath.Enemies
             visual.SetCorrupted();
             visual.Flash(0.4f);
             TimeController.SlowMotion(0.35f, 1.1f);
-            Speak(3f);
+            Speak("angel_every_road");
             Sfx.Play2D("boss/angel_halo_cracks", pitchJitter: 0f, priority: 0);
             GameEvents.RaiseBigMessage("", "THE HALO CRACKS");
             var pal = Pal;
@@ -1019,7 +1022,7 @@ namespace Wrath.Enemies
             health.Invulnerable = true;
             visual.SetShield(true);
             visual.SetPose(Pose.Judgement, 6f);
-            Speak(3f);
+            Speak("angel_kneel");   // Juízo Divino
             GameEvents.RaiseBigMessage("DIVINE JUDGEMENT", "HIDE BEHIND THE PILLARS - OR SHATTER THE CRYSTALS");
 
             // sobe bem alto sobre o centro
@@ -1144,7 +1147,7 @@ namespace Wrath.Enemies
         {
             visual.SetPose(Pose.Cast, 8f);
             visual.SetCharge(1f, new Color(1f, 0.1f, 0.05f));
-            Speak(2f);
+            Speak("angel_closer");
             Sound("angel_summon");
             Vector3 c = Center();
             for (int i = 0; i < count; i++)
@@ -1191,7 +1194,7 @@ namespace Wrath.Enemies
         IEnumerator Reposition(float duration)
         {
             // fase 1 com colunas: às vezes se teleporta para outra coluna em vez de deslizar
-            if (Phase == 1 && HasCover && Random.value < 0.4f)
+            if (canTeleport && Phase == 1 && HasCover && Random.value < 0.4f)
             {
                 yield return TeleportToCover();
                 yield return new WaitForSeconds(duration * 0.5f);
@@ -1311,7 +1314,7 @@ namespace Wrath.Enemies
             manualMove = true;
             visual.SetPose(Pose.Stagger, 12f);
             TimeController.SlowMotion(0.3f, 2.4f);
-            Speak(3f, false);   // o grito está no próprio som da morte
+            // sem fala: o grito está no próprio som da morte
             Sfx.Play2D("boss/angel_death", pitchJitter: 0f, priority: 0);
             GameEvents.RaiseStyle("DEICIDE", 2000);
 
@@ -1448,11 +1451,8 @@ namespace Wrath.Enemies
 
         Vector3 GroundPoint(Vector3 pos) => new Vector3(pos.x, GroundTop(pos), pos.z);
 
-        void Speak(float duration, bool voice = true)
-        {
-            GameEvents.RaiseSubtitle(bossName, Glossolalia.Line(), duration);
-            if (voice) Sound("angel_voice");
-        }
+        /// <summary>O anjo só fala com as falas gravadas (VoiceLines): áudio e legenda sincronizada, com o nome do chefe.</summary>
+        void Speak(string key) => VoiceLines.Say(key, true, 0f, bossName);
 
         /// <summary>Som do anjo: acompanha o corpo e é meio 3D (dá para ouvir de qualquer canto da arena, com direção).</summary>
         SfxHandle Sound(string key, float volume = 1f, float fitTo = 0f, float pitch = 1f)
@@ -1510,7 +1510,7 @@ namespace Wrath.Enemies
         [ContextMenu("Testar: Explosão da Auréola")] void TestNova() => ForceAttack(Attack.HaloNova);
         [ContextMenu("Testar: Julgamento Divino")] void TestJudgement() => ForceAttack(Attack.DivineJudgement);
         [ContextMenu("Testar: Ir para a Fase 2")] void TestPhase2() => ForcePhase2();
-        [ContextMenu("Testar: Teleporte + Rajada da Coluna")] void TestCoverVolley() => ForceAttack(Attack.CoverVolley);
+        [ContextMenu("Testar: Rajada da Coluna")] void TestCoverVolley() => ForceAttack(Attack.CoverVolley);
         [ContextMenu("Testar: Fim da Fase 1 (quebra o chão)")] void TestPhase1End()
         {
             if (!Application.isPlaying || health.IsDead || Phase1Over) return;

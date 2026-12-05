@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using Wrath.Enemies;
 
@@ -15,7 +16,7 @@ namespace Wrath.Core
         public const string Folder = "Audio/music/";
 
         public string menuTrack = "music_sad";
-        public string fightTrack = "music_industrial";
+        public string fightTrack = "music_act2_slicone";   // Ato 2: "S'LICONE", de YUNG EXU
         public string phase2Track = "music_wrath";
         public string victoryTrack = "music_sad";
         [Tooltip("Segundos do crossfade entre faixas.")]
@@ -91,6 +92,80 @@ namespace Wrath.Core
             fighting = true;
             targetLevel = 1f;
             Play(boss != null && boss.Phase >= 2 ? phase2Track : fightTrack);
+            rise = 0f;   // a luta entra subindo: do silêncio ao volume cheio
+        }
+
+        [Tooltip("Segundos da música da luta subindo do silêncio ao volume cheio.")]
+        public float riseTime = 4f;
+        float rise = 1f;
+        static AudioClip scratchClip;
+
+        /// <summary>Fim do Ato 2: o disco pula, a agulha arranha e a música para seca.</summary>
+        public void ScratchStop()
+        {
+            fighting = false;
+            StartCoroutine(Scratch());
+        }
+
+        IEnumerator Scratch()
+        {
+            var s = sources[active];
+            if (s.isPlaying)
+            {
+                for (int i = 0; i < 3; i++)   // disco pulando: o mesmo pedacinho três vezes
+                {
+                    float back = s.time;
+                    yield return new WaitForSecondsRealtime(0.12f);
+                    if (s.clip != null) s.time = Mathf.Clamp(back, 0f, s.clip.length - 0.01f);
+                }
+                var fx = gameObject.AddComponent<AudioSource>();
+                fx.spatialBlend = 0f;
+                fx.ignoreListenerPause = true;
+                fx.PlayOneShot(ScratchClip(), Mathf.Clamp01(GameSettings.Current.musicVolume));
+                float t = 0f;
+                while (t < 0.42f)   // a agulha vai e volta
+                {
+                    t += Time.unscaledDeltaTime;
+                    s.pitch = Mathf.Max(0.05f, 1f + 0.85f * Mathf.Sin(t * 2f * Mathf.PI * 7f));
+                    yield return null;
+                }
+                t = 0f;
+                while (t < 0.3f)   // freia até parar
+                {
+                    t += Time.unscaledDeltaTime;
+                    s.pitch = Mathf.Lerp(1f, 0.05f, t / 0.3f);
+                    yield return null;
+                }
+            }
+            level = targetLevel = 0f;
+            foreach (var src in sources) { src.Stop(); src.pitch = 1f; }
+            current = null;
+        }
+
+        /// <summary>Arranhão de vinil sintetizado: ruído filtrado com a agulha indo e voltando.</summary>
+        static AudioClip ScratchClip()
+        {
+            if (scratchClip != null) return scratchClip;
+            const int Rate = 44100;
+            int n = (int)(0.5f * Rate);
+            var d = new float[n];
+            var rng = new System.Random(7);
+            float lp = 0f, ph = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate;
+                float sweep = Mathf.Sin(t * 2f * Mathf.PI * 7f);
+                float f = 300f + 2600f * Mathf.Abs(sweep);
+                ph += f / Rate;
+                float tone = (ph % 1f) * 2f - 1f;
+                float noise = (float)rng.NextDouble() * 2f - 1f;
+                lp += (noise - lp) * Mathf.Clamp01(f / Rate * 6f);
+                float env = Mathf.Clamp01(t / 0.01f) * Mathf.Clamp01((0.5f - t) / 0.08f);
+                d[i] = (lp * 0.9f + tone * 0.25f) * env * (0.4f + 0.6f * Mathf.Abs(sweep));
+            }
+            scratchClip = AudioClip.Create("record_scratch", n, 1, Rate, false);
+            scratchClip.SetData(d, 0);
+            return scratchClip;
         }
 
         public void SetPaused(bool paused) => targetLevel = paused ? pausedLevel : 1f;
@@ -147,12 +222,13 @@ namespace Wrath.Core
             float dt = Time.unscaledDeltaTime;
             float step = fadeTime > 0f ? dt / fadeTime : 1f;
             level = Mathf.MoveTowards(level, targetLevel, step);
+            rise = riseTime > 0f ? Mathf.MoveTowards(rise, 1f, dt / riseTime) : 1f;
             float music = Mathf.Clamp01(GameSettings.Current.musicVolume) * VoiceLines.Duck;   // abaixa quando alguém fala
             for (int i = 0; i < 2; i++)
             {
                 weights[i] = Mathf.MoveTowards(weights[i], i == active ? 1f : 0f, step);
                 var s = sources[i];
-                s.volume = weights[i] * level * music;
+                s.volume = weights[i] * level * music * (i == active ? rise * rise : 1f);
                 if (i != active && weights[i] <= 0f && s.isPlaying) s.Stop();
             }
         }

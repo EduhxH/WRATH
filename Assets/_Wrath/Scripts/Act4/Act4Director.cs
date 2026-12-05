@@ -407,6 +407,7 @@ namespace Wrath.Act4
             kill.Armed = true;
             hud.FadeTo(0f, 0.8f);
             running = true;
+            ShowColossusBar();
             GameEvents.RaiseBigMessage("ACT IV", index >= 5 ? "FACE TO FACE" : index == 4 ? "THE HAND" : "CHECKPOINT " + index);
             if (index == 4) OnOfferStarted();
         }
@@ -491,8 +492,37 @@ namespace Wrath.Act4
         // Eventos
         // =====================================================================
 
+        float colossusLife = 1f;
+
+        /// <summary>
+        /// Barra de chefe do Colosso (a pixel art da HUD). Ele não tem vida: a barra esvazia a cada etapa vencida
+        /// (corredor, mão, braço, rosto) e zera enquanto a espada é cravada. Some nos fades e nas cenas.
+        /// </summary>
+        void ShowColossusBar()
+        {
+            colossusLife = 1f;
+            WrathHUD.Instance?.ShowBossBar("THE COLOSSAL SERAPH", ColossusLife,
+                () => ended || boss == null || boss.Current == ColossusBossController.State.Dying,
+                () => boss != null && boss.ArmRaised,
+                () => hud == null || !hud.ShowGameplay || hud.FadeAlpha > 0.5f);
+        }
+
+        float ColossusLife()
+        {
+            if (boss == null) return 0f;
+            float v = 1f;
+            if (hold != null && hold.Completed) v = 0.78f;
+            if (boss.Current >= ColossusBossController.State.Offering) v = Mathf.Min(v, 0.7f);
+            if (boss.OnArm) v = Mathf.Min(v, 0.7f - 0.28f * boss.ArmProgress);
+            if (boss.ArmRaised) v = Mathf.Min(v, 0.42f);
+            if (qte != null && qte.Committed) v = Mathf.Min(v, 0.42f * (1f - qte.Mash01));
+            colossusLife = Mathf.Min(colossusLife, v);
+            return colossusLife;
+        }
+
         void OnAwakened()
         {
+            ShowColossusBar();
             GameEvents.RaiseBigMessage("THE COLOSSAL SERAPH", "IT WAKES");
             VoiceLines.Say("angel_look_at_me", speaker: AngelName);
             music.Play("music_epic");

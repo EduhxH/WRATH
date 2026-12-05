@@ -123,6 +123,11 @@ namespace Wrath.Player
         public float SpeedScale { get; set; } = 1f;
         /// <summary>Multiplica a gravidade (zona "Up is Down" do Ato 3). 1 = normal.</summary>
         public float GravityScale { get; set; } = 1f;
+        /// <summary>
+        /// Multiplica a gravidade no ar durante o Air Combo (ápice e janela de juggle). Só o AerialCombat mexe;
+        /// fica separado do GravityScale para não brigar com as zonas do Ato 3. 1 = normal.
+        /// </summary>
+        public float ComboGravityScale { get; set; } = 1f;
 
         /// <summary>Velocidade ao longo da frente do MoveSpace (sem MoveSpace: a velocidade horizontal).</summary>
         public float ForwardSpeed
@@ -140,6 +145,7 @@ namespace Wrath.Player
         public event Action Dashed;
         public event Action WallJumped;
         public event Action SlideStarted;
+        public event Action SlamStarted;            // o Aerial Slam da espada nasce daqui
         public event Action<float> Landed;          // velocidade de impacto
         public event Action<float> SlamLanded;      // altura da queda
         public event Action<Vector3> LungeHit;
@@ -301,7 +307,7 @@ namespace Wrath.Player
                 }
                 velocity.x = h.x;
                 velocity.z = h.z;
-                velocity.y = Mathf.Max(velocity.y - gravity * GravityScale * dt, -maxFallSpeed);
+                velocity.y = Mathf.Max(velocity.y - gravity * GravityScale * ComboGravityScale * dt, -maxFallSpeed);
 
                 // wall slide
                 if (IsAgainstWall && velocity.y < -wallSlideMaxFall && Vector3.Dot(wishDir, -lastWallNormal) > 0.3f)
@@ -466,11 +472,9 @@ namespace Wrath.Player
             velocity = dashDir * lungeSpeed;
             if (stateTimer <= 0f)
             {
-                ExitToNormal();
                 velocity = dashDir * runSpeed;
                 velocity.y = Mathf.Max(velocity.y, 2f);
-                lungeEnded?.Invoke();
-                lungeEnded = null;
+                ExitToNormal();   // avisa quem começou a estocada
             }
         }
 
@@ -527,6 +531,15 @@ namespace Wrath.Player
         {
             slamStartY = transform.position.y;
             State = MoveState.Slam;
+            SlamStarted?.Invoke();
+        }
+
+        /// <summary>Começa o slam agora, se estiver no ar no estado normal (o Aerial Slam da espada usa).</summary>
+        public bool TrySlam()
+        {
+            if (ExternalControl || InputLocked || IsGrounded || State != MoveState.Normal) return false;
+            StartSlam();
+            return true;
         }
 
         /// <summary>Estocada da espada: dispara o jogador na direção da mira.</summary>
@@ -604,7 +617,16 @@ namespace Wrath.Player
         void ExitToNormal()
         {
             if (Mathf.Abs(controller.height - standHeight) > 0.01f) TryStand();
+            bool wasLunge = State == MoveState.Lunge;
             State = MoveState.Normal;
+            // a estocada pode acabar antes da hora (knockback de um golpe do boss, teleporte): avisa sempre,
+            // senão a espada fica presa no estado de estocada
+            if (wasLunge)
+            {
+                var ended = lungeEnded;
+                lungeEnded = null;
+                ended?.Invoke();
+            }
         }
 
         bool TryStand()

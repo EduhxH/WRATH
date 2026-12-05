@@ -12,6 +12,9 @@ namespace Wrath.Weapons
     /// Botão esquerdo: combo de 3 golpes (o 3º é um golpe de cima pra baixo mais forte). Golpes cortam projéteis.
     /// Botão direito: segure para carregar e solte para uma ESTOCADA que lança o jogador para frente (gasta 1 estamina).
     ///                Solto rápido = estocada curta sem deslocamento.
+    /// Air Combo (AerialCombat no jogador): trás + ataque (ou ataque no slide) = LANÇADOR (segure para subir junto);
+    ///                golpes no ar seguram o inimigo flutuando; slam ou ataque mirando para baixo = AERIAL SLAM.
+    ///                Sem o AerialCombat (ou no Ato 3/4) a espada funciona exatamente como antes.
     /// Relíquias dos anjos encantam a lâmina (dano + efeitos).
     /// </summary>
     public class SwordOfEden : Weapon
@@ -83,9 +86,10 @@ namespace Wrath.Weapons
         public static Vector3 RestPosition => IdlePos;
         public Vector3 RestEdge => idleEdge;
 
-        enum S { Idle, Swing, Charging, Stab, Thrust }
+        enum S { Idle, Swing, Charging, Stab, Thrust, Launcher, AirSlam }
         S state = S.Idle;
         float stateT;
+        int attackId;   // muda a cada golpe novo (o AerialCombat conta 1 golpe mesmo acertando vários inimigos)
         int swingIndex = -1;
         float lastSwingEnd = -10f;
         bool queuedSwing;
@@ -132,6 +136,24 @@ namespace Wrath.Weapons
             new Arc { a = new Vector3(0.1f, 0.9f, -0.3f), mid = new Vector3(0.05f, 0.3f, 1f), b = new Vector3(0f, -0.75f, 0.6f),
                       handA = new Vector3(0.2f, 0.02f, 0.32f), handB = new Vector3(0.1f, -0.45f, 0.62f) },
         };
+
+        // lançador: de baixo pra cima (a lâmina sobe da direita-baixo até apontar para o céu)
+        static readonly Arc LauncherArc = new Arc
+        {
+            a = new Vector3(0.35f, -0.75f, 0.55f), mid = new Vector3(0.05f, 0.15f, 1f), b = new Vector3(-0.1f, 0.95f, 0.25f),
+            handA = new Vector3(0.3f, -0.5f, 0.5f), handB = new Vector3(0.12f, 0.02f, 0.45f),
+        };
+
+        // Aerial Slam: ergue e corta para baixo, e segura a lâmina apontada para o chão até aterrissar
+        static readonly Arc HelmBreakerArc = new Arc
+        {
+            a = new Vector3(0.05f, 0.95f, -0.2f), mid = new Vector3(0f, 0.35f, 1f), b = new Vector3(0f, -0.8f, 0.6f),
+            handA = new Vector3(0.18f, 0.05f, 0.3f), handB = new Vector3(0.1f, -0.42f, 0.62f),
+        };
+        const float HelmBreakerCutTime = 0.14f;
+
+        AerialCombat Aerial => player != null ? player.Aerial : null;
+        AirComboTuning AirTuning => Aerial != null ? Aerial.tuning : AirComboTuning.Default;
 
         void Reset()
         {
@@ -306,7 +328,7 @@ namespace Wrath.Weapons
             switch (state)
             {
                 case S.Idle:
-                    if (queuedSwing) StartSwing();
+                    if (queuedSwing) { if (!TryAerialMove()) StartSwing(); }
                     else if (WrathInput.AltFirePressed)
                     {
                         state = S.Charging;
@@ -327,7 +349,7 @@ namespace Wrath.Weapons
                         if (stateT >= thrustChargeTime && player.Motor.TrySpendStamina(1f)) StartThrust();
                         else
                         {
-                            state = S.Stab; stateT = 0f; hitWindowDone = false; hitThisAttack.Clear();
+                            state = S.Stab; stateT = 0f; hitWindowDone = false; hitThisAttack.Clear(); attackId++;
                             Sfx.Play2D("weapons/sword_swing_01", 0.8f, 1.3f, priority: 50);
                         }
                     }
@@ -337,12 +359,28 @@ namespace Wrath.Weapons
                     if (!hitWindowDone && stateT > 0.06f)
                     {
                         hitWindowDone = true;
-                        MeleeSweep(quickStabDamage, knockback, false, 0.6f);
+                        MeleeSweep(quickStabDamage, knockback, false, 0.6f, AerialCombat.SwordHit.Combo);
                     }
                     if (stateT > 0.2f) state = S.Idle;
                     break;
 
+                case S.Launcher:
+                    TickLauncher();
+                    break;
+
+                case S.AirSlam:
+                    // segura a lâmina para baixo até o slam tocar o chão (ou ser cancelado por um dash)
+                    if ((stateT > HelmBreakerCutTime + 0.05f && !player.Motor.IsSlamming) || stateT > 3f)
+                    {
+                        state = S.Idle;
+                        lastSwingEnd = Time.time;
+                        if (arc != null) arc.Emitting = false;
+                    }
+                    break;
+
                 case S.Thrust:
+                    // rede de segurança: se o motor já não está na estocada (ou passou muito do tempo), volta ao normal
+                    if (player.Motor.State != MoveState.Lunge || stateT > thrustDuration + 0.3f) { OnThrustEnd(); break; }
                     ThrustHits();
                     break;
             }
@@ -357,6 +395,7 @@ namespace Wrath.Weapons
             stateT = 0f;
             hitWindowDone = false;
             hitThisAttack.Clear();
+            attackId++;
             if (arc != null) arc.Emitting = true;
             Sfx.Play2D(SwingSounds[swingIndex], 1f, swingIndex == 2 ? 0.9f : 1f, pitchJitter: 0.05f, priority: 50);
         }
@@ -371,7 +410,7 @@ namespace Wrath.Weapons
             if (t >= 0.25f && t <= 0.7f)
             {
                 float dmg = comboDamage[Mathf.Clamp(swingIndex, 0, comboDamage.Length - 1)];
-                MeleeSweep(dmg, finisher ? finisherKnockback : knockback, finisher, 1f);
+                MeleeSweep(dmg, finisher ? finisherKnockback : knockback, finisher, 1f, AerialCombat.SwordHit.Combo);
                 if (finisher && !hitWindowDone && t >= 0.4f)
                 {
                     hitWindowDone = true;
@@ -383,9 +422,65 @@ namespace Wrath.Weapons
             {
                 lastSwingEnd = Time.time;
                 if (arc != null) arc.Emitting = false;
-                if (queuedSwing && swingIndex < Swings.Length - 1) StartSwing();
+                if (queuedSwing && TryAerialMove()) { }   // o clique virou lançador ou Aerial Slam
+                else if (queuedSwing && swingIndex < Swings.Length - 1) StartSwing();
                 else { state = S.Idle; queuedSwing = false; }
             }
+        }
+
+        // =====================================================================
+        // Air Combo (as regras ficam no AerialCombat; aqui só o golpe e a animação)
+        // =====================================================================
+
+        /// <summary>O clique vira Aerial Slam (no ar, mirando para baixo) ou lançador (no chão, trás / slide)?</summary>
+        bool TryAerialMove()
+        {
+            var aerial = Aerial;
+            if (aerial == null) return false;
+            if (aerial.TryHelmBreakerFromAttack()) { queuedSwing = false; return true; }   // o AerialCombat chama PlayHelmBreaker
+            if (aerial.WantsLauncher()) { StartLauncher(); return true; }
+            return false;
+        }
+
+        void StartLauncher()
+        {
+            queuedSwing = false;
+            swingIndex = -1;   // depois do lançador o combo recomeça do 1º golpe
+            state = S.Launcher;
+            stateT = 0f;
+            hitWindowDone = false;
+            hitThisAttack.Clear();
+            attackId++;
+            if (arc != null) arc.Emitting = true;
+            Sfx.Play2D(SwingSounds[2], 1f, 0.8f, pitchJitter: 0.04f, priority: 45);
+        }
+
+        void TickLauncher()
+        {
+            var tun = AirTuning;
+            float t = Mathf.Clamp01(stateT / Mathf.Max(0.05f, tun.launcherDuration));
+            if (t >= 0.2f && t <= 0.6f) MeleeSweep(tun.launcherDamage, 0f, false, 1f, AerialCombat.SwordHit.Launcher);
+            if (t >= 1f)
+            {
+                lastSwingEnd = Time.time;
+                if (arc != null) arc.Emitting = false;
+                state = S.Idle;   // um clique guardado durante o lançador vira o 1º golpe do combo aéreo
+            }
+        }
+
+        /// <summary>Animação do Aerial Slam (o AerialCombat chama quando o slam pega um inimigo no ar).</summary>
+        public void PlayHelmBreaker()
+        {
+            if (externallyDriven || state == S.Thrust) return;
+            if (state == S.Charging) Sfx.Stop(chargeSound, 0.05f);
+            state = S.AirSlam;
+            stateT = 0f;
+            queuedSwing = false;
+            swingIndex = -1;
+            hitThisAttack.Clear();
+            attackId++;
+            if (arc != null) arc.Emitting = true;
+            Sfx.Play2D(SwingSounds[2], 1f, 0.7f, pitchJitter: 0.03f, priority: 35);
         }
 
         void OnFinisher()
@@ -410,6 +505,7 @@ namespace Wrath.Weapons
             state = S.Thrust;
             stateT = 0f;
             hitThisAttack.Clear();
+            attackId++;
             if (arc != null) arc.Emitting = true;
             Sfx.Play2D("weapons/sword_thrust_release", priority: 30);
             player.Camera.Kick(14f);
@@ -435,6 +531,8 @@ namespace Wrath.Weapons
                 hitThisAttack.Add(d);
                 Vector3 p = Overlap[i].bounds.ClosestPoint(player.EyePosition);
                 d.TakeDamage(new DamageInfo(thrustDamage * DamageMultiplier, p, fwd, DamageType.Melee | DamageType.Thrust, player.gameObject, true, 18f, "sword_thrust"));
+                var aerial = Aerial;
+                if (aerial != null) aerial.OnSwordHit(d, AerialCombat.SwordHit.Thrust, attackId, fwd);
                 GoreSystem.Blood(p, fwd, 50f, 0f);
                 any = true;
                 foreach (var e in enchantments)
@@ -450,9 +548,10 @@ namespace Wrath.Weapons
             CutProjectiles(player.EyePosition, fwd, 3f, 60f);
         }
 
-        /// <summary>Acerta tudo num cone à frente (uma vez por golpe).</summary>
-        void MeleeSweep(float damage, float kb, bool finisher, float rangeScale)
+        /// <summary>Acerta tudo num cone à frente (uma vez por golpe). kind = que golpe é, para o Air Combo.</summary>
+        void MeleeSweep(float damage, float kb, bool finisher, float rangeScale, AerialCombat.SwordHit kind)
         {
+            var aerial = Aerial;
             Vector3 origin = player.EyePosition;
             Vector3 fwd = player.AimDirection;
             float r = range * rangeScale;
@@ -482,6 +581,7 @@ namespace Wrath.Weapons
                     if (e.effect == EnchantEffect.Bloodthirst) player.Health.Heal(dmg * 0.15f);
                 Vector3 hitDir = (fwd + Vector3.up * (finisher ? 0.3f : 0.1f)).normalized;
                 d.TakeDamage(new DamageInfo(dmg, p, hitDir, DamageType.Melee, player.gameObject, true, kb, "sword"));
+                if (aerial != null) aerial.OnSwordHit(d, kind, attackId, fwd);
                 any = true;
                 if (d is Enemies.EnemyHealth) flesh = true;   // carne; o resto (cristais) soa como vidro
             }
@@ -524,13 +624,20 @@ namespace Wrath.Weapons
                 {
                     var s = Swings[Mathf.Clamp(swingIndex, 0, Swings.Length - 1)];
                     float dur = swingIndex == 2 ? finisherDuration : swingDuration;
-                    float t = Mathf.Clamp01(stateT / dur);
-                    float e = t * t * (3f - 2f * t);
-                    Vector3 d0 = ArcDir(s, e);
-                    Vector3 d1 = ArcDir(s, Mathf.Min(1f, e + 0.05f));
-                    targetDir = d0;
-                    targetEdge = (d1 - d0).sqrMagnitude > 0.00001f ? (d1 - d0).normalized : curEdge;
-                    targetPos = Vector3.Lerp(s.handA, s.handB, e);
+                    ArcPose(s, Mathf.Clamp01(stateT / dur), out targetDir, out targetEdge, out targetPos);
+                    snap = true;
+                    break;
+                }
+                case S.Launcher:
+                {
+                    ArcPose(LauncherArc, Mathf.Clamp01(stateT / Mathf.Max(0.05f, AirTuning.launcherDuration)), out targetDir, out targetEdge, out targetPos);
+                    snap = true;
+                    break;
+                }
+                case S.AirSlam:
+                {
+                    ArcPose(HelmBreakerArc, Mathf.Clamp01(stateT / HelmBreakerCutTime), out targetDir, out targetEdge, out targetPos);
+                    if (stateT > HelmBreakerCutTime) targetPos += Random.insideUnitSphere * 0.006f;   // treme segurando a queda
                     snap = true;
                     break;
                 }
@@ -578,6 +685,17 @@ namespace Wrath.Weapons
 
             if (glow != null && state != S.Charging)
                 glow.intensity = Mathf.Lerp(glow.intensity, enchantments.Count > 0 ? 1.2f : 0f, 1f - Mathf.Exp(-8f * dt));
+        }
+
+        /// <summary>Pose ao longo de um arco (t de 0 a 1, com easing): direção da lâmina, fio e posição da mão.</summary>
+        void ArcPose(Arc s, float t, out Vector3 dir, out Vector3 edge, out Vector3 pos)
+        {
+            float e = t * t * (3f - 2f * t);
+            Vector3 d0 = ArcDir(s, e);
+            Vector3 d1 = ArcDir(s, Mathf.Min(1f, e + 0.05f));
+            dir = d0;
+            edge = (d1 - d0).sqrMagnitude > 0.00001f ? (d1 - d0).normalized : curEdge;
+            pos = Vector3.Lerp(s.handA, s.handB, e);
         }
 
         static Vector3 ArcDir(Arc s, float t)

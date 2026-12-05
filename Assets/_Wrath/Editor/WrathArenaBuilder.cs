@@ -308,6 +308,7 @@ namespace Wrath.EditorTools
             cc.radius = 0.4f;
             cc.center = new Vector3(0f, 0.95f, 0f);
             go.AddComponent<WrathPlayer>();   // RequireComponent adiciona motor, câmera, vida, armas e parry
+            go.AddComponent<AerialCombat>();  // Air Combo da espada: salvo no prefab para os números ficarem no Inspector
 
             var cameraRoot = Child(go.transform, "CameraRoot", new Vector3(0f, 1.65f, 0f));
             var shake = Child(cameraRoot, "Shake", Vector3.zero);

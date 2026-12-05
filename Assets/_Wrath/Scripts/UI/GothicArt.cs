@@ -14,19 +14,22 @@ namespace Wrath.UI
     /// - Gem: a gema sozinha (contador de estilo, marcador dos botões).
     /// - Frame (9-slice): moldura de ferro com filete de bronze e cantos com rebite (painéis dos menus).
     /// - Trim (9-slice na vertical): faixa de ferro para as bordas da faixa dos menus.
+    /// - Seal (+ Disc atrás): selo de ferro com espinhos e anel de rebites, miolo vazado (os avisos grandes do Ato 4).
+    /// - Ring: anel de ferro com filete de bronze e rebites (o QTE).
     /// - BossFrame / BossLiquid / BossGlass: a barra do chefe em pixel art (crânio de carneiro dentro de um chifre
     ///   enrolado, bulbo de vidro vermelho, luva amarrada com gavinhas, tubo de vidro longo e tampa escura). O miolo
     ///   do tubo é transparente: o líquido (BossLiquid) e o vidro vazio (BossGlass) ficam por baixo da moldura.
     /// </summary>
     public static class GothicArt
     {
-        static Sprite emblem, rail, blade, cellSlot, cellFill, claw, flame, gem, frame, trim, bossFrame, bossLiquid, bossGlass;
+        static Sprite emblem, rail, blade, cellSlot, cellFill, claw, flame, gem, frame, trim, bossFrame, bossLiquid, bossGlass, seal, disc, ring;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
             emblem = rail = blade = cellSlot = cellFill = claw = flame = gem = frame = trim = null;
             bossFrame = bossLiquid = bossGlass = null;
+            seal = disc = ring = null;
         }
 
         public static Sprite Emblem => emblem != null ? emblem : (emblem = BuildEmblem());
@@ -39,6 +42,9 @@ namespace Wrath.UI
         public static Sprite Gem => gem != null ? gem : (gem = BuildGem());
         public static Sprite Frame => frame != null ? frame : (frame = BuildFrame());
         public static Sprite Trim => trim != null ? trim : (trim = BuildTrim());
+        public static Sprite Seal => seal != null ? seal : (seal = BuildSeal());
+        public static Sprite Disc => disc != null ? disc : (disc = BuildDisc());
+        public static Sprite Ring => ring != null ? ring : (ring = BuildRing());
         public static Sprite BossFrame => bossFrame != null ? bossFrame : (bossFrame = BuildBossFrame());
         public static Sprite BossLiquid => bossLiquid != null ? bossLiquid : (bossLiquid = BuildBossColumn(true));
         public static Sprite BossGlass => bossGlass != null ? bossGlass : (bossGlass = BuildBossColumn(false));
@@ -428,6 +434,95 @@ namespace Wrath.UI
                     px[y * S + x] = c;
                 }
             return Make(px, S, S, "WRATH_GothicFrame", new Vector4(20f, 20f, 20f, 20f));
+        }
+
+        // =====================================================================
+        // Selo, disco e anel
+        // =====================================================================
+
+        /// <summary>Anel de ferro (r0..r1 em px) com bisel, filetes de bronze e 'rivets' rebites.</summary>
+        static void IronRing(Color[] px, int S, float r0, float r1, int rivets)
+        {
+            Vector2 L = new Vector2(-0.6f, 0.8f);
+            float c0 = S * 0.5f, mid = (r0 + r1) * 0.5f;
+            for (int y = 0; y < S; y++)
+                for (int x = 0; x < S; x++)
+                {
+                    Vector2 p = new Vector2(x + 0.5f - c0, y + 0.5f - c0);
+                    float r = p.magnitude;
+                    float d = Mathf.Max(r - r1, r0 - r);
+                    float cov = Cov(d);
+                    if (cov <= 0f) continue;
+                    Vector2 n = r > 0.01f ? p / r : Vector2.up;
+                    float lit = Vector2.Dot(n * (r > mid ? 1f : -1f), L);
+                    Color col = Shade(Iron, 0.85f + 0.55f * lit);
+                    if (Mathf.Abs(r - (r0 + 2.5f)) < 1.3f || Mathf.Abs(r - (r1 - 2.5f)) < 1.3f) col = Shade(Bronze, 1f + 0.3f * lit);
+                    if (Mathf.Abs(d) < 1f) col = Ink;
+                    for (int k = 0; k < rivets; k++)
+                    {
+                        float ra = (180f / rivets + 360f * k / rivets) * Mathf.Deg2Rad;
+                        Vector2 rv = new Vector2(Mathf.Cos(ra), Mathf.Sin(ra)) * mid;
+                        if ((p - rv).magnitude < (r1 - r0) * 0.2f) col = Shade(Steel, 0.7f + 0.5f * Vector2.Dot((p - rv).normalized, L));
+                    }
+                    Over(px, y * S + x, col, cov);
+                }
+        }
+
+        /// <summary>Selo 256×256: doze espinhos de ferro (alternando longos e curtos) e o anel; miolo transparente.</summary>
+        static Sprite BuildSeal()
+        {
+            const int S = 256;
+            var px = new Color[S * S];
+            float c0 = S * 0.5f;
+            Vector2 L = new Vector2(-0.6f, 0.8f);
+            for (int y = 0; y < S; y++)
+                for (int x = 0; x < S; x++)
+                {
+                    Vector2 p = new Vector2(x + 0.5f - c0, y + 0.5f - c0);
+                    float r = p.magnitude, ang = Mathf.Atan2(p.y, p.x);
+                    for (int k = 0; k < 12; k++)
+                    {
+                        float th = (k * 30f + 15f) * Mathf.Deg2Rad;
+                        float len = k % 2 == 0 ? 124f : 108f;
+                        float t = (r - 84f) / (len - 84f);
+                        if (t < -0.1f || t > 1f) continue;
+                        float da = WrapAngle(ang - th);
+                        float w = 15f * (1f - Mathf.Clamp01(t)) + 0.5f;
+                        float d = Mathf.Abs(da) * r - w;
+                        float cov = Cov(d) * Cov(r - len);
+                        if (cov <= 0f) continue;
+                        float side = da > 0f ? 1.2f : 0.7f;
+                        Color col = Color.Lerp(Ink, Shade(Iron, side * (0.9f + 0.3f * (1f - Mathf.Clamp01(t)))), Mathf.Clamp01(-d / 2.5f));
+                        Over(px, y * S + x, col, cov);
+                    }
+                }
+            IronRing(px, S, 70f, 94f, 8);
+            return Make(px, S, S, "WRATH_GothicSeal");
+        }
+
+        /// <summary>Disco branco 128×128 com sombra suave na borda (tingido: miolo do selo).</summary>
+        static Sprite BuildDisc()
+        {
+            const int S = 128;
+            var px = new Color[S * S];
+            float c0 = S * 0.5f;
+            for (int y = 0; y < S; y++)
+                for (int x = 0; x < S; x++)
+                {
+                    float r = new Vector2(x + 0.5f - c0, y + 0.5f - c0).magnitude / c0;
+                    float k = Mathf.Lerp(1f, 0.6f, Mathf.Clamp01((r - 0.55f) / 0.45f));
+                    px[y * S + x] = new Color(k, k, k, Cov((r - 0.99f) * c0));
+                }
+            return Make(px, S, S, "WRATH_GothicDisc");
+        }
+
+        /// <summary>Anel 192×192 de ferro com rebites (o anel do QTE; tingir escurece o metal).</summary>
+        static Sprite BuildRing()
+        {
+            const int S = 192;
+            var px = new Color[S * S];
+            IronRing(px, S, 78f, 95f, 12);
+            return Make(px, S, S, "WRATH_GothicRing");
         }
 
         // =====================================================================

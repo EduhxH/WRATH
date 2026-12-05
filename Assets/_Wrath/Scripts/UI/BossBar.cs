@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -17,6 +18,7 @@ namespace Wrath.UI
     ///   fica violeta;
     /// - morte: o vidro estilhaça em cacos e gotas, a barra cai girando e some.
     /// O nome do chefe fica em cima, em letra gótica, entrando em corte.
+    /// Liga a um EnemyHealth (Bind) ou a qualquer medida de vida (o Colosso do Ato 4 não tem vida: a luta em etapas).
     /// </summary>
     public class BossBar : MonoBehaviour
     {
@@ -35,8 +37,8 @@ namespace Wrath.UI
         readonly List<Bit> chips = new List<Bit>();
         readonly List<Bit> bubbles = new List<Bit>();
 
-        EnemyHealth boss;
-        FallenAngelBoss angel;
+        Func<float> healthFn;
+        Func<bool> deadFn, phase2Fn, hiddenFn;
         bool fallen;
         float intro = 1f, shown, ghostValue, ghostHold, lastHealth, shake, flashT, hitT, deadT, eyeBlink;
 
@@ -45,7 +47,7 @@ namespace Wrath.UI
 
         public static BossBar Create(RectTransform root)
         {
-            var panel = UIKit.Rect("BossBar", root, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 26f),
+            var panel = UIKit.Rect("BossBar", root, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 6f),
                 new Vector2(GothicArt.BossW * S, GothicArt.BossH * S + 56f));
             panel.gameObject.AddComponent<Canvas>();   // anima todo frame (líquido, bolhas): só ela é remontada
             var b = panel.gameObject.AddComponent<BossBar>();
@@ -99,7 +101,7 @@ namespace Wrath.UI
             {
                 float size = (i % 3 == 0 ? 2f : 1f) * S;
                 var img = UIKit.Image(bubbleBox, "Bubble", new Color(1f, 0.82f, 0.85f, 0.7f), BL(bubbleBox, "Bubble", 0f, 0f, size, size));
-                bubbles.Add(new Bit { rt = img.rectTransform, img = img, u = Random.value, v = Random.Range(0.2f, 0.8f), speed = Random.Range(0.006f, 0.02f) });
+                bubbles.Add(new Bit { rt = img.rectTransform, img = img, u = UnityEngine.Random.value, v = UnityEngine.Random.Range(0.2f, 0.8f), speed = UnityEngine.Random.Range(0.006f, 0.02f) });
             }
             meniscus = UIKit.Rect("Edge", tubeRt, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(S, -2f * S));
             meniscusImg = UIKit.Image(meniscus, "Img", new Color(1f, 0.7f, 0.74f, 0.8f));
@@ -123,14 +125,28 @@ namespace Wrath.UI
         /// <summary>Mostra a barra para este chefe (com a animação de entrada).</summary>
         public void Bind(EnemyHealth b)
         {
-            boss = b;
-            angel = b != null ? b.GetComponent<FallenAngelBoss>() : null;
-            nameText.text = b != null ? b.displayName : "";
+            if (b == null) { healthFn = null; return; }
+            var angel = b.GetComponent<FallenAngelBoss>();
+            Bind(b.displayName, () => b != null ? b.Normalized : 0f, () => b == null || b.IsDead,
+                angel != null ? () => angel != null && angel.Phase >= 2 : (Func<bool>)null);
+        }
+
+        /// <summary>
+        /// Mostra a barra com uma medida de vida qualquer (0..1). dead = a barra estilhaça e cai; phase2 = líquido violeta;
+        /// hidden = some enquanto for verdade (fades e cenas).
+        /// </summary>
+        public void Bind(string name, Func<float> health, Func<bool> dead, Func<bool> phase2 = null, Func<bool> hidden = null)
+        {
+            healthFn = health;
+            deadFn = dead;
+            phase2Fn = phase2;
+            hiddenFn = hidden;
+            nameText.text = name ?? "";
             nameText.GetComponent<AnimatedText>().Restart(0.35f);
             intro = 0f;
             shown = 0f;
             ghostValue = 0f;
-            lastHealth = b != null ? b.Normalized : 0f;
+            lastHealth = health != null ? Mathf.Clamp01(health()) : 0f;
             deadT = 0f;
             fallen = false;
             eyeBlink = 1f;
@@ -148,17 +164,18 @@ namespace Wrath.UI
         {
             float dt = Time.unscaledDeltaTime;
             float t = Time.unscaledTime;
-            if (boss == null)
+            if (healthFn == null)
             {
                 group.alpha = Mathf.MoveTowards(group.alpha, 0f, dt * 2f);
                 UpdateChips(dt);
                 return;
             }
 
-            float health = boss.IsDead ? 0f : boss.Normalized;
+            bool isDead = deadFn != null && deadFn();
+            float health = isDead ? 0f : Mathf.Clamp01(healthFn());
 
             // troca de fase: o líquido fica violeta, clarão e gotas pelo tubo todo
-            bool nowFallen = angel != null && angel.Phase >= 2;
+            bool nowFallen = phase2Fn != null && phase2Fn();
             if (nowFallen != fallen)
             {
                 fallen = nowFallen;
@@ -166,7 +183,7 @@ namespace Wrath.UI
                 flashT = 1f;
                 shake = 1f;
                 eyeBlink = 1f;
-                for (int i = 0; i < 18; i++) SpawnChip(TubePoint(Random.value, Random.value), fallen ? new Color(0.6f, 0.1f, 0.5f) : Drop, true);
+                for (int i = 0; i < 18; i++) SpawnChip(TubePoint(UnityEngine.Random.value, UnityEngine.Random.value), fallen ? new Color(0.6f, 0.1f, 0.5f) : Drop, true);
             }
 
             // entrada: a barra sobe e o líquido enche
@@ -185,7 +202,7 @@ namespace Wrath.UI
                 hitT = 1f;
                 ghostHold = 0.45f;
                 int n = Mathf.Clamp(Mathf.RoundToInt(dmg * 400f), 3, 12);
-                for (int i = 0; i < n; i++) SpawnChip(TubePoint(health, Random.Range(0.2f, 0.8f)), fallen ? new Color(0.65f, 0.12f, 0.55f) : Drop, false);
+                for (int i = 0; i < n; i++) SpawnChip(TubePoint(health, UnityEngine.Random.Range(0.2f, 0.8f)), fallen ? new Color(0.65f, 0.12f, 0.55f) : Drop, false);
             }
             lastHealth = health;
             shown = intro < 1f ? target : health;
@@ -208,7 +225,7 @@ namespace Wrath.UI
             {
                 var bb = bubbles[i];
                 bb.u -= bb.speed * dt;
-                if (bb.u < 0f || bb.u > Mathf.Max(0.02f, px)) { bb.u = Random.Range(0f, Mathf.Max(0.02f, px)); bb.v = Random.Range(0.2f, 0.8f); }
+                if (bb.u < 0f || bb.u > Mathf.Max(0.02f, px)) { bb.u = UnityEngine.Random.Range(0f, Mathf.Max(0.02f, px)); bb.v = UnityEngine.Random.Range(0.2f, 0.8f); }
                 float wob = Mathf.Sin(t * 3f + i * 1.7f) * 0.12f;
                 float x = Mathf.Round(bb.u * GothicArt.BossTube.width) * S;
                 float y = Mathf.Round(Mathf.Clamp01(bb.v + wob) * (GothicArt.BossTube.height - 2)) * S;
@@ -234,10 +251,10 @@ namespace Wrath.UI
 
             // morte: o vidro estilhaça, a barra cai girando e some
             float fall = 0f, tilt = 0f;
-            if (boss.IsDead)
+            if (isDead)
             {
                 if (deadT == 0f)
-                    for (int i = 0; i < 30; i++) SpawnChip(TubePoint(Random.value, Random.value), i % 2 == 0 ? new Color(0.75f, 0.72f, 0.78f) : Drop, true);
+                    for (int i = 0; i < 30; i++) SpawnChip(TubePoint(UnityEngine.Random.value, UnityEngine.Random.value), i % 2 == 0 ? new Color(0.75f, 0.72f, 0.78f) : Drop, true);
                 deadT += dt;
                 float k = Mathf.Max(0f, deadT - 0.6f);
                 fall = k * k * 420f;
@@ -246,9 +263,10 @@ namespace Wrath.UI
             Vector2 jitter = shake > 0f ? new Vector2(Mathf.PerlinNoise(t * 40f, 1f) - 0.5f, Mathf.PerlinNoise(2f, t * 40f) - 0.5f) * 16f * shake * shake : Vector2.zero;
             body.anchoredPosition = new Vector2(0f, lift - fall) + jitter;
             body.localRotation = Quaternion.Euler(0f, 0f, -tilt);
-            float alphaTarget = boss.IsDead ? Mathf.Clamp01(1.8f - deadT) : 1f;
+            float alphaTarget = isDead ? Mathf.Clamp01(1.8f - deadT) : 1f;
+            if (hiddenFn != null && hiddenFn()) alphaTarget = 0f;
             group.alpha = Mathf.MoveTowards(group.alpha, alphaTarget, dt * 3f);
-            if (boss.IsDead && deadT > 2f) boss = null;
+            if (isDead && deadT > 2f) healthFn = null;
 
             UpdateChips(dt);
         }
@@ -267,11 +285,11 @@ namespace Wrath.UI
                 if (chips[i].life > 0f) continue;
                 var c = chips[i];
                 c.rt.anchoredPosition = pos;
-                c.vel = burst ? new Vector2(Random.Range(-160f, 160f), Random.Range(40f, 300f)) : new Vector2(Random.Range(-40f, 160f), Random.Range(60f, 260f));
-                c.max = c.life = Random.Range(0.45f, 0.85f);
+                c.vel = burst ? new Vector2(UnityEngine.Random.Range(-160f, 160f), UnityEngine.Random.Range(40f, 300f)) : new Vector2(UnityEngine.Random.Range(-40f, 160f), UnityEngine.Random.Range(60f, 260f));
+                c.max = c.life = UnityEngine.Random.Range(0.45f, 0.85f);
                 c.img.color = color;
                 c.rt.localRotation = Quaternion.identity;   // pixel art: os cacos não giram
-                c.rt.sizeDelta = Vector2.one * S * (Random.value < 0.3f ? 2f : 1f);
+                c.rt.sizeDelta = Vector2.one * S * (UnityEngine.Random.value < 0.3f ? 2f : 1f);
                 chips[i] = c;
                 return;
             }

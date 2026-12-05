@@ -63,6 +63,7 @@ namespace Wrath.Levels
                 boss.arenaRadius = world.ArenaRadius;
                 boss.coverAnchors = world.CoverAnchors;
                 boss.endAfterPhase1 = true;
+                boss.canTeleport = false;   // 1ª luta: sem teleporte, ele só se move voando (mais fácil de acompanhar)
                 boss.transform.position = world.ArenaCenter.position + Vector3.up * 35f;
             }
             if (player != null) player.Weapons.startArmed = false;   // as armas vêm do altar
@@ -169,7 +170,7 @@ namespace Wrath.Levels
             director.PauseBlocked = true;     // não dá para pausar/reiniciar com a cena do Ato 3 carregando
             director.KillPlaneEnabled = false;
             LevelHandoff.PreloadLevel3();
-            MusicPlayer.Instance?.FadeOut();
+            MusicPlayer.Instance?.ScratchStop();   // disco arranhado
             StartCoroutine(Collapse());
         }
 
