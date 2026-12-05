@@ -372,8 +372,8 @@ namespace Wrath.Core
 
         static float MixOf(string key) => Mix.TryGetValue(key, out float m) ? m : 1f;
 
-        /// <summary>Sons sem o eco da arena (AudioReverbZone): UI, ambiente (já tem eco próprio) e o que soa "dentro da cabeça".</summary>
-        static bool IsDry(string key) => key.StartsWith("ui/") || key.StartsWith("ambience/") || key == "player/heartbeat_loop";
+        /// <summary>Sons sem o eco da arena (AudioReverbZone): UI, ambiente e falas (já têm eco próprio) e o que soa "dentro da cabeça".</summary>
+        static bool IsDry(string key) => key.StartsWith("ui/") || key.StartsWith("ambience/") || key.StartsWith("voice/") || key == "player/heartbeat_loop";
 
         static AudioClip Pick(string key, out string mixKey)
         {
