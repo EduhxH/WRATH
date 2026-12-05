@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Wrath.Core;
 
 namespace Wrath.Act4
 {
@@ -57,8 +58,11 @@ namespace Wrath.Act4
             rng = new System.Random(4404);
         }
 
+        /// <summary>Gravação em Resources/Audio/act4/ (RecordedClips) ou, sem arquivo, o som sintetizado.</summary>
         public static AudioClip Get(AbyssSfx s)
         {
+            var rec = RecordedClips.Get("act4/" + s.ToString().ToLowerInvariant());
+            if (rec != null) return rec;
             if (Cache.TryGetValue(s, out var c) && c != null) return c;
             float[] d;
             switch (s)
@@ -97,19 +101,21 @@ namespace Wrath.Act4
         /// <summary>Canto de pássaro distante (epílogo), 3 variações.</summary>
         public static AudioClip Bird(int variant)
         {
+            var rec = RecordedClips.Get("epilogue/bird");
+            if (rec != null) return rec;
             variant = Mathf.Clamp(variant, 0, birds.Length - 1);
             var c = birds[variant];
             if (c == null) birds[variant] = c = Make("Epilogue_Bird" + variant, BirdData(variant));
             return c;
         }
 
-        public static AudioClip WindLoop => wind != null ? wind : (wind = Make("Act4_Wind", WindData()));
-        public static AudioClip RumbleLoop => rumble != null ? rumble : (rumble = Make("Act4_Rumble", RumbleData()));
-        public static AudioClip HumLoop => hum != null ? hum : (hum = Make("Act4_Hum", HumData()));
-        public static AudioClip BeamLoop => beam != null ? beam : (beam = Make("Act4_Beam", BeamData()));
-        public static AudioClip DroneLoop => drone != null ? drone : (drone = Make("Act4_Drone", DroneData()));
-        public static AudioClip StreamLoop => stream != null ? stream : (stream = Make("Epilogue_Stream", StreamData()));
-        public static AudioClip BreezeLoop => breeze != null ? breeze : (breeze = Make("Epilogue_Breeze", BreezeData()));
+        public static AudioClip WindLoop => RecordedClips.Get("act4/wind_loop") ?? (wind != null ? wind : (wind = Make("Act4_Wind", WindData())));
+        public static AudioClip RumbleLoop => RecordedClips.Get("act4/rumble_loop") ?? (rumble != null ? rumble : (rumble = Make("Act4_Rumble", RumbleData())));
+        public static AudioClip HumLoop => RecordedClips.Get("act4/hum_loop") ?? (hum != null ? hum : (hum = Make("Act4_Hum", HumData())));
+        public static AudioClip BeamLoop => RecordedClips.Get("act4/beam_loop") ?? (beam != null ? beam : (beam = Make("Act4_Beam", BeamData())));
+        public static AudioClip DroneLoop => RecordedClips.Get("act4/drone_loop") ?? (drone != null ? drone : (drone = Make("Act4_Drone", DroneData())));
+        public static AudioClip StreamLoop => RecordedClips.Get("epilogue/stream_loop") ?? (stream != null ? stream : (stream = Make("Epilogue_Stream", StreamData())));
+        public static AudioClip BreezeLoop => RecordedClips.Get("epilogue/breeze_loop") ?? (breeze != null ? breeze : (breeze = Make("Epilogue_Breeze", BreezeData())));
 
         /// <summary>Gera tudo de uma vez no carregamento (nada de engasgo no meio da luta).</summary>
         public static void Warmup(bool epilogue)
