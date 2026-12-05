@@ -65,8 +65,8 @@ namespace Wrath.Core
         /// <summary>Alguém está falando (até ~o fim das palavras; o eco pode continuar).</summary>
         public static bool Busy => Time.time < busyUntil;
 
-        /// <summary>Toca a fala. Devolve a duração das palavras (0 se não tocou).</summary>
-        public static float Say(string key, bool interrupt = true, float cooldown = 0f)
+        /// <summary>Toca a fala. Devolve a duração das palavras (0 se não tocou). speaker troca o nome na legenda.</summary>
+        public static float Say(string key, bool interrupt = true, float cooldown = 0f, string speaker = null)
         {
             if (!Lines.TryGetValue(key, out var line)) { Debug.LogWarning("[WRATH] fala desconhecida: " + key); return 0f; }
             float now = Time.time;
@@ -81,13 +81,17 @@ namespace Wrath.Core
             busyUntil = now + words;
             lastSaid[key] = now;
             float shown = words + 1.2f;
-            if (WrathHUD.Instance != null) GameEvents.RaiseSubtitle(line.who, line.text, shown);
-            else VoiceSubtitles.Show(line.who, line.text, shown);
+            string who = speaker ?? line.who;
+            if (WrathHUD.Instance != null) GameEvents.RaiseSubtitle(who, line.text, shown);
+            else VoiceSubtitles.Show(who, line.text, shown);
             return words;
         }
 
         /// <summary>Uma das falas, em rodízio (não repete a última). cooldown vale para o grupo.</summary>
-        public static float SayOneOf(bool interrupt, float cooldown, params string[] keys)
+        public static float SayOneOf(bool interrupt, float cooldown, params string[] keys) => SayOneOf(null, interrupt, cooldown, keys);
+
+        /// <summary>SayOneOf com outro nome na legenda.</summary>
+        public static float SayOneOf(string speaker, bool interrupt, float cooldown, params string[] keys)
         {
             if (keys.Length == 0) return 0f;
             string group = string.Join("|", keys);
@@ -95,7 +99,7 @@ namespace Wrath.Core
             if (cooldown > 0f && lastSaid.TryGetValue(group, out float last) && now - last < cooldown) return 0f;
             if (!interrupt && Busy) return 0f;
             rotation.TryGetValue(group, out int i);
-            float d = Say(keys[i % keys.Length], interrupt);
+            float d = Say(keys[i % keys.Length], interrupt, 0f, speaker);
             if (d > 0f) { rotation[group] = i + 1; lastSaid[group] = now; }
             return d;
         }
