@@ -494,7 +494,7 @@ namespace Wrath.Act4
         void OnAwakened()
         {
             GameEvents.RaiseBigMessage("THE COLOSSAL SERAPH", "IT WAKES");
-            GameEvents.RaiseSubtitle(AngelName, Glossolalia.Line(), 3f);
+            VoiceLines.Say("angel_look_at_me", speaker: AngelName);
             music.Play("music_epic");
             abyssAudio.DroneLevel = 0.9f;
         }
@@ -503,6 +503,7 @@ namespace Wrath.Act4
         {
             PendingCheckpoint = Mathf.Max(PendingCheckpoint, index);
             hud.Pop(index >= AbyssKillZone.ArmCheckpoint ? "CHECKPOINT  ·  THE ARM" : "CHECKPOINT", 1.1f);
+            if (index == 1) VoiceLines.Say("angel_sky_now", false, 600f, AngelName);   // uma vez, no começo da espiral
         }
 
         void OnRespawned(int index)
@@ -512,12 +513,16 @@ namespace Wrath.Act4
             else if (index >= AbyssKillZone.ArmCheckpoint) hud.Hint("WAIT FOR ITS GAZE  ·  SPACE  —  LEAP", 3.5f);
         }
 
-        void OnCorridorInverted() => hud.Pop("UP IS DOWN", 1.4f);
+        void OnCorridorInverted()
+        {
+            hud.Pop("UP IS DOWN", 1.4f);
+            VoiceLines.Say("angel_laughing", true, 30f, AngelName);
+        }
 
         void OnCorridorSurvived()
         {
             hud.Pop("IT LET GO", 1.1f);
-            GameEvents.RaiseSubtitle(AngelName, Glossolalia.Line(), 2.5f);
+            VoiceLines.Say("angel_cling", true, 30f, AngelName);
         }
 
         void OnGripped()
@@ -542,13 +547,14 @@ namespace Wrath.Act4
         {
             if (!boss.ArmRaised) return;
             hud.Pop("IT LIFTS YOU TO ITS FACE", 1.6f);
-            GameEvents.RaiseSubtitle(AngelName, Glossolalia.Line(), 2.5f);
+            VoiceLines.Say("angel_off_me", true, 20f, AngelName);
         }
 
         void OnShookOff() => hud.Pop("SHAKEN OFF", 0.9f);
 
         void OnImpaleStarted()
         {
+            VoiceLines.Say("angel_blind", true, 20f, AngelName);   // a luz da espada na testa
             if (hintMash) return;
             hintMash = true;
             hud.Hint("MASH  RMB  —  DRIVE THE SWORD IN", 4f);
@@ -563,6 +569,7 @@ namespace Wrath.Act4
             hud.ShowGameplay = false;
             hud.ClearHint();
             boss.Freeze();
+            VoiceLines.Say("angel_nine", speaker: AngelName);   // as últimas palavras, antes do buraco negro
             music.FadeOut();
             FlushPlayTime();
             var seq = gameObject.AddComponent<BlackHoleEndingSequence>();

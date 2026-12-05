@@ -24,6 +24,13 @@ namespace Wrath.Levels
         Transform core, halo;
         ParticleSystem trail;
         float baseIntensity, waitPulse, diveT = -1f;
+
+        /// <summary>Há quantos segundos a luz está parada esperando o jogador (0 = andando).</summary>
+        public float WaitingTime { get; private set; }
+        /// <summary>Chegou ao fim do caminho e está rodeando o objetivo.</summary>
+        public bool AtGoal { get; private set; }
+        /// <summary>Muda a cada SetPath (para a voz saber que o caminho é novo).</summary>
+        public int PathIndex { get; private set; }
         Vector3 diveFrom, diveTo;
 
         public static GuideWisp Create(LevelKit kit, Transform parent, Transform player, Vector3 start)
@@ -57,6 +64,9 @@ namespace Wrath.Levels
             path = points;
             next = 0;
             diveT = -1f;
+            AtGoal = false;
+            WaitingTime = 0f;
+            PathIndex++;
             gameObject.SetActive(true);
         }
 
@@ -102,7 +112,9 @@ namespace Wrath.Levels
                     if (Vector3.Distance(pos, goal) < 0.25f && next < path.Length - 1) next++;
                 }
                 else waiting = true;
+                AtGoal = atEnd;
             }
+            WaitingTime = waiting ? WaitingTime + dt : 0f;
 
             waitPulse = Mathf.MoveTowards(waitPulse, waiting ? 1f : 0f, dt * 2f);
             float bob = Mathf.Sin(t * 2.3f) * 0.12f;

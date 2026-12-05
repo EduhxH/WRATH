@@ -541,7 +541,10 @@ namespace Wrath.UI
         {
             if (!GameSettings.Current.subtitles) return;
             subtitleSpeaker.text = speaker;
+            subtitleSpeaker.color = speaker == VoiceLines.Guide ? new Color(1f, 0.85f, 0.55f) : Blood;   // a luz fala em ouro
             subtitleText.text = text;
+            // "a língua dos anjos" só sob a glossolalia (letras gregas); as falas gravadas são em inglês
+            subtitleHint.enabled = text.Length > 0 && text[0] >= '\u0391' && text[0] <= '\u03A9';
             subtitleUntil = Time.unscaledTime + duration;
         }
 

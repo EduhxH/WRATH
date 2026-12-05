@@ -334,6 +334,18 @@ Act 4 and the epilogue synthesize all their sounds in code (`Scripts/Act4/AbyssS
 | `ui/` | `ui_hitmarker`, `ui_kill`, `ui_rank_up`, `ui_adapted`, `ui_title_card`, `ui_pause`, `ui_death_screen` | `GameAudio` (created by `GameDirector`), `StyleMeter`, `GameDirector`, the EFFECTS slider |
 | `ambience/` | `limbo_ambience` (loop), `fire_crackle` (loop, on every brazier), `thunder_near`, `thunder_far` | `GameAudio`, `HellSky` (thunder after each lightning flash) |
 
+### Voice lines
+
+The guide light (Act 1-2) and the fallen angel (Acts 3-4) speak in English, with subtitles. `VoiceLines.Say("guide_wake")` (`Scripts/Core/VoiceLines.cs`) plays `Resources/Audio/voice/<key>.ogg` in 2D, cuts the line before it and shows the subtitle (in the WrathHUD, or in its own overlay in Act 3); the subtitle text of every line is in the table at the top of `VoiceLines.cs`.
+
+While a line plays, everything else ducks so the voice is clear: `VoiceLines.Duck` (1 normally, `DuckLevel` = 0.2 while someone speaks, down in 0.15 s, back in 0.9 s) multiplies `Sfx` (all but `voice/`), `MusicPlayer`, `ChaseAudio` (Act 3) and `AbyssAudio` (Act 4). New audio code should multiply its volume by `VoiceLines.Duck` too.
+
+- **Guide** (`GuideVoice`, `Level12Flow`): only two lines of encouragement, "Wake, pilgrim" after the title and "There it is. A fallen one" before the angel in Act 2 (the controls are already on screen). A gentle, kind woman's voice with a faint shimmer and a cathedral echo.
+- **Angel, Act 3** (`Act3Director`): "Run, pilgrim" on landing (calm, then the titan), a taunt while it is right behind you, "Kneel!" on a stumble, "Up is down" at the inversion gate, "Rest" when it catches you, "Go, then" at the exit.
+- **Angel, Act 4** (`Act4Director`, replaces the glossolalia): "Look at me" when it wakes, "I am the sky now" at the first checkpoint, "Can you not hear him laughing?" when the corridor flips, "You cling to me" when it lets go, "Off me, vermin!" when it lifts you to its face, "You blind me" on the impale, its last words before the black hole.
+
+The voices were made with ElevenLabs (Voice Design voices "WRATH Guide" and "WRATH Angel"); the raw takes are in `ArtSource/voice/takes/`. `ArtSource/voice/make_voice_lines.py` cuts each line and gives it its sound: the angel turns into a titan (layers an octave and a fifth below, saturation, a 6.5 s hall, long echoes). To change a line: generate a new take, update `LINES` in the script and the text in `VoiceLines.cs`, run the script.
+
 ### Audio so far
 
 All tracks are original, in A minor (phase 2 in A Phrygian), and loop seamlessly (16 bars, peaks at about -1 dBFS). They are first drafts. `MusicPlayer` plays them like this, with a 1.5 s crossfade: menu → `music_sad`, intro and boss phase 1 → `music_industrial`, phase 2 → `music_wrath`, victory → `music_sad`. Pause lowers the music, death fades it out. Change the order in the track names at the top of `MusicPlayer.cs`. Sources and how to re-render them: `ArtSource/music/README.md`.
@@ -445,5 +457,6 @@ The game is shown in a 5-minute slot, so Act 4 has to play in about 2-3 minutes,
 - **LibreQuake project:** viewmodel and gib models, palette (BSD-3-Clause). See `Assets/_Wrath/ThirdParty/LibreQuake/COPYING` and `ATTRIBUTION.txt`. Credit "LibreQuake project" in the game. Their GPL QuakeC code was not used.
 - **Music and thunder:** made by the team in LMMS and with Python scripts (`ArtSource/music/`). The drum and percussion one-shots come from the sample library bundled with LMMS; check their license before a public release.
 - **Sound effects:** the core ones are CC0 recordings from [Freesound](https://freesound.org); the list of files and authors is in `ArtSource/sfx/CREDITS.md`. The rest are synthesized by the team in Python (`ArtSource/sfx/`).
+- **Voices:** generated with [ElevenLabs](https://elevenlabs.io) (voices designed for the game); processed by the team (`ArtSource/voice/`). Check ElevenLabs' terms for the plan used before a commercial release.
 - **Phase 2 music instruments:** [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) SoundFont by S. Christian Collins (free; its license allows use in any music, commercial included).
 - **Inspirations:** ULTRAKILL and Quake. No ULTRAKILL code or assets are used: the decompiled source was deliberately left out (copyright). Game mechanics are not copyrightable, so everything was reimplemented from scratch.
