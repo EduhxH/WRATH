@@ -344,7 +344,7 @@ While a line plays, everything else ducks so the voice is clear: `VoiceLines.Duc
 - **Angel, Act 3** (`Act3Director`): "Run, pilgrim" on landing (calm, then the titan), a taunt while it is right behind you, "Kneel!" on a stumble, "Up is down" at the inversion gate, "Rest" when it catches you, "Go, then" at the exit.
 - **Angel, Act 4** (`Act4Director`, replaces the glossolalia): "Look at me" when it wakes, "I am the sky now" at the first checkpoint, "Can you not hear him laughing?" when the corridor flips, "You cling to me" when it lets go, "Off me, vermin!" when it lifts you to its face, "You blind me" on the impale, its last words before the black hole.
 
-The voices were made with ElevenLabs (Voice Design voices "WRATH Guide" and "WRATH Angel"); the raw takes are in `ArtSource/voice/takes/`. `ArtSource/voice/make_voice_lines.py` cuts each line and gives it its sound: the angel turns into a titan (layers an octave and a fifth below, saturation, a 6.5 s hall, long echoes). To change a line: generate a new take, update `LINES` in the script and the text in `VoiceLines.cs`, run the script.
+The voices were made with ElevenLabs (Voice Design voices "WRATH Guide" and "WRATH Angel"); the raw takes are in `ArtSource/voice/takes/`. `ArtSource/voice/make_voice_lines.py` cuts each line and gives it its sound: the angel turns into a titan (layers an octave and a fifth below, saturation, a 6.5 s hall, long echoes), with thunder, sub drops and the abyss rumble (`ArtSource/voice/beds/`) under it, like the approved demo. To change a line: generate a new take, update `LINES` in the script and the text in `VoiceLines.cs`, run the script.
 
 ### Audio so far
 
