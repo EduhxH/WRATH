@@ -59,6 +59,15 @@ namespace Wrath.Epilogue
         public Color fogColor = new Color(0.94f, 0.72f, 0.5f);
         public float fogStart = 50f;
         public float fogEnd = 680f;
+        [Tooltip("Brilho dourado do lado do sol no ambiente SH (0 = só o céu em cima e o chão embaixo).")]
+        public float ambientSunGlow = 0.22f;
+
+        [Header("Raios de sol (PS2)")]
+        [Tooltip("Cartões aditivos saindo das copas na direção da luz do sol baixo.")]
+        public bool sunShafts = true;
+        public int shaftCount = 36;
+        [Tooltip("Só árvores até esta distância do centro do vale (onde se anda).")]
+        public float shaftMaxDistance = 32f;
 
         [Header("Brisa")]
         public Vector2 windDirection = new Vector2(0.55f, 0.84f);
@@ -143,6 +152,7 @@ namespace Wrath.Epilogue
             PlaceTrees();
             BuildTerrain(Group("Terrain"));
             BuildTrees(Group("Trees"));
+            if (sunShafts) BuildShafts(Group("SunShafts"));
             BuildStones(Group("Stones"));
             BuildStream(Group("Stream"));
             BuildFence(Group("Fence"));
@@ -1252,7 +1262,105 @@ namespace Wrath.Epilogue
 
             Shader.SetGlobalVector("_ValleyAmbSky", ambientSky);
             Shader.SetGlobalVector("_ValleyAmbGround", ambientGround);
+            UploadAmbientSH(sd);
             SetWind(windStrength);
+        }
+
+        static readonly string[] SHA = { "_ValleySHAr", "_ValleySHAg", "_ValleySHAb" };
+        static readonly string[] SHB = { "_ValleySHBr", "_ValleySHBg", "_ValleySHBb" };
+
+        /// <summary>
+        /// Ambiente em harmônicos esféricos de ordem 2 (L0+L1+L2) no lugar do degradê de hemisfério. O
+        /// SphericalHarmonicsL2 do Unity avalia como a soma de sh[c, k] × {1, y, z, x, xy, yz, 3z²−1, xz, x²−y²}:
+        /// o céu em cima e o chão embaixo continuam exatos (L0 = a média, L1 em y = metade da diferença) e o lado do sol
+        /// ganha um brilho dourado (AddDirectionalLight: lóbulo de cosseno, pico = cor × intensidade na direção do sol).
+        /// Sobe os 7 vetores como _ValleySHAr.._ValleySHC, no mesmo formato de unity_SHAr..unity_SHC (o mesmo empacotamento
+        /// de SHCoefficients do core do SRP); o ValleyAmbient(n) do ValleyCommon.hlsl avalia com a conta do ShadeSH9.
+        /// </summary>
+        void UploadAmbientSH(Vector3 sunDir)
+        {
+            var sh = new SphericalHarmonicsL2();
+            sh.AddAmbientLight((ambientSky + ambientGround) * 0.5f);
+            Color half = (ambientSky - ambientGround) * 0.5f;
+            for (int c = 0; c < 3; c++) sh[c, 1] += half[c];
+            if (ambientSunGlow > 0f) sh.AddDirectionalLight(sunDir, sunColor, ambientSunGlow);
+            for (int c = 0; c < 3; c++)
+            {
+                Shader.SetGlobalVector(SHA[c], new Vector4(sh[c, 3], sh[c, 1], sh[c, 2], sh[c, 0] - sh[c, 6]));
+                Shader.SetGlobalVector(SHB[c], new Vector4(sh[c, 4], sh[c, 5], sh[c, 6] * 3f, sh[c, 7]));
+            }
+            Shader.SetGlobalVector("_ValleySHC", new Vector4(sh[0, 8], sh[1, 8], sh[2, 8], 1f));
+        }
+
+        // =====================================================================
+        // Raios de sol
+        // =====================================================================
+
+        /// <summary>
+        /// Raios de sol entre as árvores (o truque da era PS2): cartões aditivos (WRATH/ValleyShaft) que nascem dentro
+        /// das copas perto de onde se anda e seguem a luz do sol baixo (−SunDirection). Uma malha só; o shader vira cada
+        /// raio para a câmera em volta do eixo dele. Posição = linha central, normal = direção, uv = (ao longo, através,
+        /// largura, semente).
+        /// </summary>
+        void BuildShafts(Transform parent)
+        {
+            var mat = ValleyKit.Mat(ValleyKit.Shafts);
+            if (mat == null || shaftCount <= 0) return;
+            var r = new System.Random(seed * 13 + 5);
+            Vector3 light = -SunDirection;
+            var candidates = new List<TreeSpec>();
+            foreach (var t in trees)
+                if (Mathf.Abs(t.basePos.x - ValleyCenter(t.basePos.z)) < shaftMaxDistance && t.basePos.z < zEnd - 60f) candidates.Add(t);
+            if (candidates.Count == 0) return;
+
+            const int Segments = 4;
+            var v = new List<Vector3>();
+            var n = new List<Vector3>();
+            var uv = new List<Vector4>();
+            var tri = new List<int>();
+            var bounds = new Bounds(candidates[0].crown, Vector3.zero);
+            float maxWidth = 0f;
+            for (int i = 0; i < shaftCount; i++)
+            {
+                var t = candidates[r.Next(candidates.Count)];
+                // começa dentro da copa, do lado do sol, um pouco para os lados
+                Vector3 side = Vector3.Cross(Vector3.up, light).normalized;
+                Vector3 start = t.crown - light * (t.crownR * 0.45f) + side * ((R01(r) - 0.5f) * t.crownR * 1.2f)
+                                + Vector3.up * ((R01(r) - 0.5f) * t.crownV * 0.8f);
+                Vector3 dir = (light + new Vector3((R01(r) - 0.5f) * 0.08f, (R01(r) - 0.5f) * 0.04f, (R01(r) - 0.5f) * 0.08f)).normalized;
+                float length = Mathf.Lerp(14f, 30f, R01(r));
+                float width = Mathf.Lerp(1f, 2.6f, R01(r));
+                float s = R01(r);
+                maxWidth = Mathf.Max(maxWidth, width);
+                int b = v.Count;
+                for (int k = 0; k <= Segments; k++)
+                {
+                    float u = (float)k / Segments;
+                    Vector3 p = start + dir * (length * u);
+                    for (int e = -1; e <= 1; e += 2)
+                    {
+                        v.Add(p);
+                        n.Add(dir);
+                        uv.Add(new Vector4(u, e, width, s));
+                    }
+                    bounds.Encapsulate(p);
+                }
+                for (int k = 0; k < Segments; k++)
+                {
+                    int a0 = b + k * 2;
+                    tri.Add(a0); tri.Add(a0 + 2); tri.Add(a0 + 1);
+                    tri.Add(a0 + 1); tri.Add(a0 + 2); tri.Add(a0 + 3);
+                }
+            }
+            var mesh = new Mesh { name = "Valley_SunShafts" };
+            mesh.SetVertices(v);
+            mesh.SetNormals(n);
+            mesh.SetUVs(0, uv);
+            mesh.SetTriangles(tri, 0);
+            bounds.Expand(maxWidth + 1f);
+            mesh.bounds = bounds;   // o shader alarga os cartões: os limites já contam a largura
+            var go = MakeRenderer(parent, "SunShafts", mesh, mat, ShadowCastingMode.Off);
+            go.GetComponent<MeshRenderer>().receiveShadows = false;
         }
 
         /// <summary>Vento dos shaders do vale (o EpilogueAmbience sobe e desce a força nas rajadas).</summary>

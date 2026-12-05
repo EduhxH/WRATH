@@ -55,8 +55,8 @@ namespace Wrath.Weapons
         public float ChargeProgress => state == S.Charging ? Mathf.Clamp01(stateT / thrustChargeTime) : 0f;
 
         /// <summary>
-        /// Ligado = a espada não lê input nem anima o pivô: outro componente pilota (Ato 4, SotCSwordController:
-        /// erguer à luz, estocada carregada nos Sigilos). Padrão: false (combo, estocada e relíquias normais).
+        /// Ligado = a espada não lê input nem anima o pivô: outro componente pilota (Ato 4, SwordImpaleQTE: pronta no
+        /// QTE, erguida no salto e cravada na testa do Colosso). Padrão: false (combo, estocada e relíquias normais).
         /// </summary>
         public bool ExternallyDriven
         {

@@ -25,8 +25,9 @@ namespace Wrath.Epilogue
         public const string Bark = "Epilogue_Bark";         // troncos e galhos
         public const string Wood = "Epilogue_Wood";         // a cerca rústica
         public const string Sky = "Epilogue_Sky";           // céu dourado
+        public const string Shafts = "Epilogue_Shafts";     // raios de sol entre as copas (aditivo)
 
-        public static readonly string[] AllMaterials = { Terrain, Leaves, Fern, Grass, Flowers, Water, Stone, Bark, Wood, Sky };
+        public static readonly string[] AllMaterials = { Terrain, Leaves, Fern, Grass, Flowers, Water, Stone, Bark, Wood, Sky, Shafts };
 
         static readonly Dictionary<string, Material> Cache = new Dictionary<string, Material>();
 
@@ -69,6 +70,17 @@ namespace Wrath.Epilogue
                 case Bark: m = Prop(BarkTexture(19), new Color(0.95f, 0.9f, 0.86f), 0.12f, 1.4f); break;
                 case Wood: m = Prop(WoodTexture(23), new Color(1f, 0.95f, 0.88f), 0.08f, 0.9f); break;
                 case Sky: m = new Material(WrathMaterials.FindShader("WRATH/ValleySky", "Skybox/Procedural")); break;
+                case Shafts:
+                {
+                    // sem o shader, sem raios (um cartão opaco do shader reserva estragaria a imagem)
+                    var shader = Shader.Find("WRATH/ValleyShaft");
+                    if (shader == null) return null;
+                    m = new Material(shader);
+                    m.SetColor("_Color", new Color(1f, 0.8f, 0.55f));
+                    m.SetFloat("_Intensity", 0.22f);
+                    m.SetFloat("_NearFade", 6f);
+                    break;
+                }
                 default: m = WrathMaterials.Lit(Color.magenta, 0.5f, Color.black); break;
             }
             m.name = name;

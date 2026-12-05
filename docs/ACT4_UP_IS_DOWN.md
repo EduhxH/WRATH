@@ -1,224 +1,140 @@
 # Ato 4 — Up is Down (e o epílogo no vale)
 
-O jogador atravessa a luz da porta do templo do Ato 3 e cai num **céu infinito de arquitetura branca**: ilhas de lajes e pilares creme com contorno escuro, escadas que não levam a lado nenhum e espirais de blocos vermelho-escuros e azul-petróleo com fissuras ciano a flutuar no vazio pastel. O mundo **monta-se sozinho** à volta do jogador. O Anjo Caído chega, **absorve centenas de blocos** e torna-se o **Serafim Colossal** (~56 m, 6 asas). Para o vencer, reflete a luz da Espada do Éden nos olhos dele: o Colosso irrita-se, mergulha e **apoia a asa na ilha como rampa**. Sobes, agarras as runas douradas com a estamina a acabar e cravas a espada nos **3 Sigilos**. No fim nasce um **buraco negro**: câmara lenta, implosão, disco de acreção, sucção em espiral, clarão. Acordas deitado na relva de um **vale ao entardecer**, sem armas e sem HUD, e andas livremente enquanto sobem os créditos.
+O combate final, a **tinta e papel**: tudo a preto e branco puro (branco de papel, preto de tinta, tracejado, contornos grossos, nenhuma cor saturada). No centro do abismo ergue-se o **Serafim Colosso**, uma catedral gótica invertida e viva: armadura de mármore partido, nervuras arquitetónicas expostas, mantos de tinta rasgados, anéis a flutuar nas juntas, máscara de estátua com coroa de monólitos negros e auréola dupla, 6 asas de lâminas brancas e penas de tinta líquida, pó de giz e tinta sempre a cair. O braço direito tem placas brancas lisas (não se agarram) e, no dorso do antebraço, um **caminho contínuo de pelo negro** que se agarra com Shift.
 
-**Estética:**
-- Ato 4 (imagens de referência 1-2): arquitetura branca/creme com contorno escuro (desenho técnico), céu pastel pêssego → creme → ciano que é também a névoa, espirais vermelho-escuras e azul-petróleo com brilhos ciano.
-- Epílogo (imagens 3-4): colinas verdes, árvores frondosas, fetos, trilho de terra com cerca rústica, riacho limpo com pedras de musgo, sol dourado baixo com *lens flare*.
-- Continua o visual PS1 do resto do jogo: resolução interna de 50%, texturas pequenas com filtro *Point*, tudo gerado em código.
+O jogador sobe uma espiral de lajes brancas à volta do Colosso enquanto ele varre e esmaga, aguenta o corredor virado ao contrário, sobe pelo pelo do braço, é erguido até ao rosto e, num **ESPAÇO** em câmara lenta, salta e crava a Espada do Éden na testa. Depois martela o botão direito até ela entrar toda. Nasce um **buraco negro**; acordas num **vale ao entardecer** (estilo PS2) enquanto sobem os créditos.
+
+**Só se morre ao cair no abismo**: sem barra de vida, sem barra do chefe, volta rápida ao checkpoint. É uma demo de 5 minutos: o Ato 4 deve durar 2 a 3 e é permissivo.
+
+**Estado (2026-12-05):** o código compila (cópias dos `.csproj` do Unity com `dotnet build`, 0 erros) e os shaders compilam no FXC (o `D3DCompiler_47` do Unity). **Ainda ninguém o jogou no editor**: os números foram calculados no papel e falta afinar (ver [Afinar no Unity](#4-afinar-no-unity)).
 
 ---
 
 ## Como testar
 
-1. No Unity, menu **WRATH > Criar Ato 4 (Up is Down)**. Cria (ou recria) `Assets/_Wrath/Scenes/WRATH_Act4_UpIsDown.unity` e põe-na no fim das Build Settings. Se o epílogo ainda não existir, cria também `WRATH_Epilogue_Valley.unity` (o fim do Ato 4 carrega-o em segundo plano).
+1. No Unity, menu **WRATH > Criar Ato 4 (Up is Down)**: cria (ou recria) `Assets/_Wrath/Scenes/WRATH_Act4_UpIsDown.unity` e o epílogo se faltar, e põe-nos nas Build Settings. A cena que está no repositório já serve.
 2. **WRATH > Jogar Ato 4** abre a cena e carrega em Play.
-3. No objeto `Act4Director` da cena:
-   - **Skip Intro**: começa de pé na praça, com o Colosso já formado.
-   - **Debug Start Sigil** (0, 1 ou 2): começa num Sigilo, com o Colosso a voar (os anteriores já partidos).
-   - **Debug Ending**: salta direto para o buraco negro e o epílogo.
-4. **WRATH > Criar Epílogo (Vale)** / **WRATH > Jogar Epílogo** para o vale sozinho.
-   - No `[Valley]`, botão direito no componente `ValleyBuilder` > **Construir prévia (não salva na cena)** mostra o vale inteiro no editor, para level design. **Limpar prévia** apaga-o.
-   - No `EpilogueDirector`, **Skip Wake Up** começa já de pé.
-5. Antes de uma build, corre **WRATH > Utilitários > Gerar Materiais do Ato 4** e **Gerar Materiais do Epílogo** (os menus *Criar* já o fazem). Os materiais ficam em `Assets/_Wrath/Resources/Act4` e `Assets/_Wrath/Resources/Epilogue`, e a build não perde variantes de shader.
+3. No `Act4Director` da cena:
+   - **Skip Intro**: começa já de pé na laje de partida, sem a queda de entrada.
+   - **Debug Start**: `C0_Start`, `C1`, `C2_BeforeCorridor`, `C3_AfterCorridor`, `C4_Top` (a mão já pousada), `C5_RaisedArm` (no braço erguido, o QTE), `Impale` (a espada já cravada) ou `Ending` (direto ao buraco negro).
+4. **WRATH > Jogar Epílogo** joga o vale sozinho. No `ValleyBuilder`, botão direito > **Construir prévia** mostra o vale no editor.
 
 **Controlos do Ato 4:**
 
 | Ação | Teclado e rato | Comando |
 |---|---|---|
-| Andar / saltar | WASD / Espaço | analógico esquerdo / A |
-| Erguer a espada (bússola de luz, reflexo nos olhos) | segurar botão direito | segurar LT |
-| Carregar a estocada / cravar (também agarrado) | segurar e largar o botão esquerdo | segurar e largar RT |
-| Agarrar as runas douradas | andar contra elas, ou Shift | andar contra elas, ou RB |
-| Largar | Shift agarrado | RB agarrado |
-| Salto agarrado, gasta 6 de estamina (com W: impulso pela parede acima, volta a agarrar sozinho; sem W: salto para trás) | Espaço agarrado | A agarrado |
+| Andar / olhar | WASD / rato | analógicos |
+| Saltar; agarrado: impulso (Espaço + direção) ou largar (Espaço sozinho); **ESPAÇO** no QTE | Espaço | A |
+| Agarrar o pelo negro e continuar agarrado (segurar); no chão sem pelo perto: deslizar; segurar no corredor e no braço virado | Shift | RB |
+| Cravar a espada (martelar) | botão direito | LT |
+| Voltar ao último checkpoint (na pausa: recarrega a cena lá) | R | Select |
 | Pausa | Esc | Start |
-| Recomeçar no último Sigilo | R (na pausa ou depois de morrer) | Select |
 
-Não há dash no Ato 4: o Shift agarra e larga, e o anel de estamina substitui os traços de stamina do HUD. Para o agarrar clássico (segurar o botão para ficar pendurado), liga `holdToGrip` no Tuning; as dicas mudam com ele.
+Muros baixos sobem-se sozinhos a correr (vault) e bordas até 2,1 m também (mantle), mesmo no ar. Não há dash nem parry.
 
 ---
 
 ## Fluxo do nível
 
-1. **Queda de entrada.** Vindo do Ato 3 (ou do começo), o jogador cai devagar pelo céu pastel (sem rede de resgate nem pontes durante a queda) e aterra na praça central. Só aparece o cartão **ACT IV / UP IS DOWN** se não veio do Ato 3 (o Ato 3 já o mostra).
-2. **O mundo monta-se.** As ilhas a menos de 72 m montam-se em onda de dominó (cada bloco sobe, passa do ponto e encaixa com um som geométrico). Olhar para o vazio da borda de uma ilha durante 0,7 s desdobra uma ponte de 20 a 34 m na direção do olhar.
-3. **Cair = plataforma abaixo.** Quem cai do mundo não morre: 9 m abaixo do último chão (ou depois de 1,2 s a cair) monta-se uma ilha de resgate por baixo, com o colisor já lá no primeiro quadro. Depois ela sobe de volta à altura da luta em 3,6 s.
-4. **O Anjo chega** 4,5 s depois de aterrar (aos 1,5 s aparece a dica das pontes), surge no céu e **puxa os blocos** das espirais e das ilhas distantes durante 7 s até virar o Serafim Colossal. Começa a música `music_epic`.
-5. **Ele voa em círculo** (raio 90 m, altura 30 m) e ataca de 14 a 20 s: rajada da asa (empurra e tira 6) ou chuva de blocos (marcas no chão, tira 14).
-6. **Luz nos olhos.** Segurar o botão direito ergue a espada: a luz da lâmina é a **bússola**: fica mais forte quanto mais a mira se alinha com o alvo do momento (os olhos, a rampa ou o Sigilo) e toca um sino quando trava. Aponta-a aos olhos dentro de um cone de 11° durante 0,7 s: ele irrita-se, **mergulha** (2,6 s) e **apoia a asa de baixo na ilha como rampa** durante 6 s. Enquanto o jogador está na asa, a rampa aguenta até 12 s a mais.
-7. **Subida.** Sobe a asa a correr. Nas costas, anda contra a faixa de runas douradas e o jogador agarra-se sozinho (ou Shift); Shift larga. O anel de estamina gasta devagar agarrado e um pouco mais depressa durante um **tremor** (1,4 s de aviso e 1,6 s de tremor; no aviso, quem está de pé no Colosso fora de uma placa creme agarra-se sozinho à runa mais perto). Placas creme são descanso: a estamina volta e o tremor não arremessa quem está nelas. **Cair do Colosso enquanto ele voa devolve o jogador à última placa creme** (clarão branco, *CAUGHT*).
-8. **Sigilos (2 estocadas cheias cada, mais se não carregar até ao fim; também se crava agarrado; cada Sigilo partido é um checkpoint):**
-   - **Sigilo I**, na omoplata direita, ao lado da faixa de runas: crava-se agarrado à faixa. Partido, **paralisa a asa de cima direita**, que fica rígida e horizontal: uma ponte de descanso.
-   - **Sigilo II**, no núcleo das costas, num nicho com tampa entre duas barbatanas. Da placa creme em cima da omoplata desce-se uma **escada de 4 placas creme** atrás das costas (degraus de 1,5 m) até à plataforma do núcleo. Partido, a barbatana direita recolhe-se e do núcleo anda-se até à faixa de runas. Depois dele entra `music_wrath`.
-   - **Sigilo III**, na coroa (31,5 m). Tremores de 9 a 13 s (2 s cada): faixa de runas até ao topo → placa creme na gola, à direita do pescoço → runas do lado direito da cabeça → topo da cabeça.
-9. **Buraco negro → epílogo** (ver abaixo).
+1. **Queda de entrada** até à laje de partida (C0), a olhar para baixo para a espiral e para o Colosso adormecido. Ao aterrar arma-se a morte por queda; 1,2 s depois o Colosso **desperta** (cabeça sobe, asas abrem, olhos acendem). Começa `music_epic`.
+2. **Fase 1, a espiral** (18 peças num círculo de 22 m, a subir 24 m em ~1,3 voltas): lajes, muros baixos (vault), escadas, rampa, um arco baixo (só passa a deslizar) e checkpoints C1 e C2. Acima de 3 m de altura o Colosso ataca a cada 4,5–7 s com a mão do lado do jogador:
+   - **Varrimento:** a mão desce à frente do jogador e varre a laje rente ao chão, na direção dele: **salta por cima** (o HUD grita *JUMP!*). Junto a muros a mão passa mais alta: desliza por baixo.
+   - **Golpe:** uma sombra de tinta segue o jogador 1,1 s, trava e a mão cai espalmada: **sai da sombra** (*MOVE!*).
+   - Quem é atingido voa para fora da espiral (e cai). Sem golpes no setor de trás (θ 235°–305°, os braços não chegam), no corredor, no muro de pelo, no topo e 3 s depois de um respawn.
+3. **Fase 2, o corredor** (meio da espiral): ao chegar ao terço do meio, os portões descem, aparece **HOLD SHIFT!** e a mão esquerda agarra o encaixe do telhado, levanta o corredor, abana, **vira-o 180°** (a câmara roda com ele), abana outra vez, completa a volta e pousa-o. Segurar Shift = preso ao chão do corredor. Largar com ele no ar (0,35 s de tolerância) = cai. Depois vem C3.
+4. **Muro de pelo** (5 m): aprende-se a agarrar (Shift) e a subir (WASD); no topo sobe-se para a laje sozinho.
+5. **Fase 3, o braço:** no topo (C4) o Colosso deita a mão direita na laje (dedos para o jogador, dorso para cima). Sobe-se para a mão e agarra-se o pelo do antebraço (que sobe para fora, por cima do abismo). A 40% do pelo (ou 7 s agarrado) ele avisa (*HOLD SHIFT!*), **vira o braço ao contrário** e abana: largar = morte. Depois ergue o braço até à frente do rosto, com o jogador preso (daqui o checkpoint é **C5**, no braço erguido).
+6. **QTE:** ele olha para o jogador, o tempo cai para 20%, a câmara foca a testa e aparece **SPACE** num anel que encolhe (1,6 s reais). Falhar: ele sacode o braço e atira o jogador (volta ao C5 e tenta outra vez). Acertar: salto em câmara lenta (Motion Warping até à testa) com a espada erguida.
+7. **Fase 4, cravar:** a espada entra na testa; martelar o botão direito enche a barra (*MASH RMB*, ~12–15 cliques), que desce devagar e leva trancos quando a cabeça se debate. Barra cheia = o Colosso morre.
+8. **Buraco negro → epílogo.**
 
 ### O fim: buraco negro
 
 | Fase | Tempo (real) | O que acontece |
 |---|---|---|
-| A | 1,8 s | Câmara lenta (20%), o Colosso congela, o núcleo acende-se e o corpo treme cada vez mais. |
-| B | 2,2 s | Implosão: clarão, os blocos soltam-se em todas as direções e nasce o buraco (esfera preta, disco de acreção branco-dourado inclinado para a câmara, lente gravitacional). O jogador é atirado 18 m para trás. |
-| C | 5,5 s | Os blocos são sugados; o jogador entra em espiral (220°), o FOV estica até +62°, a câmara rola, o som passa num filtro passa-baixo com distorção e cai em silêncio nos últimos 30%. Clarão branco no fim. |
-| D | ~3 s | Branco, depois preto e silêncio. O epílogo (já carregado em segundo plano) é ativado. |
+| A | 1,8 s | Câmara lenta (20%), o corpo treme e debate-se, os olhos estouram de branco, o jogador solta a espada e flutua. |
+| B | 2,2 s | Implosão: as peças do corpo soltam-se a girar, o peito vira uma esfera preta com um anel de luz branca e lente gravitacional, jatos de tinta. O jogador é atirado 18 m para trás. |
+| C | 5,5 s | Tudo (lajes, corredor, cenário, peças) é sugado em espiral; o jogador entra em espiral, o FOV estica, a câmara rola, o som fecha num passa-baixo com distorção até ao silêncio. |
+| D | ~3 s | Clarão branco, preto e silêncio; ativa o epílogo (já carregado em segundo plano). |
 
-### O epílogo
+### O epílogo (estilo PS2)
 
-Ecrã preto, o som do vale sobe (água, brisa, pássaros) e os olhos abrem-se com um piscar: o jogador está deitado na relva entre o trilho e o riacho, a olhar para o céu pela copa de uma árvore grande. Senta-se, levanta-se a olhar para o trilho e para o sol (o *lens flare* entra aqui) e fica livre: anda a 4,6 m/s, sem armas, sem HUD e sem música. Os créditos sobem do lado direito durante 110 s e param em **THANK YOU FOR PLAYING**. Depois disso, **Esc** escurece e volta ao título; antes disso, Esc é a pausa normal.
+Ecrã preto, o som do vale sobe (água, brisa, pássaros) e os olhos abrem-se: o jogador está deitado na relva entre o trilho e o riacho, a olhar o céu pela copa de uma árvore grande. Levanta-se e fica livre (sem armas, sem HUD, sem música) enquanto os créditos sobem até **THANK YOU FOR PLAYING**; depois, Esc volta ao título.
+
+O vale (a única parte a cores) tem o visual de uma consola PS2 (referência: o gist de shaders PS2 do gsimone):
+- **Pontilhado Bayer 4×4 + quantização de 5 bits por canal**, como o framebuffer de 16 bits do PS2: `Shaders/PS2Dither.hlsl` (`PS2Quantize`), chamado no fim do fragmento de `ValleyTerrain`, `ValleyFoliage`, `ValleyProp`, `StreamWater`, `ValleySky` e `ValleyShaft`. A quantização faz-se em sRGB (o projeto está em espaço linear), sem passe de render extra.
+- **Ambiente em harmónicos esféricos** (L0+L1+L2) no lugar do degradê de hemisfério: o `ValleyBuilder.UploadAmbientSH` monta um `SphericalHarmonicsL2` (céu em cima e chão em baixo exatos + um brilho dourado do lado do sol, `ambientSunGlow`) e sobe os 7 vetores `_ValleySHAr.._ValleySHC` no formato de `unity_SHAr..unity_SHC`; o `ValleyAmbient(n)` do `ValleyCommon.hlsl` avalia-os com a conta do ShadeSH9 (sem eles, volta ao hemisfério antigo).
+- **Raios de sol entre as árvores:** cartões aditivos (`Shaders/ValleyShaft.shader`, material `Resources/Epilogue/Epilogue_Shafts.mat`) que nascem dentro das copas perto do caminho e seguem a luz do sol baixo, virados para a câmara à volta do próprio eixo, a apagar de perto, de ponta e na névoa (`ValleyBuilder.BuildShafts`: `sunShafts`, `shaftCount`, `shaftMaxDistance`).
+- Já existiam: sol dourado com sombras, névoa, *lens flare* (`Epilogue/RetroLensFlare.cs`), texturas pequenas com filtro *Point*.
 
 ---
 
 ## 1. Arquitetura
 
-Tudo em `Assets/_Wrath/Scripts/Act4/` (namespace `Wrath.Act4`) e `Assets/_Wrath/Scripts/Epilogue/` (`Wrath.Epilogue`). A cena só tem o jogador, a luz, o pós-processamento e o diretor; o resto é montado em runtime.
+Tudo é montado em runtime pelo `Act4Director` (a cena só tem o jogador, o `AbyssAtmosphere`, o Volume e o diretor). Comentários do código em português do Brasil; textos do jogo em inglês. Pastas: `Assets/_Wrath/Scripts/Act4`, `Shaders`, `Resources/Act4`.
 
-| Script | Faz | Ordem |
-|---|---|---|
-| `Act4Director` | Fluxo do ato (queda, chegada do Anjo, dicas, checkpoints, morte, pausa, `IGameFlow`). Cria o mundo, o Colosso, a escalada, a espada, o HUD e o menu. Carrega o epílogo. | −80 |
-| `BlockAssembler` | Todos os blocos que se montam (onda de dominó, *overshoot*, flash, som). | −75 |
-| `ManifoldProceduralWorld` | Ilhas, pontes do olhar, ilhas de resgate ("cair = plataforma abaixo"), espirais e megaestruturas distantes. | −70 |
-| `ColossusBossController` + `ColossusBody` + `Sigil` | Máquina de estados do Colosso (dormente, transformação, voo, irritado, mergulho, rampa, passeio, atordoado, morte), tremores, ataques, Sigilos. O corpo é ~340 blocos em ossos animados. | −70 |
-| `ColossusClimbAndStamina` + `ClimbableSurface` + `MovingSurface` | Agarrar runas (também sozinho), trepar, salto agarrado, anel de estamina, ser arremessado no tremor, resgate para a última placa creme, transporte em cima do corpo em movimento. | −60 |
-| `SotCSwordController` | Erguer a espada (bússola de luz e reflexo nos olhos), estocada carregada, procura do Sigilo, pose da lâmina. | 20 |
-| `Act4HUD` | Anel de estamina, anel da carga, brilho de foco, mensagens, dicas, fade. | — |
-| `BlackHoleEndingSequence` | As 4 fases do fim e a passagem para o epílogo. | — |
-| `AbyssAtmosphere`, `AbyssKit`, `AbyssAudio`, `AbyssSynth` | Céu, névoa e luz globais; materiais e malhas; som 3D; sons sintetizados em código. | — |
-| `Act4Tuning` | Todos os números (no Inspector do `Act4Director`). | — |
-| `EpilogueDirector` | Acordar, créditos, pausa, saída para o título (`IGameFlow`). | −80 |
-| `ValleyBuilder` + `ValleyKit` + `MeshBatch` | Gera o vale (terreno, riacho, cerca, árvores, pedras, folhagem, colinas distantes, paredes), a luz, o céu e a névoa. | −90 |
-| `RetroLensFlare`, `CreditsRoll`, `EpilogueAmbience` | O *flare* do sol, os créditos, o som do vale. | 1000 / — / — |
+| Componente | O que faz |
+|---|---|
+| `Act4Director` | Monta e liga tudo, entrada, `DebugStart`, GodMode, esconde os painéis do HUD, **grade de tinta** em runtime (Volume global: saturação −100, contraste +22), dicas, pausa/recomeço (`IGameFlow`). R = voltar ao checkpoint. |
+| `Act4Tuning` | Todos os números (versão 4). Subir `Version` repõe os valores nas cenas salvas. |
+| `ManifoldProceduralWorld` | A espiral de 18 peças (raio 22 m, θ a partir de 95° e a diminuir), o corredor (`CorridorRig`), o cenário distante e a sucção do fim. Matemática do caminho: `ThetaToS`, `SToTheta`, `HeightAtTheta`, `Locate`, `PathTangent`, `Radial`. |
+| `ColossusBody` | O corpo procedural: IK de dois ossos nos braços (alvos `Goal[lado]` em mundo), dedos, asas, pelo, colisores do braço direito, `Animate(dt)` chamado pelo controlador. |
+| `ColossusBossController` | Estados: Dormant, Awakening, Hunting, GrabCorridor, Offering, Inverting, Raising, Inspecting, ShakeOff, Impaled, Dying. Golpes com teste analítico da mão (caixa em espaço da mão). |
+| `ColossusClimb` | Escalada (segurar Shift): média N×N da superfície, passos projetados, mantle, referenciais em superfícies que se movem, `Pinned`, `Suspended`, `ForceGrip`. Shift no chão sem pelo = deslizar (`PlayerMotor.AltSlideHeld`). |
+| `ParkourVault` + `MotionWarp` | Vault/mantle automáticos; arcos com alvo nomeado re-mirado a cada quadro (também o salto até à testa). |
+| `HoldToSurvive` | Fase 2: Warning → Lift → Shake → Flip → InvertedShake → FlipBack → Lower → Release. |
+| `AbyssKillZone` | A única morte: cair `killDrop` m abaixo do último apoio. Fade branco, respawn em C0–C4 ou C5 (no braço erguido). `ForceDeath` quando largar é fatal. |
+| `SwordImpaleQTE` | Lead → Window (ESPAÇO) → Leap → Impale → Mash → Done. Pilota a Espada do Éden (`ExternallyDriven`). |
+| `Act4HUD` | HUD de banda desenhada a preto e branco: explosões de aviso, tecla SHIFT — GRAB, anel do QTE, barra do cravar, fades. |
+| `BlackHoleEndingSequence` | O fim (fases A–D) e o carregamento do epílogo. |
+| `ShellFur`, `ClimbableSurface`, `MovingSurface`, `AbyssKit`, `AbyssAtmosphere`, `AbyssAudio`/`AbyssSynth` | Pelo em conchas e aletas, marcas de superfície, kit de malhas e materiais, céu, som sintetizado. |
 
-Ficheiros partilhados que mudaram para o ato (tudo desligado por omissão, os outros atos não mudam): `WrathInput` (`GrabHeld`/`GrabPressed`: Shift / RB), `PlayerMotor` (`dashEnabled`, `ExternalControl`), `PlayerWeapons` (`switchingLocked`), `SwordOfEden`/`Weapon` (`ExternallyDriven`, ponta, base, luz e pose de repouso da lâmina), `EnemyHealth` (`SetHealth`, para a barra do Colosso ser a soma dos Sigilos), `WrathHUD` (`SetStaminaPipsVisible`), `LevelHandoff` e `Act3Director` (a vida e o dano duro passam do Ato 3 para o Ato 4).
+**Ordem de execução:** Act4Director −80 · HoldToSurvive −74 · ColossusBossController e ManifoldProceduralWorld −70 · ColossusClimb −60 · ParkourVault −58 · MotionWarp −57 · AbyssKillZone −55 (LateUpdate) · PlayerCamera −50 · PlayerMotor 0 · SwordImpaleQTE 20.
 
----
-
-## 2. Números (Inspector do `Act4Director` > Tuning)
-
-| Grupo | Valor | Notas |
-|---|---|---|
-| Mundo | raio de montagem 72 m; praça 24 m; 0,42 s por bloco; onda +0,018 s/m | |
-| Ponte do olhar | 0,7 s a olhar; 20-34 m; 30 m/s; até 8 pontes | a ponte corre mais depressa do que o jogador (16 m/s) |
-| Resgate | 9 m abaixo ou 1,2 s a cair; ilha de 9 m; sobe em 3,6 s; até 3 ilhas | mais funda quanto mais depressa se cai (+0,45 m por m/s) |
-| Ritmo | dica das pontes 1,5 s depois de aterrar; o Anjo chega 3 s depois; transformação 7 s; dica do reflexo 1,5 s depois dela | para uma apresentação de 5 minutos: o ato todo em 2 a 3 minutos |
-| Voo | raio 90 m, altura 30 m, 12 m/s; com o jogador em cima: raio 55 m, 5 m/s, inclinação até 8° | |
-| Acesso | luz nos olhos 0,7 s num cone de 11°; mergulho 2,6 s; rampa 6 s (+12 s com o jogador na asa); decolagem 2,6 s | |
-| Tremores | aviso 1,4 s; 1,6 s; de 16 a 24 s em cima (Sigilos I e II); de 9 a 13 s e 2 s no Sigilo III; 10% de chance de tremer logo depois de uma estocada | |
-| Ataques | de 14 a 20 s; chuva de blocos 14; rajada 6; atordoado 2 s depois de cada Sigilo | |
-| Escalada | alcance 2 m; 5 m/s (45% no tremor); agarra sozinho (`autoGrab`); Shift alterna (`holdToGrip` desligado); placas creme seguras no tremor (`restIsSafe`); resgate 6 m abaixo do último apoio (`returnToBody`, `returnDrop`) | nunca agarra através de uma parede |
-| Estamina | 100; gasto agarrado 2,5/s (×2 no tremor); recupera 60/s no descanso, 80/s numa ilha, 30/s noutras partes do corpo; salto agarrado 6 | arremessado depois de 1,2 s de pé num tremor, fora das placas creme |
-| Espada | carga 0,7 s; estocada 0,18 s; alcance 3,4 m; dano 55 × (0,15 + 0,85 × carga^1,5); Sigilo com 100 | 2 estocadas cheias (3 ou mais se não carregar até ao fim) |
-| Cura | até +6 por estocada que acerta (de 40% a 100%, conforme a carga); +35 de vida e de dano duro por Sigilo | |
+**Regras do projeto:** domain reload desligado (estáticos zerados em `[RuntimeInitializeOnLoadMethod(SubsystemRegistration)]`); `Physics.autoSyncTransforms` desligado (`Physics.SyncTransforms()` depois de mover colisores ou o jogador à mão); `queriesHitTriggers` ligado (todas as consultas passam `QueryTriggerInteraction.Ignore`); o CharacterController nunca roda (o rolar da câmara vai por `PlayerCamera.ExtraRoll`); `PlayerMotor.ExternalControl = true` quando outro sistema mexe no jogador; ligar `ColossusClimb.Suspended` antes de outro sistema pegar no jogador.
 
 ---
 
-## 3. Guia de arte e de shaders
+## 2. Números principais (Inspector do `Act4Director` > Tuning)
 
-### Paleta
-
-| Uso | Cor | Hex (aprox.) |
-|---|---|---|
-| Arquitetura (osso) | `AbyssKit.Bone` | `#F2EDE0` |
-| Moldura recuada (creme) | `AbyssKit.CreamColor` | `#EDE0C7` |
-| Contorno / juntas (tinta) | `AbyssKit.Ink` | `#1C1A1F` |
-| Espiral vermelha | `AbyssKit.DeepRed` | `#731214` |
-| Espiral petróleo | `AbyssKit.Petrol` | `#0D404D` |
-| Fissuras e brilho ciano (HDR) | `AbyssKit.CyanGlow` | (0,35; 2,2; 2,6) |
-| Runas / Sigilos (ouro HDR) | `GoldGlow`, `SigilColor` | (2,6; 1,75; 0,7) / (3,2; 2,5; 1,4) |
-| Céu: zénite → horizonte → nadir | `AbyssAtmosphere` | `#FABD94` → `#FCF7EB` → `#8CC7D6` |
-| Vale: sol / névoa | `ValleyBuilder` | (1; 0,76; 0,5) / `#F0B880` |
-
-Regra: o **branco** é a arquitetura; o **ouro** é só o que se usa (runas, Sigilos, a espada); o **ciano** é energia; o **vermelho/petróleo** é o abismo. No vale, o verde é quente (relva ao sol) e as sombras são lilás (céu ao fim da tarde).
-
-### Shaders do Ato 4 (`Assets/_Wrath/Shaders`)
-
-- **`WRATH/AbyssBlock`** (URP, opaco). O bloco de tudo. Feito para o cubo unitário do `AbyssKit` (vértices em ±0,5, normal por face): os contornos e os padrões saem da posição no objeto × escala, por isso têm a mesma espessura em blocos de qualquer tamanho.
-  - `_Pattern`: 0 liso, 1 painéis, 2 nervuras, 3 moldura recuada, 4 runas brilhantes (superfície escalável do Colosso), 5 fissuras ciano (espirais).
-  - `_LineWidth` em metros com mínimo em píxeis (`_LinePixels`), a apagar-se até `_LineFade`.
-  - Névoa = cor do céu nessa direção (`AbyssCommon.hlsl`): o infinito dissolve-se no céu sem emenda.
-  - `_Flash` (MaterialPropertyBlock) acende o bloco enquanto se monta. Compatível com o SRP Batcher e com instancing.
-- **`WRATH/AbyssSky`** (skybox): degradê pastel, sol de bruma sem disco (`_SunGlow`), faixas de neblina (`_Bands`). As cores são globais.
-- **`AbyssCommon.hlsl`**: as globais `_AbyssZenith/Upper/Horizon/Lower/Nadir`, `_AbyssFog`, `_AbyssSun`, `_AbyssSunColor`, `_AbyssAmbSky/Ground` e `_AbyssHole`, escritas pelo `AbyssAtmosphere` (também no editor). Muda as cores no `AbyssAtmosphere`, nunca nos materiais.
-- **`WRATH/BlackHoleDisk`**: disco de acreção num quad deitado. Rotação kepleriana (o lado de dentro gira mais depressa), braços em espiral, Doppler (`_Doppler`: o lado que vem para a câmara fica mais claro). A transparência é um pontilhado de Bayer 4×4 com recorte, à PS1: o disco fica na fila dos opacos para entrar na `_CameraOpaqueTexture`.
-- **`WRATH/BlackHoleLens`**: lente gravitacional num quad virado para a câmara. Lê a `_CameraOpaqueTexture` (a sequência liga a *Opaque Texture* na câmara) na posição da lente pontual, `fonte = x − xE²/x`: o lado de trás do disco aparece por cima do buraco, com sombra preta e anel de fotões.
-
-### Shaders do epílogo
-
-Todos usam `ValleyCommon.hlsl`: sol com sombras + hemisfério (`_ValleyAmbSky`/`_ValleyAmbGround`) e o vento `_ValleyWind` (direção xy, força em m, frequência), escritos pelo `ValleyBuilder` (o `EpilogueAmbience` faz as rajadas). Névoa linear do Unity (o `RetroRenderSettings` respeita a opção das Configurações).
-
-| Shader | Para | Cor de vértice | Notas |
-|---|---|---|---|
-| `WRATH/ValleyTerrain` | chão | r = terra (trilho), g = margem húmida, a = oclusão | texturas projetadas de cima (XZ do mundo), grama + terra + variação grande |
-| `WRATH/ValleyFoliage` | copas, fetos, relva, flores | r = peso do balanço (0 base → 1 ponta), g = variação de tom, a = oclusão | recorte alfa, dupla face, contraluz dourado (`_Translucency`); `_KeepNormals` = 1 na relva (normal para cima) e nas copas (normal esférica); a sombra e a profundidade também balançam |
-| `WRATH/ValleyProp` | pedras, troncos, cerca | rgb = tom, a = oclusão | triplanar, musgo nas faces de cima (`_Moss`: 1 nas pedras do riacho, ~0,1 na casca e na madeira) |
-| `WRATH/StreamWater` | riacho | a = profundidade, g = espuma extra | UV.x = metros ao longo da corrente, UV.y = 0..1 de margem a margem; ondinhas, reflexo do céu (Fresnel), faíscas do sol, espuma nas margens e à volta das pedras |
-| `WRATH/ValleySky` | céu | — | azul de fim de tarde no zénite → pêssego → ouro no horizonte, sol baixo com halo, nuvens acesas por baixo; `_SunDir` tem de bater com a luz (o `ValleyBuilder` define) |
-
-Os opacos (`AbyssBlock`, `ValleyTerrain`, `ValleyProp`, `ValleyFoliage`) têm passe `DepthOnly`, para quando o URP fizer um pré-passe de profundidade (*Depth Priming*, SSAO por profundidade, vistas do Rendering Debugger). Com a configuração atual do `PC_Renderer` não há pré-passe. Nenhum tem `DepthNormals` (ver os riscos).
-
-**Validação:** os 9 shaders foram compilados com o FXC do Windows (o compilador que o Unity usa para D3D11), com os includes reais do URP 17.6 do projeto, em `vs/ps_4_0` e `5_0` e com cada keyword de `multi_compile` ligada uma a uma: zero erros e zero avisos. O `SimpleLit` e o `Unlit` do próprio URP passaram no mesmo teste, como controlo. Falta vê-los a renderizar no editor.
-
-### Texturas e modelos novos
-
-- **Ato 4:** não há texturas. Peças novas são blocos do `AbyssKit` (cubo unitário escalado) com um dos materiais `Act4_*`. Superfícies escaláveis do Colosso usam `Act4_Rune` + `ClimbableSurface`; placas de descanso usam `Act4_RestPlate`.
-- **Vale:** texturas de 64-128 px geradas no `ValleyKit`, filtro *Point*. Os recortes (folhas, fetos, relva, flores) têm mipmaps que **preservam a cobertura** (a copa não "derrete" à distância) e os píxeis vazios com a cor média (sem orla preta). As geradas ficam em `Assets/_Wrath/Resources/Epilogue/Textures` (`.asset`). Para usar uma pintada à mão, abre o material em `Resources/Epilogue` (ex.: `Epilogue_Leaves`) e troca a textura; importa-a em RGBA, *Point*, *Alpha Is Transparency* e *Mip Maps Preserve Coverage* com o mesmo *cutoff* do material. O jogo usa sempre o material de `Resources` quando ele existe.
-- **Lens flare:** atlas 2×2 gerado em código (brilho, hexágono, anel arco-íris, raios). Os elementos estão na tabela `Elements` do `RetroLensFlare` (posição na linha sol → centro, tamanho, cor).
-
-### Pós-processamento
-
-| | Ato 4 (`Generated/WRATH_Act4_PostFX`) | Epílogo (`Generated/WRATH_Epilogue_PostFX`) |
-|---|---|---|
-| Bloom | limiar 1, intensidade 0,85, *scatter* 0,72 | limiar 0,9, intensidade 1,1, *scatter* 0,75, tom quente |
-| Tonemapping | Neutral (não amarela o branco) | Neutral |
-| Cor | contraste +6, saturação +4 | exposição +0,1, contraste +10, saturação +12, filtro quente |
-| Vinheta | 0,18, azul-petróleo | 0,26, castanha |
-| Aberração cromática | 0,03 | 0,06 |
-
-### Som
-
-Tudo sintetizado no `AbyssSynth` (sem ficheiros): blocos a encaixar, sinos da bússola, vento, zumbido do núcleo, ronco dos tremores, feixe da espada; no vale, água corrente, brisa e 3 cantos de pássaro. Música do ato: `music_epic` (transformação) e `music_wrath` (depois do Sigilo II). O epílogo não tem música.
+| Grupo | Valores |
+|---|---|
+| Morte e respawn | `killDrop` 12 m, `killFloor` −45, fade 0,22 + 0,18 + 0,45 s, `respawnGrace` 3 s |
+| Golpes | intervalo 4,5–7 s, só acima de 3 m; varrimento: aviso 1,3 s, passada 0,5 s em 18 m, palma 0,15 m acima da laje; golpe: segue 1,1 s, trava 0,45 s, cai 0,28 s, raio 4,5 m; empurrão 21 m/s para fora + 10 m/s para cima |
+| Corredor | aviso 1,6 s, tolerância 0,35 s, levantar 0,8, abanar 1,2, virar 1,1, abanar virado 1,4, desvirar 1, pousar 0,8 s; sobe 5 m |
+| Escalada | alcance 2,6 m, 5,5 m/s, olhos a 0,85 m da superfície, grade 3×3 a 0,45 m, impulso 9 m/s × 0,26 s |
+| Braço | vira a 40% do pelo ou aos 7 s; aviso 1,2, rolar 1, abanar 1,6 s; erguer 2,2 s |
+| QTE | tempo a 20%, espera 0,45 s, janela 1,6 s reais; salto 0,75 s de jogo a 35%, arco de 3 m |
+| Cravar | +0,085 por clique, −0,1/s, −0,06 por tranco |
 
 ---
 
-## 4. Checklist de montagem
+## 3. Arte e shaders
 
-### Ato 3 → Ato 4
-- [ ] `WRATH_Act4_UpIsDown` está nas Build Settings (o **Criar Ato 4** põe). Sem ela, a porta do templo volta ao título.
-- [ ] A porta do templo do Ato 3 chama `Act3Director.GoToAct4`, que procura a cena **pelo nome** (`Act3Director.Act4Scene`).
-- [ ] O jogador chega pelo `LevelHandoff`: o `Act4Director` usa a vida com que atravessou (no mínimo metade da vida, dano duro até 25%) e salta o cartão do título (o Ato 3 já o mostrou).
-- [ ] A cena do Ato 4 tem `Spawn_Start`, uma instância do `Player_Master`, o `Act4Director` (com `RetroRenderSettings`, névoa do Unity desligada), o `AbyssAtmosphere` com a luz `Sun` e um `Volume` global.
-
-### Colosso: colisores e escalada
-- [ ] Enquanto dorme e durante a transformação, o corpo está invisível e **sem colisão** (`SetDormant`/`SetSolid`); só ganha colisão no fim da transformação (`FinishBody`). Ao recomeçar num Sigilo, o `RestoreAtSigil` faz o mesmo.
-- [ ] Toda a superfície onde se trepa tem `Act4_Rune` **e** `ClimbableSurface` com um `BoxCollider` não-*trigger*. Os descansos têm `Act4_RestPlate`.
-- [ ] Os Sigilos têm um colisor *trigger* para a estocada: a procura do alvo é a única consulta que usa `QueryTriggerInteraction.Collide`. Todas as outras usam `Ignore` (neste projeto as consultas acertam em *triggers* por omissão).
-- [ ] O corpo move-se por ossos. Cada parte móvel tem `MovingSurface` + `Rigidbody` cinemático, e o movimento dela é aplicado ao jogador antes do `PlayerMotor`, como num elevador. Quem mexe numa superfície só muda o `transform` no `Update` (ordem ≤ −70); a escalada (−60) chama `Physics.SyncTransforms()` depois, porque `autoSyncTransforms` está desligado.
-- [ ] A rota tem folga para o corpo do jogador agarrado (a cápsula do `BodyBlocked`): a faixa de runas está livre de x 1,6 a 3,0 da cinta até à gola, e as runas do lado da cabeça de x 3,4 a 4,5. Mexer em blocos perto da faixa (barbatanas, tampa do nicho, placa da omoplata, trilho, asas) pode voltar a fechá-la.
-- [ ] Teste rápido: **Debug Start Sigil** = 0, 1 e 2; em cada um, sobe a rampa, agarra a faixa de runas, aguenta um tremor e parte o Sigilo.
-- [ ] Se o Colosso atravessar ilhas ao voar, ajusta `circleHeight` e `roamRadius` no Tuning.
-
-### Epílogo e créditos
-- [ ] `WRATH_Epilogue_Valley` está nas Build Settings (o **Criar Ato 4** e o **Criar Epílogo** põem). Sem ela, o fim mostra **THE END** e volta ao título.
-- [ ] O carregamento é **assíncrono** (`Act4Director.LoadEpilogueAsync`, pedido no primeiro quadro da sequência final; procura a cena pelo nome) e só é ativado no ecrã preto.
-- [ ] O fim do Ato 4 deixa `AudioListener.volume` a zero: o `EpilogueDirector` repõe-no pelas Configurações (`GameSettings.Apply`) e o som do vale sobe com a imagem.
-- [ ] A cena tem o `[Valley]` (`ValleyBuilder` com o `Sun`), o `Spawn_Start` no ponto de acordar, o `Player_Master` (a câmara com *far clip* 1500), o `EpilogueDirector` (com `RetroRenderSettings`) e o `Volume` global.
-- [ ] Os materiais `Epilogue_*` existem em `Assets/_Wrath/Resources/Epilogue` (sem eles o jogo cria-os em memória, mas a build pode perder variantes de shader).
-- [ ] **Créditos:** um som novo do Freesound entra no `ArtSource/sfx/CREDITS.md` **e** na lista `SoundAuthors` do `CreditsRoll`. Outros créditos novos (música, modelos) entram no README e no `CreditsRoll.Build`.
-- [ ] Teste rápido: **Debug Ending** no `Act4Director`, ou **Jogar Epílogo** com e sem **Skip Wake Up**.
-
-### Antes de uma build
-- [ ] **Gerar Materiais do Ato 4** e **Gerar Materiais do Epílogo** (os menus *Criar* já o fazem).
-- [ ] O `Level1_2` continua a ser a cena 0 (o título). O Ato 4 e o Epílogo entram no fim da lista (os menus *Criar* acrescentam-nos); o Ato 3 e o Ato 4 procuram a cena seguinte pelo nome, por isso a ordem entre eles não importa.
+- **Tinta e papel:** `Shaders/AbyssBlock.shader` + `AbyssCommon.hlsl` (blocos com contorno, tracejado e papel), `InkSurface.shader` (superfícies curvas: máscara, anéis, lâminas, dedos, mantos e penas que ondulam), `InkFur.shader` (pelo em conchas), `AbyssSky.shader` (céu de papel). Materiais em `Resources/Act4/Act4_*.mat` (definidos em `AbyssKit.CreateMaterial`).
+- **Pós-processamento:** `Generated/WRATH_Act4_PostFX.asset` (saturação −100, contraste 22, vinheta preta); o `Act4Director.ApplyInkGrade` força o mesmo em jogo.
+- **Fim:** `BlackHoleDisk.shader` (anel branco) e `BlackHoleLens.shader` (lê a Opaque Texture, que a câmara liga só no fim).
+- **Epílogo:** `Valley*.shader`, `StreamWater.shader`, `ValleyShaft.shader`, `ValleyCommon.hlsl`, `PS2Dither.hlsl`; materiais em `Resources/Epilogue`.
 
 ---
 
-## 5. Riscos conhecidos e afinação
+## 4. Afinar no Unity
 
-- **O Colosso pode atravessar ilhas** em alguns ângulos de voo: sobe `circleHeight` ou ajusta `roamRadius`.
-- **Escalada fácil de propósito:** o `Act4Tuning` (versão 3) está afinado para uma apresentação de 5 minutos. Para um jogo mais duro: `holdToGrip` ligado, `restIsSafe` e `returnToBody` desligados, mais gasto de estamina e tremores mais frequentes (a versão 1 tinha 7/s ×4,5, um tremor a cada 9 a 14 s e 3 estocadas por Sigilo). Os valores mexidos no Inspector ficam guardados na cena; subir `Act4Tuning.Version` substitui-os pelos padrões do código.
-- **Ainda não jogado:** a escalada nova compila e a rota foi medida contra os colisores, mas ninguém a subiu no editor. Agarrar sozinho pode disparar onde não se quer (andar encostado às runas): se acontecer, aperta a condição em `WantsAutoGrab`.
-- **Custo do vale:** ~70 mil vértices de terreno em 4 trechos com colisão, ~150 árvores, ~6000 tufos de relva e ~900 fetos, mesclados em poucas malhas por trecho. A relva e os fetos não projetam sombra. Para máquinas fracas: `grassCount`, `fernCount` e `treeCount` no `ValleyBuilder`.
-- **Tempo de geração:** o vale gera-se no `Awake` da cena, com o ecrã preto. O tempo aparece na consola (`[ValleyBuilder] vale pronto em ... ms`); ainda não foi medido.
-- **Sombras:** a distância vem do URP Asset (SHADOWS: LOW corta para 30 m). As sombras compridas das colinas ao pôr do sol precisam de SHADOWS: HIGH.
-- **SSAO:** a feature está no `PC_Renderer`, mas desligada. Se a ligarem com a fonte *Depth Normals* (a que está escolhida), os shaders novos ficam sem oclusão ambiente, porque não têm passe `DepthNormals`. Com *Depth Priming* ou SSAO por profundidade funcionam (têm `DepthOnly`).
-- **Epílogo:** os passos soam a pedra (o som de passos do jogador não distingue relva); o *slide* e o *slam* continuam ativos (o motor não tem interruptor para eles); o `ValleyBuilder` escreve o `_SunDir` no material do céu ao gerar (no editor isso toca no `.mat`, sempre com o mesmo valor).
+Usa os **Debug Start** para testar cada fase. O que foi calculado no papel e provavelmente precisa de ajuste:
+
+| O quê | Onde | Nota |
+|---|---|---|
+| Justiça do varrimento | `sweepHeight` 0,15, `sweepTime` 0,5, `sweepLength` 18; *JUMP!* com `SweepEta ≤ 0,55 s` | Janela de salto ≈ 0,3 s. Junto a muros a mão passa mais alta (deslizar por baixo). |
+| Frequência dos golpes | `attackInterval` (4,5; 7), `attackMinHeight` 3 | |
+| Mão na laje do topo | `ColossusBossController.BeginOffer()` | Palma a θ = lerp(início, fim do topo, 0,7). Pelas contas o pulso fica a ~18 m do ombro (alcance 40 m) e o antebraço sobe ~60° para fora, por cima do abismo. Os dedos (sem colisor) chegam ao início do topo, onde fica o respawn C4: confirmar que não incomoda. |
+| Virar o braço | `inversionAt` 0,4 ou `inversionAfter` 7 s | Eixo = a frente do antebraço. Ver se a câmara (`ColossusClimb.ApplyYawCarry`) não gira demais. |
+| Braço erguido | `RaisedGoal()`: pulso (−3; 43; 15) e cotovelo (17; 42; 16) no espaço da raiz | Jogador a ~11–13 m da testa. |
+| Fim do salto | `SwordImpaleQTE.PerchLocal` (0; −1,45; 1,35) no espaço da testa | |
+| QTE | `qteSlowmo` 0,2, `qteLead` 0,45, `qteWindow` 1,6 (reais), `warpTime` 0,75, `warpSlowmo` 0,35 | |
+| Cravar | `mashPerPress` 0,085, `mashDecay` 0,1, `mashStruggle` 0,06 | ≈ 12–15 cliques. |
+| Agarrar | `grabReach` 2,6, `gripDistance` 0,85, `climbSpeed` 5,5, `hopUp` 9 | |
+| Asas | — | Pelas contas as asas passam 20 m acima do arco de deslizar (θ −26°…−55°); confirmar a olho. |
+| Epílogo PS2 | `ambientSunGlow` 0,22; raios: `Epilogue_Shafts.mat` (`_Intensity` 0,22, `_NearFade` 6), `shaftCount` 36 | Os raios e o brilho do SH nunca foram vistos: ajustar a olho (`sunShafts` desliga os raios). |
+| Duração | — | Cronometrar da queda ao buraco negro: o alvo é 2–3 min. |
+
+**Corrigido na revisão (2026-12-05):** a laje do corredor tinha beirais de 0,8 m por fora (dava para contornar a Fase 2); R com a espada cravada fazia a escalada agarrar o braço enquanto o QTE prendia o jogador à testa; o evento do braço virado podia disparar duas vezes; o ShakeOff podia ficar preso sem ninguém no braço; cair com a mão já pousada fazia-a saltar e pousar outra vez.

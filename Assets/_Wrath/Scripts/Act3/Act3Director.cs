@@ -565,7 +565,8 @@ namespace Wrath.Act3
         {
             TimeController.SlowMotion(0.3f, 1f);
             yield return new WaitForSecondsRealtime(1.2f);
-            WrathHUD.Instance?.ShowDeath(true);
+            // corte para o preto: alma, falas e música (DeathScreen); R recomeça do último selo a qualquer momento
+            WrathHUD.Instance?.ShowDeath(DeathContext.For(player, DeathAct.Chase), this);
             SetCursorLocked(false);
         }
 

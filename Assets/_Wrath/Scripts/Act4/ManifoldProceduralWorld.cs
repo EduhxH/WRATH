@@ -400,7 +400,9 @@ namespace Wrath.Act4
             bool nextContiguous = p.index + 1 < pieces.Count && pieces[p.index + 1].gap <= 0.01f;
             float len = p.chord + (prevContiguous ? 0.15f : 0f) + (nextContiguous ? 0.15f : 0f);
             float zShift = (nextContiguous ? 0.075f : 0f) - (prevContiguous ? 0.075f : 0f);
-            float T = SlabThickness, W = SlabWidth;
+            float T = SlabThickness;
+            // embaixo do corredor a laje tem a largura dele: sem beiral dos lados, ninguém contorna a Fase 2 por fora
+            float W = p.kind == PieceKind.Corridor ? CorridorInnerWidth + 0.8f : SlabWidth;
             float hz = len * 0.5f;
 
             switch (p.kind)

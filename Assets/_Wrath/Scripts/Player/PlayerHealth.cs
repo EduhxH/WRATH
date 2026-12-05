@@ -23,6 +23,16 @@ namespace Wrath.Player
         public float LastHitTime { get; private set; } = -10f;
         public bool GodMode { get; set; }
 
+        /// <summary>Como veio o último dano: um ataque (TakeDamage), dano de cenário (TakeDirectDamage) ou morte imediata (Kill).</summary>
+        public enum HitKind { Attack, Direct, Instant }
+
+        // último dano recebido (a tela de morte escolhe as falas pela causa)
+        public HitKind LastHitKind { get; private set; }
+        public DamageType LastDamageType { get; private set; }
+        public GameObject LastDamageSource { get; private set; }
+        public string LastDamageId { get; private set; }
+        public bool LastDamageFromPlayer { get; private set; }
+
         PlayerMotor motor;
         PlayerCamera cam;
 
@@ -51,6 +61,7 @@ namespace Wrath.Player
             if (amount <= 0f) return;
 
             LastHitTime = Time.time;
+            Remember(HitKind.Attack, info.Type, info.Source, info.WeaponId, info.FromPlayer);
             Health -= amount;
             HardDamage = Mathf.Min(HardDamage + amount * hardDamageFraction, Mathf.Max(0f, maxHealth - Health));
 
@@ -82,6 +93,7 @@ namespace Wrath.Player
         {
             if (IsDead || GodMode || amount <= 0f) return;
             LastHitTime = Time.time;
+            Remember(HitKind.Direct, DamageType.Environment, null, null, false);
             Health -= amount;
             HardDamage = Mathf.Min(HardDamage + amount * hardDamageFraction, Mathf.Max(0f, maxHealth - Health));
             GameEvents.RaisePlayerDamaged(amount);
@@ -100,6 +112,7 @@ namespace Wrath.Player
         {
             if (IsDead || GodMode) return;
             LastHitTime = Time.time;
+            Remember(HitKind.Instant, DamageType.None, null, null, false);
             GameEvents.RaisePlayerDamaged(Mathf.Max(1f, Health));
             Die();
         }
@@ -122,6 +135,15 @@ namespace Wrath.Player
             HardDamage = 0f;
             if (cam != null) cam.SetDead(false);
             if (motor != null) motor.InputLocked = false;
+        }
+
+        void Remember(HitKind kind, DamageType type, GameObject source, string id, bool fromPlayer)
+        {
+            LastHitKind = kind;
+            LastDamageType = type;
+            LastDamageSource = source;
+            LastDamageId = id;
+            LastDamageFromPlayer = fromPlayer;
         }
 
         void Die()

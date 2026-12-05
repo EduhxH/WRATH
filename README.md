@@ -1,7 +1,4 @@
 
-> **Act IV is mid-rebuild (black-and-white ink Colossus fight).** The new code is written but not compiled or play-tested yet.
-> Read [HANDOFF_ACT4.md](HANDOFF_ACT4.md) first: it lists what is done, what is left and how to finish it.
-
 <p align="center">
   <img src="docs/images/wrath-logo.webp" alt="WRATH" width="640">
 </p>
@@ -17,7 +14,7 @@ A devout human carries the Sword of Eden down the nine circles of hell to kill t
 
 ## Status
 
-Playable prototype of **Acts 1, 2 and 3**, with **Act 4: Up is Down** and the ending written but not played yet: the lobby at the gate of hell, the first arena against the corrupted angel, **THE FIRST FALLEN**, and **Act 3: Run for Your Life**. When the angel loses its first health bar, the floor breaks and the player falls into Act 3: a chase on a night marble path that builds itself ahead of you and collapses behind the angel, up to a temple whose door of light leads to Act 4: an endless pastel sky of white architecture that builds itself, where the angel becomes a colossus you climb. Its death opens a black hole, and the game ends in a quiet valley at sunset while the credits roll. How the levels connect: [docs/INTEGRATION.md](docs/INTEGRATION.md). Act 3 design: [docs/ACT3_RUN_FOR_YOUR_LIFE.md](docs/ACT3_RUN_FOR_YOUR_LIFE.md). Act 4 and ending design: [docs/ACT4_UP_IS_DOWN.md](docs/ACT4_UP_IS_DOWN.md). Where the work stands: [Development log](#development-log).
+Playable prototype of **Acts 1, 2 and 3**, with **Act 4: Up is Down** and the ending compiled but not play-tested yet: the lobby at the gate of hell, the first arena against the corrupted angel, **THE FIRST FALLEN**, and **Act 3: Run for Your Life**. When the angel loses its first health bar, the floor breaks and the player falls into Act 3: a chase on a night marble path that builds itself ahead of you and collapses behind the angel, up to a temple whose door of light leads to Act 4: a black-and-white ink-and-paper spiral around the Seraph Colossus, which you climb to drive the sword into its forehead. Its death opens a black hole, and the game ends in a quiet valley at sunset while the credits roll. How the levels connect: [docs/INTEGRATION.md](docs/INTEGRATION.md). Act 3 design: [docs/ACT3_RUN_FOR_YOUR_LIFE.md](docs/ACT3_RUN_FOR_YOUR_LIFE.md). Act 4 and ending design: [docs/ACT4_UP_IS_DOWN.md](docs/ACT4_UP_IS_DOWN.md). Where the work stands: [Development log](#development-log).
 Code and gameplay are in place. Acts 1 to 4 and the epilogue are built in code with procedural PS1-style textures (no hand-made art yet); the weapons and the angel use the team's models. Music and sound effects are in: the music plays through `Scripts/Core/MusicPlayer.cs` and the effects through `Scripts/Core/Sfx.cs` (see [For the sound designer](#for-the-sound-designer)). Act 3 also synthesizes its own chase sounds (`Scripts/Act3/ChaseAudio.cs`), and Act 4 and the epilogue synthesize theirs (`Scripts/Act4/AbyssSynth.cs`).
 
 ## Getting started (Windows, Linux, macOS)
@@ -52,7 +49,7 @@ The project has no Windows-only code: the importers and assets use portable path
 | Fire / strike | Left mouse | RT |
 | Alt fire (sword: hold = thrust) | Right mouse | LT |
 | Parry | F or middle mouse | RB |
-| Grab / let go (Act 4: walking into the golden runes also grabs; dash and parry are off there) | Shift | RB |
+| Act 4: hold to grab the black fur and climb, release to let go; on the ground with no fur near, slide (dash and parry are off there) | Shift | RB |
 | Switch weapon | 1-4 / mouse wheel | Y |
 | Pause menu / back one level in menus | Esc | Start |
 | Restart (paused, dead or at the end) | R | Select |
@@ -61,17 +58,19 @@ The project has no Windows-only code: the importers and assets use portable path
 
 ## What is in the demo
 
-- **No traditional menu:** the game opens in the lobby, seen from the high walkway with dust in the air, with the "WRATH" title over it and "PRESS ANY KEY". Any key flies the camera into the player's eyes and the game starts. Esc on the title opens the settings.
-  - **Look:** glass buttons with glowing crimson borders (settings and pause). They glow, grow and get a light sweep on focus, and their letters spread and ripple. The "WRATH" title uses fire-gradient letters that flicker and glitch. Screens fade in with staggered buttons, and the menus use a custom cursor.
+- **Title menu:** the game opens in the lobby, seen from the high walkway with dust in the air. A dark vertical banner on the left holds the official WRATH logo (`Resources/UI/WrathLogo.png`, made from `docs/images/wrath-logo.webp`), the "Adapt or Die" tagline and a plain text menu: **Play / Settings / Quit**. Play flies the camera into the player's eyes and the game starts. Esc on the title also opens the settings.
+  - **Font:** the whole game uses the blackletter font **Cloister Black** (`Resources/Fonts/CloisterBlack.ttf`). Blackletter is unreadable in ALL CAPS, so `GothicText` turns upper-case words into title case ("TITLE SCREEN" → "Title Screen", "ADAPT OR DIE" → "Adapt or Die"). Acronyms (WASD, LB, ESC...), Roman numerals and single letters stay as they are. Without the font file the game falls back to Unity's default font and the original casing.
+    - **Get the font:** the `.ttf` is not in the repository (its licence lets the game embed it, but not publish the file, and this repository is public). Download Cloister Black from [1001 Fonts](https://www.1001fonts.com/cloister-black-font.html) and save it as `Assets/_Wrath/Resources/Fonts/CloisterBlack.ttf`; git ignores that folder. Builds made with the file in place include it.
+  - **Look** (`UI/WrathMenu.cs`, art in `UI/GothicArt.cs`): the gothic style of the HUD. The same banner frames every menu (title, settings, pause): worn charcoal, iron edges with a bronze inlay, a crimson rim and embers drifting up inside; it slides in when a menu opens. The logo drops in large and settles with a red flash, then breathes. Screen titles come in like a mission title: spread-out letters close in with a white flash. Menu items slash in from the right, one letter at a time. On focus, a metal plate grows behind the item, with the red gem on its left end, a blade tip on its right and a crimson glow, and the letters spread and brighten. Dividers are a thin metal tube with the gem. The menus use a custom cursor.
   - **Difficulty** (Settings → Game): PILGRIM, PENITENT, DAMNED, WRATH. Each level scales damage taken, healing, and the angel's health, speed and Divine Judgement charge time.
   - **Saves:** the save keeps relics (a claimed relic is back on the sword at the start of the next run), best time, best rank, best style, runs, deaths and play time. `SaveSystem` still has 3 slots, but the menu no longer has a slot screen, so the game uses the active slot (slot 1 by default).
-  - **Settings:** everything applies immediately and is saved.
+  - **Settings:** the banner holds the tabs (moving over a tab shows it), Reset Defaults and Back; the options sit in an iron-framed panel to the right, each row in a dark slot with a glass value bar. Everything applies immediately and is saved.
     - Screen: resolution, window mode, V-Sync, FPS limit, FOV, render scale/pixels.
     - Lighting: brightness, bloom, shadows, fog, vignette.
     - Controls: mouse and gamepad sensitivity, invert Y.
     - Audio: volumes, stored for the future audio system.
     - Game: difficulty, screen shake, gore, subtitles.
-  - **Pause menu:** Resume, Settings, Restart, Title Screen.
+  - **Pause menu:** the banner with "Paused" and Resume, Settings, Restart, Title Screen; the frozen game stays visible on the right.
 - **The acts** are built in code when the scene opens: `LobbyBuilder.cs` (Act 1) and `SanctuaryBuilder.cs` (Act 2), with the kit in `Level1_2_Core/Scripts/Kit/`:
   - `ProcTex.cs` draws the textures (ashlar, flagstones, mossy stone, bark, carved bands, veined marble, glazed tiles, water, waterfall, leaves, grass, vines, banners, feathers);
   - `LevelKit.cs` builds world-scale UV boxes and cylinders (so textures never stretch), fluted columns, real round arches and archivolts, two-sided plants, light shafts, particles and lights.
@@ -101,14 +100,24 @@ The project has no Windows-only code: the importers and assets use portable path
     - Act 3 loads in the background while you fall. At 30 m down you reach `Trigger_To_Level3` and arrive at Act 3's `Spawn_Start`, running forward, with the same health and weapon (`Shared/Scripts/LevelHandoff.cs`).
   - **Restart (R):** once you have entered the arena it restarts straight into the fight, armed; before that it restarts in the lobby.
 - **Sky:** an animated hell sky (`Shaders/HellSky.shader`): fire-lit clouds, a black eclipse with a burning corona, embers and lightning. Acts 1 and 2 don't use it (each has its own fog colour); it is kept for later circles.
-- **HUD:**
-  - Boss bar: a pixel-art frame drawn in code (`UI/BossBar.cs`). Phase 1 uses bone with a winged halo. When the halo cracks it turns into dark iron with horned skulls.
-    - The bar is animated: it drops in and fills up, and blood flows inside it with a passing sheen.
-    - Hits shake it and knock chips off, and the lost part drains slowly.
-    - The skull eyes and gems pulse, and below 25% the bar beats like a heart.
-    - When the boss dies, the frame cracks and falls.
+- **HUD** (`UI/WrathHUD.cs`; art drawn in code by `UI/GothicArt.cs`), laid out like the HUDs of stylish action games, with WRATH's own art:
+  - Top-left, the player: an emblem (an iron cross with red orbs, bronze claws, a riveted ring and a faceted red gem) with two metal tubes ending in blade tips.
+    - Health: 10 green glass cells (10% each). Damage flashes the hit cells white and leaves an orange tail that holds and drains; hard damage darkens the cells at the end. Healing sends a glint across. Below 30% the cells and the gem pulse red.
+    - Stamina: one gold cell per dash charge; a charging cell is dim and flashes when it is ready. Act 4 hides it (no dash there).
+    - Relics: a row of 9 iron claws; a flame in the relic's colour lights up in a claw for each relic on the sword, and bursts when a new one arrives.
+    - The HUD comes in animated: the emblem spins in, the tubes extend and the cells light up one by one. Hits shake the panel and flash the gem.
+  - Top-right, style: the style score with a gem (it counts up), the rank letter in huge blackletter that fills from the bottom with the style meter, the rank word underneath and the bonus feed. Ranking up slams the new letter in (big, tilted, white, with a shake); ranking down shrinks it back in; losing the rank fades it out. The rank word and new bonus lines slash in from the right.
+  - Bottom, the boss bar (`UI/BossBar.cs`), in pixel art drawn by `GothicArt.BossFrame`: a ram skull inside a curled horn, a red glass bulb, a sleeve bound with dark cords and dangling tendrils, then a long glass tube with a dark end cap. The health is the red liquid in the tube, moving in art-pixel steps, with bubbles drifting in it and a bright edge. The boss name sits above in blackletter and slashes in. The bar rises in and fills; hits shake it, flash the liquid white and splash drops at the edge, and the lost part stays as a lighter tail that drains away. Below 25% the bulb and the skull's eye beat like a heart. The phase change flashes and turns the liquid violet (the eye glows), and when the boss dies the glass shatters and the bar falls.
+  - Mission titles ("Circle I / Limbo", "Act III"...): the letters close in with a white flash, a line of light opens under them and the subtitle slashes in.
   - Weapon corner: the current weapon appears bottom-right as a silhouette, like ULTRAKILL. It's a snapshot of its 3D model, so new weapons get an icon automatically.
-  - Animated letters on the title messages and on the death screen.
+- **Death screen** (`UI/DeathScreen.cs`, lines in `UI/DeathLines.cs`, sound in `Core/DeathSynth.cs`), in Acts 2 and 3 (Act 4 has no death: a fall takes you back to the last checkpoint):
+  - After a second of slow motion the screen cuts to black, the world freezes and its sounds stop.
+  - The player's soul appears in the middle: a pixel-art ember that beats like a heart and sheds sparks. It trembles, cracks and shatters into falling shards. A tiny ember stays behind, glowing.
+  - Lines are typed letter by letter, with a voice blip per letter. They depend on the act and on what killed you (feathers, pillars of light, the dash, Divine Judgement, the Husks, your own rocket, falling, being caught in Act 3, the colossus in Act 4), sometimes count your deaths, and always end on "ADAPT... OR DIE.". The first death of a session gets two lines; later deaths get one.
+  - Somber music plays from the cut to the end: "Embers", an original loop synthesized in code.
+  - Then **RISE AGAIN** (the shards fly back, the ember flares white and the level restarts) or **TITLE SCREEN**.
+  - Controls: R restarts and Esc goes to the title at any moment. Enter, Space, a click or A skip ahead, and arrows or W / S pick the option.
+  - To change the text, edit the lists in `DeathLines.cs`.
 - **Movement:** fast running, dash, slide, a slam with bounce and shockwave, wall jumps, momentum-keeping jumps and Quake-style air control.
 - **Health:** enemy blood heals you when you are close, and parries heal too. Part of the damage you take is "hard damage", which blocks healing for a few seconds. Run from the fight and you don't heal: ADAPT OR DIE.
 - **Weapons:**
@@ -152,17 +161,11 @@ A night chase on a marble path that **builds itself while you run**, across a va
 
 ## Act IV: Up is Down
 
-Through the temple door you fall into an endless pastel sky of white architecture: cream slabs and pillars with ink outlines, stairs to nowhere, and spirals of dark red and petrol blue blocks with cyan cracks. The world **builds itself around you**, and falling is never the end: a platform assembles under you. The angel pulls hundreds of blocks out of the sky and becomes the **Colossal Seraph** (about 56 m, six wings). Reflect the Sword of Eden's light into its eyes and it dives and plants a wing as a ramp: run up, grab the golden runes and drive the sword into its **three Sigils** while it tries to shake you off. Its death opens a **black hole** that swallows everything, and you wake up in a quiet valley at sunset.
+The final fight, in **ink and paper** (pure black and white). You climb a spiral of white slabs around the **Seraph Colossus**, a living inverted cathedral, while its hand **sweeps** the slab (jump) and **slams** (leave the ink shadow). Mid-spiral it grabs the closed corridor and **flips it upside down** (hold Shift). At the top it lays its hand on the slab: climb the black fur of its forearm (hold Shift), hold on while it **turns the arm over**, get lifted to its face, hit **SPACE** in slow motion to leap and drive the Sword of Eden into its forehead, then **mash the right mouse button**. Death is only by falling, with quick respawns at checkpoints (C0-C4 on the slabs, C5 on the raised arm). Its death opens a **black hole**, and you wake up in a valley at sunset with a PS2 look (Bayer dither and 5-bit colour, spherical-harmonics ambient, sun shafts between the trees).
 
-- **Play it:** **WRATH → Criar Ato 4 (Up is Down)** (Build Act 4) builds `Scenes/WRATH_Act4_UpIsDown.unity`, and the epilogue scene if it is missing, and adds them to the build list. **WRATH → Jogar Ato 4** (Play Act 4) opens it and presses Play. On the `Act4Director`: **Skip Intro** starts on the plaza with the colossus already formed, **Debug Start Sigil** (0-2) starts at a Sigil, **Debug Ending** jumps to the black hole. **WRATH → Jogar Epílogo** plays the valley on its own.
-- **How it plays:**
-  - Walk to an edge and look out: after 0.7 s a bridge unfolds where you look. Fall off and a rescue island assembles under you, then carries you back up.
-  - Hold the right mouse button (LT) to raise the sword: its light is a compass that brightens as you aim at the current target and chimes when it locks on. Hold it on the colossus's eyes for 1.2 s and it dives and plants a wing as a ramp for about 4 s.
-  - Walk into the golden runes to grab them (or press Shift / RB), and press it again to let go. The stamina ring drains slowly while you hang and a little faster during a shake. A groan warns you first, and if you are standing on the colossus you grab the nearest runes. Cream plates are rest spots, and a shake can't throw you off them. If you fall off while it flies, you are brought back to the last cream plate. There is no dash in Act 4.
-  - Hold the left mouse button (RT) to charge and release to stab, also while hanging: two full stabs break a Sigil. Sigil I, next to the rune lane, freezes a wing into a bridge. Sigil II is down a stair of four cream plates behind its back, and breaking it opens the way up to the crown and Sigil III. Each broken Sigil is a checkpoint (R restarts from the last one). The pacing is tuned for a 5-minute demo (`Act4Tuning`).
-- **The ending:** slow motion, an implosion, a black sphere with a white-gold accretion disk and gravitational lensing, a spiral pull, the sound distorting into silence and a white flash. The epilogue, loaded in the background, wakes you in a green valley between a dirt path and a stream: no weapons, no HUD, just water, breeze and birds, and the credits roll while you walk. Esc after the credits returns to the title.
-- **Look:** Act 4 follows its reference art (white and cream architecture with ink outlines, a peach-to-cyan sky that is also the fog); the valley is golden hour with a lens flare. Everything is generated in code in the same PS1 style, with new URP shaders in `Shaders/` (`AbyssBlock`, `AbyssSky`, `BlackHoleDisk`, `BlackHoleLens`, `Valley*`, `StreamWater`).
-- **Design, art guide and checklist:** [docs/ACT4_UP_IS_DOWN.md](docs/ACT4_UP_IS_DOWN.md) (in Portuguese) has the level flow, every tuning number, the shader and art-direction guide, the assembly checklist and the known risks.
+- **Play it:** **WRATH → Jogar Ato 4**. On the `Act4Director`: **Skip Intro** starts on the first slab, **Debug Start** jumps to a checkpoint, the raised arm (QTE), the impale or the ending.
+- **Status:** the code compiles (`dotnet build` on copies of the Unity project files, 0 errors) and the shaders compile with FXC, but nobody has played it in the editor yet: the numbers were worked out on paper.
+- **Design, controls, architecture and what to tune:** [docs/ACT4_UP_IS_DOWN.md](docs/ACT4_UP_IS_DOWN.md) (in Portuguese).
 
 ## Protagonist knight (work in progress)
 
@@ -202,10 +205,10 @@ Assets/_Wrath/          the base game, used by every level:
   Scripts/      Core (input, damage, events, time, game session, music), Player, Weapons, Combat,
                 Enemies, Gore, Style, UI (HUD built in code), Quake (.mdl animation),
                 Act3 (Run for Your Life: path, obstacles, angel pursuit, temple exit),
-                Act4 (Up is Down: block world, colossus, climbing, sword, black hole),
+                Act4 (Up is Down: spiral, colossus, climbing, corridor, QTE, black hole),
                 Epilogue (the valley at sunset: builder, credits, ambience, lens flare)
-  Shaders/      HellSky (arena sky), TempleNight (Act 3 night sky), Abyss* and BlackHole* (Act 4),
-                Valley* and StreamWater (epilogue)
+  Shaders/      HellSky (arena sky), TempleNight (Act 3 night sky), Abyss*, Ink* and BlackHole* (Act 4),
+                Valley*, StreamWater and PS2Dither (epilogue)
   Editor/       WRATH menu: scene and prefab builders (arena, Act 3, Act 4 and epilogue), plus importers for .glb (glTF) and .mdl (Quake 1)
   Scenes/       WRATH_Act3_RunForYourLife.unity (Act 3); WRATH_Act4_UpIsDown.unity and
                 WRATH_Epilogue_Valley.unity once built from the WRATH menu
@@ -229,9 +232,9 @@ docs/           INTEGRATION.md (contract between the levels), the Act 3 and Act 
 - **Menus, settings and saves:**
   - The menus are built in code: `UI/WrathMenu.cs`, camera in `UI/MenuCamera.cs`.
   - The lobby (x = 1000) and the sanctuary (x = 2000) are built in code by `Level1_2_Core/Scripts/Level12World.cs`.
-  - `UI/UIKit.cs` holds the palette (bone, crimson, ember), the procedural glass sprites, the `GlowButton` and the `AnimatedText` letter effect. `AnimatedText` must sit before any `Outline`/`Shadow` on a text; `UIKit.Animate(text)` handles that.
-  - `UI/HudArt.cs` draws the boss-bar frames pixel by pixel and makes the weapon icons.
-  - `GameDirector` is the game session in every level: HUD, title screen, pause, death, restart and saves. Each level's flow is its own script: `Level12Flow` for Acts 1-2.
+  - `UI/UIKit.cs` holds the palette (bone, crimson, ember), the game font (`UIKit.Font`, `GothicText` and the casing rules in `UIKit.Smart`), procedural sprites (glow, soft dot, menu banner...), the gothic `BannerButton` used by the menus, `Glass` (now the iron-framed panel) and the `AnimatedText` letter effect with the action-game entrances `UIKit.SlashIn` and `UIKit.TitleIn`. `AnimatedText` must sit before any `Outline`/`Shadow` on a text; `UIKit.Animate(text)` handles that. Every text made through `UIKit.Text` (or the HUD's `Txt`) gets the gothic font.
+  - `UI/GothicArt.cs` paints the gothic art in code: the emblem, the metal tube, the blade tip, the glass cells, the claws and flames, the gem, the iron panel frame and the banner trim. `UI/HudArt.cs` makes the weapon icons.
+  - `GameDirector` is the game session in every level: HUD, title screen, pause, death, restart and saves. Each level's flow is its own script: `Level12Flow` for Acts 1-2. On death, the directors of Acts 1-2 and 3 (`GameDirector`, `Act3Director`) call `WrathHUD.ShowDeath(DeathContext.For(player, act), this)`; the death screen calls back `Restart()` or `ReturnToMenu()`. `PlayerHealth` remembers the last hit (`LastHitKind`, `LastDamageId`...) so the lines can name the cause.
   - Settings live in `Core/GameSettings.cs`. Call `GameSettings.Apply()` after changing them. They are stored in `<persistentDataPath>/settings.json`.
   - Difficulty multipliers are in `Difficulty`, in the same file.
   - Saves live in `Core/SaveSystem.cs`, stored as `<persistentDataPath>/saves/slot_N.json`. On Linux that is `~/.config/unity3d/<company>/<product>/`.
@@ -291,7 +294,9 @@ The Mirror Water transition borrows existing sounds for now: `player/heartbeat_l
 
 Act 3 has its own audio on top of that: `Scripts/Act3/ChaseAudio.cs` plays the industrial track and the thunder, and `ChaseSynth.cs` synthesizes the chase sound effects (stone, wind, the angel's scream).
 
-Act 4 and the epilogue synthesize all their sounds in code (`Scripts/Act4/AbyssSynth.cs`): the blocks and their glass chimes, the colossus, the shakes, the sword beam and the black hole, and in the valley the stream, the breeze and three birdcalls (played by `Scripts/Epilogue/EpilogueAmbience.cs`). The epilogue has no music. To use recorded sounds instead, return your `AudioClip` from `AbyssSynth.Get`, `Chime` or the loop properties.
+The death screen synthesizes its own audio (`Scripts/Core/DeathSynth.cs`): the "Embers" loop (D minor, 72 BPM, 8 bars: organ chords, bass, a music-box melody with echo and a low bell every 2 bars), the per-letter voice blips, and the crack, shatter and re-ignite effects. It plays `ui/ui_death_screen` at the cut to black. Everything is rendered on a worker thread when a level opens. To use recorded files instead, return your `AudioClip` from `DeathSynth.Get`, `Voice` or `MusicClip`.
+
+Act 4 and the epilogue synthesize all their sounds in code (`Scripts/Act4/AbyssSynth.cs`): the blocks and their glass chimes, the colossus, its attacks, the sword and the black hole, and in the valley the stream, the breeze and three birdcalls (played by `Scripts/Epilogue/EpilogueAmbience.cs`). The epilogue has no music. To use recorded sounds instead, return your `AudioClip` from `AbyssSynth.Get`, `Chime` or the loop properties.
 
 - **Where:** `Assets/_Wrath/Resources/Audio/<category>/`. Categories: `player`, `weapons`, `enemies`, `boss`, `gore`, `ui`, `music`, `ambience`.
 - **Names:** lowercase with underscores, no spaces or accents. Linux is case-sensitive. Number the variations: `husk_growl_01.wav`, `husk_growl_02.wav`.
@@ -331,7 +336,7 @@ Act 4 and the epilogue synthesize all their sounds in code (`Scripts/Act4/AbyssS
 | `enemies/` | `husk_growl` ×2, `husk_windup`, `husk_lunge`, `husk_death` ×2 | `HuskEnemy` |
 | `boss/` | `angel_voice` ×3, `angel_feather_volley`, `angel_pillar_charge`, `angel_pillar_mark`, `angel_pillar_strike`, `angel_dash_charge`, `angel_dash_aim`, `angel_dash_fire`, `angel_sword_swing` ×2, `angel_shockwave`, `angel_halo_nova_charge`, `angel_halo_nova`, `angel_judgement_charge`, `angel_judgement_shatter`, `angel_judgement_blast`, `angel_summon`, `angel_teleport`, `angel_halo_cracks`, `angel_death` | `FallenAngelBoss`, `JudgementPillar`, `JudgementCrystal` |
 | `gore/` | `blood_spray` ×2, `gib_burst`, `gib_bounce` ×3 | `GoreSystem`, `Gib` |
-| `ui/` | `ui_hitmarker`, `ui_kill`, `ui_rank_up`, `ui_adapted`, `ui_title_card`, `ui_pause`, `ui_death_screen` | `GameAudio` (created by `GameDirector`), `StyleMeter`, `GameDirector`, the EFFECTS slider |
+| `ui/` | `ui_hitmarker`, `ui_kill`, `ui_rank_up`, `ui_adapted`, `ui_title_card`, `ui_pause`, `ui_death_screen` | `GameAudio` (created by `GameDirector`), `StyleMeter`, `GameDirector`, `DeathScreen` (`ui_death_screen` at the cut to black), the EFFECTS slider |
 | `ambience/` | `limbo_ambience` (loop), `fire_crackle` (loop, on every brazier), `thunder_near`, `thunder_far` | `GameAudio`, `HellSky` (thunder after each lightning flash) |
 
 ### Voice lines
@@ -365,6 +370,37 @@ Planned: recorded pain groans layered into the climax of the industrial track (b
 ## Development log
 
 Newest first: what changed, what is half done and what comes next, so anyone can pick the work up.
+
+### 2026-12-05 (night): gothic HUD and menus, blackletter font, official logo
+
+- **Done**
+  - **Font:** Cloister Black (1001Fonts, "Free For Commercial Use" licence) for every text in the game, with title case instead of ALL CAPS (`GothicText`).
+  - **HUD:** rebuilt in the layout of stylish action games: emblem, green glass health cells, gold stamina cells and relic claws top-left; the big filling rank letter, score and feed top-right; the boss bar at the bottom, redrawn afterwards as a pixel-art glass tube with a ram skull (from a reference image the user picked; redrawn in code, not copied). All the art is drawn in code (`UI/GothicArt.cs`), not taken from any other game. The slanted bars from the evening entry are gone (`HudShapes.cs` was deleted).
+  - **Text animations:** `AnimatedText` gained slide, stretch, white-flash and spread entrances (`UIKit.SlashIn`, `UIKit.TitleIn`), used by mission titles, the rank word, the bonus feed, the boss name, menu titles and menu items.
+  - **Menus:** the official logo on the title screen; buttons with a metal plate, the gem and a blade tip on focus; iron-framed panels and iron banner edges.
+- **Not tested in Play mode yet:** it compiles; the art was checked in a mock-up rendered outside Unity.
+- **Licence note:** the font licence allows embedding it in the game but not publishing the font file itself, and the repository is public, so the `.ttf` stays out of git (`.gitignore`).
+- **After pulling:** download the font (see *Get the font* under the title menu), or the game shows Unity's default font.
+- **Next:** check readability of the blackletter at small sizes (settings rows, hints) and the HUD layout next to the Act 3 tracker and the Act 4 HUD.
+
+### 2026-12-05 (evening): new HUD, banner menus and a death screen
+
+- **Done**
+  - **HUD:** the health panel and the boss bar were redrawn in a slanted, glowing style (replaced later the same day by the gothic HUD above). The old pixel-art boss frames were removed from `HudArt`.
+  - **Menus:** the title, settings and pause menus now sit in a dark banner on the left. The title has PLAY / SETTINGS / QUIT, so "press any key" is gone: `WrathMenu.OpenTitle(onPlay)` receives what PLAY does.
+  - **Death screen:** cut to black, the ember soul cracks and shatters, typed lines with a voice, the "Embers" music, then RISE AGAIN / TITLE SCREEN. It replaces the old "ADAPT OR DIE" overlay in Acts 2 and 3 (Act 4 and the epilogue have no death).
+- **Not tested in Play mode yet:** the scripts compile, but nobody has seen the new HUD, the menus or the death screen in the editor yet. Check them in Acts 2, 3 and 4 (Act 4 only has the HUD and the boss bar).
+- **Next:** check the layout in 16:9, 16:10 and 21:9 and how loud the death music and voice are next to the game's mix.
+- **After pulling:** nothing to rebuild; everything is built in code. Shared scripts that changed: `PlayerHealth.cs`, `GameDirector.cs`, `Act3Director.cs`, `WrathHUD.cs`, `WrathMenu.cs`, `UIKit.cs`, `BossBar.cs`, `HudArt.cs` (plus the new `GothicArt.cs`, the font and the logo from the entry above).
+
+### 2026-12-05 (evening): Act 4 ink rebuild compiles, PS2 epilogue
+
+- **Done**
+  - **Compiles:** the only compile error of the ink rebuild was in `ShellFur.cs`; the game and editor assemblies now build with 0 errors. The Act 4 shaders (`AbyssBlock`, `InkSurface`, `InkFur`) and the valley shaders compile with FXC (Unity's `D3DCompiler_47`). The scene builder and `WRATH_Act4_PostFX.asset` match the runtime ink grade.
+  - **Review fixes:** no ledges around the corridor (you could walk around Phase 2), no R respawn once the sword is in, the arm-turn event fires once, ShakeOff can't get stuck, the hand no longer jumps after a fall.
+  - **PS2 epilogue:** `Shaders/PS2Dither.hlsl` (Bayer 4×4 + 5 bits per channel, in sRGB) at the end of every valley shader; spherical-harmonics ambient (`ValleyBuilder.UploadAmbientSH`, `ambientSunGlow`); additive sun shafts from the tree crowns (`ValleyShaft.shader`, `ValleyBuilder.BuildShafts`, `sunShafts`).
+- **Not tested in Play mode yet.**
+- **Next:** play each phase with **Debug Start** and tune with the table in [docs/ACT4_UP_IS_DOWN.md](docs/ACT4_UP_IS_DOWN.md#4-afinar-no-unity); look at the valley and adjust the shafts and the SH glow by eye; time Act 4 (2-3 minutes).
 
 ### 2026-12-05 (later): Act 4 climbing made demo-friendly
 
@@ -439,7 +475,7 @@ The game is shown in a 5-minute slot, so Act 4 has to play in about 2-3 minutes,
 - [x] Act 1 guide light, sword abilities panel, and the mirror reflection with the hand that pulls you under
 - [x] Act 3: Run for Your Life (chase level, ends at the door of light to Act 4)
 - [ ] Dedicated sounds for the Mirror Water transition (see [For the sound designer](#for-the-sound-designer))
-- [x] Act 4: Up is Down (a sky of white blocks that builds itself, the Colossal Seraph climb, the black-hole ending); written, not play-tested yet
+- [x] Act 4: Up is Down (ink-and-paper spiral, the Seraph Colossus climb and impale, the black-hole ending); compiles, not play-tested yet
 - [x] Epilogue: wake up in a valley at sunset and walk while the credits roll
 - [ ] Hand-made art for the lobby and the sanctuary (the procedural textures and geometry stand in for now)
 - [ ] Circles II-IX: one level, fallen angel and relic each (`Bloodthirst` and `Wrathfire` are already coded)
@@ -455,6 +491,7 @@ The game is shown in a 5-minute slot, so Act 4 has to play in about 2-3 minutes,
 
 ## Credits
 
+- **Cloister Black** font by Dieter Steffmann, from [1001 Fonts](https://www.1001fonts.com/cloister-black-font.html), under the 1001Fonts Free For Commercial Use licence: it may be embedded in the game, but the font file may not be redistributed or sold on its own.
 - **LibreQuake project:** viewmodel and gib models, palette (BSD-3-Clause). See `Assets/_Wrath/ThirdParty/LibreQuake/COPYING` and `ATTRIBUTION.txt`. Credit "LibreQuake project" in the game. Their GPL QuakeC code was not used.
 - **Music and thunder:** made by the team in LMMS and with Python scripts (`ArtSource/music/`). The drum and percussion one-shots come from the sample library bundled with LMMS; check their license before a public release.
 - **Sound effects:** the core ones are CC0 recordings from [Freesound](https://freesound.org); the list of files and authors is in `ArtSource/sfx/CREDITS.md`. The rest are synthesized by the team in Python (`ArtSource/sfx/`).

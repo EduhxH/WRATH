@@ -132,10 +132,10 @@ namespace Wrath.Act4
             forcedAt = forcedAt < 0f ? at : Mathf.Min(forcedAt, at);
         }
 
-        /// <summary>Volta ao checkpoint agora (tecla de reiniciar), com o mesmo fade.</summary>
+        /// <summary>Volta ao checkpoint agora (tecla de reiniciar), com o mesmo fade. Não com a espada já cravada.</summary>
         public void RespawnNow()
         {
-            if (!Bind() || Respawning) return;
+            if (!Bind() || Respawning || (qte != null && qte.Committed)) return;
             Die();
         }
 
