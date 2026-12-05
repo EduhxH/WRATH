@@ -47,6 +47,13 @@ LINES = {
     'angel_laughing':    ('angel_lines', 50.4, 'demon', None),
     'angel_blind':       ('angel_lines', 57.3, 'demon', None),
     'angel_nine':        ('angel_lines', 60.2, 'angel', None),
+    # Act 2: the tongue of angels (an invented language; the subtitles are Greek letters)
+    'tongue_calm_01':    ('angel_tongue', 0.0, 'angel', None),     # Aeshar-im... vel toh-aar nesh-ael. Ombrah... sel-aun.
+    'tongue_calm_02':    ('angel_tongue', 7.2, 'angel', None),     # Ommanei... tharesh val-ae... dohr-im ash-aal.
+    'tongue_rage_01':    ('angel_tongue', 12.0, 'demon', None),    # Nah-esh! Varr-ak tohm... ESH-KALAR!
+    'tongue_rage_02':    ('angel_tongue', 16.45, 'demon', None),   # Ul-maresh vaek... dohr... KHA-ZAEL!
+    'tongue_judgement':  ('angel_tongue', 20.65, 'demon', None),   # Sar-avim... lu-teth oruun... DAAL-ESH!
+    'tongue_summon':     ('angel_tongue', 25.4, 'demon', None),    # Khol-umah, vesh kerat... ahn-ruul!
 }
 # starts of lines that were cut from the game: they still end the line before them in the take
 BOUNDS = {'guide_lines': [6.2, 10.3, 12.7, 18.7, 24.4, 30.6], 'angel_lines': [47.1]}
