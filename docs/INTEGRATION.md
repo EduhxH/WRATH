@@ -99,3 +99,18 @@ Enquanto a tua cena não estiver no Build Profile, o jogo usa a `Level3_Stub` pa
 ## Ato 3 → Ato 4
 
 A porta do templo é a saída: a sala de luz, a tela fica branca, a câmera gira 180° (ou mais 90° se o jogador já estava de cabeça para baixo) e aparece o card **ACT IV — UP IS DOWN**. Se a build tiver uma cena chamada **`WRATH_Act4_UpIsDown`**, ela é carregada (`Act3Director.Act4Scene`); senão, o jogo volta ao título.
+
+- A cena é criada por **WRATH > Criar Ato 4 (Up is Down)**, que também a põe no fim das Build Settings.
+- Só a vida passa: antes de trocar de cena, o `Act3Director` chama `LevelHandoff.StashPlayer`, e o `Act4Director` lê com `LevelHandoff.TakeStashedPlayer` (no mínimo metade da vida, dano duro até 25%). A arma decide-a o Ato 4: só a Espada do Éden.
+- O Ato 4 começa sempre com a queda pelo céu até à praça (o `Spawn_Start` da cena marca a praça). Como o Ato 3 já mostrou o card, o Ato 4 não o repete.
+- Abrir o Ato 4 diretamente no editor também funciona: vida cheia e com o card.
+
+## Ato 4 → Epílogo
+
+Partido o terceiro Sigilo, começa o buraco negro (`BlackHoleEndingSequence`, ~12 s). No primeiro quadro, `Act4Director.LoadEpilogueAsync` começa a carregar em segundo plano a cena **`WRATH_Epilogue_Valley`** (procurada pelo nome nas Build Settings), sem a ativar.
+
+- No ecrã preto final, a cena é ativada. O fim do Ato 4 deixa `AudioListener.volume` a zero; o `EpilogueDirector` repõe-no pelas Configurações (`GameSettings.Apply`) e o som do vale sobe enquanto o jogador acorda.
+- Nada passa para o epílogo: sem armas, sem HUD, sem dano. O jogador acorda no ponto que o `ValleyBuilder` calcula (entre o trilho e o riacho); o `Spawn_Start` da cena é criado nesse mesmo ponto.
+- Sem o epílogo na build, aparece **THE END** e o jogo volta ao título.
+- Depois dos créditos, **Esc** volta ao título (`EpilogueDirector.menuScenePath`, a `Level1_2`).
+- A cena é criada por **WRATH > Criar Epílogo (Vale)** (o **Criar Ato 4** também a cria, se faltar). Guia completo, números e checklist: `docs/ACT4_UP_IS_DOWN.md`.

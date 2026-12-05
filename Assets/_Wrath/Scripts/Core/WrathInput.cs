@@ -101,6 +101,13 @@ namespace Wrath.Core
         /// <summary>Segurar para olhar para trás (Q / R3). Usado na perseguição do Ato 3.</summary>
         public static bool LookBackHeld => GameplayEnabled && (Held(K?.qKey) || Held(G?.rightStickButton));
 
+        /// <summary>
+        /// Agarrar (segurar): Shift esquerdo / RB. Só o Ato 4 usa (escalar o Colosso); lá o dash e o parry ficam
+        /// desligados, então as teclas não brigam.
+        /// </summary>
+        public static bool GrabHeld => GameplayEnabled && (Held(K?.leftShiftKey) || Held(G?.rightShoulder));
+        public static bool GrabPressed => GameplayEnabled && (Pressed(K?.leftShiftKey) || Pressed(G?.rightShoulder));
+
         /// <summary>Slot de arma escolhido neste frame (0..3) ou -1.</summary>
         public static int WeaponSlotPressed
         {

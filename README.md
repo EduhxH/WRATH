@@ -13,8 +13,8 @@ A devout human carries the Sword of Eden down the nine circles of hell to kill t
 
 ## Status
 
-Playable prototype of **Acts 1, 2 and 3**: the lobby at the gate of hell, the first arena against the corrupted angel, **THE FIRST FALLEN**, and **Act 3: Run for Your Life**. When the angel loses its first health bar, the floor breaks and the player falls into Act 3: a chase on a night marble path that builds itself ahead of you and collapses behind the angel, up to a temple whose door of light leads to Act 4. How the levels connect: [docs/INTEGRATION.md](docs/INTEGRATION.md). Act 3 design: [docs/ACT3_RUN_FOR_YOUR_LIFE.md](docs/ACT3_RUN_FOR_YOUR_LIFE.md). Where the work stands: [Development log](#development-log).
-Code and gameplay are in place. Acts 1 to 3 are built in code with procedural PS1-style textures (no hand-made art yet); the weapons and the angel use the team's models. Music and sound effects are in: the music plays through `Scripts/Core/MusicPlayer.cs` and the effects through `Scripts/Core/Sfx.cs` (see [For the sound designer](#for-the-sound-designer)). Act 3 also synthesizes its own chase sounds (`Scripts/Act3/ChaseAudio.cs`).
+Playable prototype of **Acts 1, 2 and 3**, with **Act 4: Up is Down** and the ending written but not played yet: the lobby at the gate of hell, the first arena against the corrupted angel, **THE FIRST FALLEN**, and **Act 3: Run for Your Life**. When the angel loses its first health bar, the floor breaks and the player falls into Act 3: a chase on a night marble path that builds itself ahead of you and collapses behind the angel, up to a temple whose door of light leads to Act 4: an endless pastel sky of white architecture that builds itself, where the angel becomes a colossus you climb. Its death opens a black hole, and the game ends in a quiet valley at sunset while the credits roll. How the levels connect: [docs/INTEGRATION.md](docs/INTEGRATION.md). Act 3 design: [docs/ACT3_RUN_FOR_YOUR_LIFE.md](docs/ACT3_RUN_FOR_YOUR_LIFE.md). Act 4 and ending design: [docs/ACT4_UP_IS_DOWN.md](docs/ACT4_UP_IS_DOWN.md). Where the work stands: [Development log](#development-log).
+Code and gameplay are in place. Acts 1 to 4 and the epilogue are built in code with procedural PS1-style textures (no hand-made art yet); the weapons and the angel use the team's models. Music and sound effects are in: the music plays through `Scripts/Core/MusicPlayer.cs` and the effects through `Scripts/Core/Sfx.cs` (see [For the sound designer](#for-the-sound-designer)). Act 3 also synthesizes its own chase sounds (`Scripts/Act3/ChaseAudio.cs`), and Act 4 and the epilogue synthesize theirs (`Scripts/Act4/AbyssSynth.cs`).
 
 ## Getting started (Windows, Linux, macOS)
 
@@ -35,7 +35,7 @@ Code and gameplay are in place. Acts 1 to 3 are built in code with procedural PS
 
 The project has no Windows-only code: the importers and assets use portable paths, with the same letter case as on disk. So far it has only been run on Windows.
 
-**Making a build:** File → Build Profiles → pick Windows/Linux/macOS → Build. `Level1_2` is first in the scene list, then `Level3_Stub` (the Act 3 test scene, until the real one is added as `Level3_Backrooms`).
+**Making a build:** File → Build Profiles → pick Windows/Linux/macOS → Build. `Level1_2` is first in the scene list (the title). The **WRATH → Criar Ato 3** and **Criar Ato 4** menus add the Act 3, Act 4 and epilogue scenes to the end of the list; `Level3_Stub` stays as the Act 3 test scene.
 
 ## Controls
 
@@ -48,6 +48,7 @@ The project has no Windows-only code: the importers and assets use portable path
 | Fire / strike | Left mouse | RT |
 | Alt fire (sword: hold = thrust) | Right mouse | LT |
 | Parry | F or middle mouse | RB |
+| Grab (Act 4: hold to climb the colossus; dash and parry are off there) | Shift | RB |
 | Switch weapon | 1-4 / mouse wheel | Y |
 | Pause menu / back one level in menus | Esc | Start |
 | Restart (paused, dead or at the end) | R | Select |
@@ -145,6 +146,20 @@ A night chase on a marble path that **builds itself while you run**, across a va
 - **Look:** night with divine light. Starry sky, the moon behind you, silver fog and a near-monochrome image; gold shows up only on holy things (the joints of the assembling slabs, the seals, the temple) and danger is ember red, the angel's color. Everything is generated in code, in the same PS1 style as the rest of the game.
 - **Design and math:** [docs/ACT3_RUN_FOR_YOUR_LIFE.md](docs/ACT3_RUN_FOR_YOUR_LIFE.md) (in Portuguese) has the level flow, timings, obstacle patterns, rubber-band formulas, lighting and a map of the code.
 
+## Act IV: Up is Down
+
+Through the temple door you fall into an endless pastel sky of white architecture: cream slabs and pillars with ink outlines, stairs to nowhere, and spirals of dark red and petrol blue blocks with cyan cracks. The world **builds itself around you**, and falling is never the end: a platform assembles under you. The angel pulls hundreds of blocks out of the sky and becomes the **Colossal Seraph** (about 56 m, six wings). Reflect the Sword of Eden's light into its eyes and it dives and plants a wing as a ramp: run up, grab the golden runes and drive the sword into its **three Sigils** while it tries to shake you off. Its death opens a **black hole** that swallows everything, and you wake up in a quiet valley at sunset.
+
+- **Play it:** **WRATH → Criar Ato 4 (Up is Down)** (Build Act 4) builds `Scenes/WRATH_Act4_UpIsDown.unity`, and the epilogue scene if it is missing, and adds them to the build list. **WRATH → Jogar Ato 4** (Play Act 4) opens it and presses Play. On the `Act4Director`: **Skip Intro** starts on the plaza with the colossus already formed, **Debug Start Sigil** (0-2) starts at a Sigil, **Debug Ending** jumps to the black hole. **WRATH → Jogar Epílogo** plays the valley on its own.
+- **How it plays:**
+  - Walk to an edge and look out: after 0.7 s a bridge unfolds where you look. Fall off and a rescue island assembles under you, then carries you back up.
+  - Hold the right mouse button (LT) to raise the sword: its light is a compass that brightens as you aim at the current target and chimes when it locks on. Hold it on the colossus's eyes for 1.2 s and it dives and plants a wing as a ramp for about 4 s.
+  - Hold Shift (RB) to grab the golden runes. The stamina ring drains slowly while you hang and fast during a shake (a groan warns you first); cream plates are rest spots. There is no dash in Act 4.
+  - Hold the left mouse button (RT) to charge, release to stab: three full stabs break a Sigil. Sigil I freezes a wing into a bridge, Sigil II is reached by jumping across four swinging back plates, and on Sigil III, on the crown, the shakes never stop. Each broken Sigil is a checkpoint (R restarts from the last one).
+- **The ending:** slow motion, an implosion, a black sphere with a white-gold accretion disk and gravitational lensing, a spiral pull, the sound distorting into silence and a white flash. The epilogue, loaded in the background, wakes you in a green valley between a dirt path and a stream: no weapons, no HUD, just water, breeze and birds, and the credits roll while you walk. Esc after the credits returns to the title.
+- **Look:** Act 4 follows its reference art (white and cream architecture with ink outlines, a peach-to-cyan sky that is also the fog); the valley is golden hour with a lens flare. Everything is generated in code in the same PS1 style, with new URP shaders in `Shaders/` (`AbyssBlock`, `AbyssSky`, `BlackHoleDisk`, `BlackHoleLens`, `Valley*`, `StreamWater`).
+- **Design, art guide and checklist:** [docs/ACT4_UP_IS_DOWN.md](docs/ACT4_UP_IS_DOWN.md) (in Portuguese) has the level flow, every tuning number, the shader and art-direction guide, the assembly checklist and the known risks.
+
 ## Protagonist knight (work in progress)
 
 <p align="center">
@@ -174,7 +189,7 @@ The knight is generated by code in `Tools/KnightGen/`, a .NET console app kept o
 
 ```
 Assets/Shared/          shared by both levels (agree before changing): Player_Master prefab,
-                        LevelEvents (public events) and LevelHandoff (Act 2 → Act 3)
+                        LevelEvents (public events) and LevelHandoff (Act 2 → Act 3, Act 3 → Act 4)
 Assets/Level1_2_Core/   Acts 1-2: Scripts/ (world, lobby and sanctuary builders, flow, altar, guide light,
                         sword abilities panel, mirror transition, floor collapse) with Kit/ (procedural
                         textures, meshes, particles), Resources/ (the mirror water shader)
@@ -182,17 +197,21 @@ Assets/Level1_2_Core/   Acts 1-2: Scripts/ (world, lobby and sanctuary builders,
 Assets/_Wrath/          the base game, used by every level:
   Scripts/      Core (input, damage, events, time, game session, music), Player, Weapons, Combat,
                 Enemies, Gore, Style, UI (HUD built in code), Quake (.mdl animation),
-                Act3 (Run for Your Life: path, obstacles, angel pursuit, temple exit)
-  Shaders/      HellSky (arena sky), TempleNight (Act 3 night sky)
-  Editor/       WRATH menu: scene and prefab builders (arena, Act 3), plus importers for .glb (glTF) and .mdl (Quake 1)
-  Scenes/       WRATH_Act3_RunForYourLife.unity (Act 3)
+                Act3 (Run for Your Life: path, obstacles, angel pursuit, temple exit),
+                Act4 (Up is Down: block world, colossus, climbing, sword, black hole),
+                Epilogue (the valley at sunset: builder, credits, ambience, lens flare)
+  Shaders/      HellSky (arena sky), TempleNight (Act 3 night sky), Abyss* and BlackHole* (Act 4),
+                Valley* and StreamWater (epilogue)
+  Editor/       WRATH menu: scene and prefab builders (arena, Act 3, Act 4 and epilogue), plus importers for .glb (glTF) and .mdl (Quake 1)
+  Scenes/       WRATH_Act3_RunForYourLife.unity (Act 3); WRATH_Act4_UpIsDown.unity and
+                WRATH_Epilogue_Valley.unity once built from the WRATH menu
   Resources/    Models/ (models loaded by the game), Audio/ (music, sound effects, ambience)
-                and WrathMaterials/ (generated)
-  Generated/    post-processing profile (generated)
+                and WrathMaterials/, Act4/, Epilogue/ (generated materials)
+  Generated/    post-processing profiles (generated)
   ThirdParty/   LibreQuake models and palette (BSD-3)
 ArtSource/music/  LMMS projects and the Python scripts that generate the music
 ArtSource/sfx/    the Python script that synthesizes the sound effects
-docs/           INTEGRATION.md (contract between the levels) and README images
+docs/           INTEGRATION.md (contract between the levels), the Act 3 and Act 4 design docs and README images
 ```
 
 ### Notes for the next developer
@@ -201,6 +220,7 @@ docs/           INTEGRATION.md (contract between the levels) and README images
   - **WRATH → Criar Cena dos Atos 1-2** (Build Acts 1-2 Scene) rebuilds `Level1_2.unity` from code and **erases manual edits** to it. The scene only holds the player, the angel, lights and the `GameDirector`: the lobby and the sanctuary are built at runtime by `Level12World.cs`, so change the layout there.
   - **WRATH → Gerar Player_Master (prefab)** regenerates `Shared/Prefabs/Player_Master.prefab` (erases manual edits to it).
   - **WRATH → Criar Cena de Teste do Ato 3** rebuilds `Level3_Stub.unity`, a plain corridor with a `Spawn_Start`.
+  - **WRATH → Criar Ato 4 (Up is Down)** and **Criar Epílogo (Vale)** build the Act 4 and epilogue scenes (and their materials) and add them to the build list; **Jogar Ato 4** / **Jogar Epílogo** open them and press Play. See [docs/ACT4_UP_IS_DOWN.md](docs/ACT4_UP_IS_DOWN.md).
   - **WRATH → Utilitários → Gerar Materiais em Resources** regenerates the materials.
 - **Menus, settings and saves:**
   - The menus are built in code: `UI/WrathMenu.cs`, camera in `UI/MenuCamera.cs`.
@@ -216,7 +236,7 @@ docs/           INTEGRATION.md (contract between the levels) and README images
   - Only the area the player is in is active (`Level12World.Enter`): the other area's renderers, lights, particles and colliders cost nothing.
   - Static geometry is built in batch mode (`kit.BeginBatch(root)` … `kit.EndBatch()`): one mesh per material and shadow mode, and a collider-only object per piece that needs collision. The arena floor stays combined in distance bands while it is whole (`FloorCollapse.CombineStatic`); each band turns back into separate pieces only when the domino reaches it.
   - Only objects whose shadow you can see cast shadows: floors, water, rubble, decals, plants and anything above the roof don't. The sky glow over the lobby must never cast shadows, or it blocks the sun.
-  - URP (`Assets/Settings/PC_RPAsset.asset`): SSAO, depth texture and opaque texture are off, and the sun uses 2 shadow cascades at 45 m with medium soft shadows. The LOW shadow setting uses 1 cascade at 30 m.
+  - URP (`Assets/Settings/PC_RPAsset.asset`): SSAO, depth texture and opaque texture are off, and the sun uses 2 shadow cascades at 45 m with medium soft shadows. The LOW shadow setting uses 1 cascade at 30 m. The Act 4 black hole turns the opaque texture on for the player's camera only.
   - UI: `AnimatedText` only rebuilds while something is animating (30 fps for continuous effects, never while invisible). Each HUD panel that changes every frame has its own nested `Canvas`, so changes don't rebuild the whole HUD.
   - Procedural textures are generated in parallel and cached across scene reloads; their pixel functions must stay pure.
 - **Mirror water** (`MirrorWaterTransition.cs`):
@@ -266,6 +286,8 @@ Music plays through `MusicPlayer` (it loads tracks from `Resources/Audio/music/`
 The Mirror Water transition borrows existing sounds for now: `player/heartbeat_loop` while you look at the reflection, `boss/angel_voice` when its eyes light up, `gore/blood_spray` and `player/land` when the hand breaks the water, `player/parry_punch` on the grab, `boss/angel_teleport` on the pull and `player/jump` when you surface in Act 2. Dedicated sounds would fit better: water breaking, a wet grab, an underwater rush. To use new files, change the keys in `MirrorWaterTransition.Run`.
 
 Act 3 has its own audio on top of that: `Scripts/Act3/ChaseAudio.cs` plays the industrial track and the thunder, and `ChaseSynth.cs` synthesizes the chase sound effects (stone, wind, the angel's scream).
+
+Act 4 and the epilogue synthesize all their sounds in code (`Scripts/Act4/AbyssSynth.cs`): the blocks and their glass chimes, the colossus, the shakes, the sword beam and the black hole, and in the valley the stream, the breeze and three birdcalls (played by `Scripts/Epilogue/EpilogueAmbience.cs`). The epilogue has no music. To use recorded sounds instead, return your `AudioClip` from `AbyssSynth.Get`, `Chime` or the loop properties.
 
 - **Where:** `Assets/_Wrath/Resources/Audio/<category>/`. Categories: `player`, `weapons`, `enemies`, `boss`, `gore`, `ui`, `music`, `ambience`.
 - **Names:** lowercase with underscores, no spaces or accents. Linux is case-sensitive. Number the variations: `husk_growl_01.wav`, `husk_growl_02.wav`.
@@ -327,6 +349,25 @@ Planned: recorded pain groans layered into the climax of the industrial track (b
 
 Newest first: what changed, what is half done and what comes next, so anyone can pick the work up.
 
+### 2026-12-05: Act 4 "Up is Down" and the ending
+
+- **Done**
+  - **Act 4** (`Scripts/Act4/`, namespace `Wrath.Act4`), following the reference art: white and cream architecture with ink outlines in a peach-to-cyan sky, with spirals of dark red and petrol blue blocks.
+    - The world builds itself around you in a domino wave (`ManifoldProceduralWorld`, `BlockAssembler`): look out from an edge and a bridge unfolds; fall off and a rescue island assembles under you.
+    - The angel pulls blocks out of the sky and becomes the Colossal Seraph (`ColossusBossController`, `ColossusBody`, `Sigil`). Reflect the sword's light into its eyes and it plants a wing as a ramp; climb the golden runes with a stamina ring (`ColossusClimbAndStamina`, `MovingSurface`) and stab its three Sigils (`SotCSwordController`). Each broken Sigil is a checkpoint.
+    - Every tuning number is in `Act4Tuning` (Inspector of the `Act4Director`). Sounds are synthesized in code (`AbyssSynth`, `AbyssAudio`).
+  - **The ending:** `BlackHoleEndingSequence` (slow motion, implosion, accretion disk and lensing, spiral pull, the sound distorting into silence, a white flash) loads the epilogue in the background.
+  - **Epilogue** (`Scripts/Epilogue/`): `ValleyBuilder` generates the valley (terrain, stream, fence, trees, stones, ferns, grass, far hills); `EpilogueDirector` wakes the player by the path with no weapons or HUD; `CreditsRoll`, `EpilogueAmbience` (stream, breeze, birds) and `RetroLensFlare`.
+  - **Shaders** (`Shaders/`): `AbyssBlock`, `AbyssSky`, `BlackHoleDisk`, `BlackHoleLens`, `ValleyTerrain`, `ValleyFoliage`, `ValleyProp`, `StreamWater`, `ValleySky`. All nine compile with FXC (the D3D11 compiler Unity uses) against the project's URP 17.6 includes, with each `multi_compile` keyword checked: no errors, no warnings.
+  - **Editor:** **WRATH → Criar Ato 4 (Up is Down)**, **Jogar Ato 4**, **Criar Epílogo (Vale)**, **Jogar Epílogo** and **Utilitários → Gerar Materiais do Ato 4 / do Epílogo** (`Editor/Act4SceneBuilder.cs`).
+  - **Act 3 → Act 4:** the temple door now carries health and hard damage (`LevelHandoff.StashPlayer` / `TakeStashedPlayer`). Shared scripts gained switches that only Act 4 turns on: `PlayerMotor.dashEnabled` and `ExternalControl`, `PlayerWeapons.switchingLocked`, `SwordOfEden.ExternallyDriven`, `EnemyHealth.SetHealth`, `WrathHUD.SetStaminaPipsVisible` and `WrathInput.GrabHeld`.
+  - **Docs:** `docs/ACT4_UP_IS_DOWN.md` (flow, numbers, art and shader guide, assembly checklist, known risks) and `docs/INTEGRATION.md` (Act 3 → 4, Act 4 → epilogue).
+- **Not tested in Play mode yet:** the C# and the shaders compile, but the two scenes have not been built or played.
+- **Next**
+  - Build both scenes, play from the temple door to the credits and tune `Act4Tuning` (shakes, stamina, ramp time) and the colossus's flight (it may clip through islands: `circleHeight`, `roamRadius`).
+  - In the valley: grass footsteps (they sound like stone today) and a switch to turn off slide and slam.
+- **After pulling:** run **WRATH → Criar Ato 4 (Up is Down)**: it generates the materials, builds the Act 4 scene and, if missing, the epilogue scene, and adds both to the build list. Tell the teammate that `Shared/Scripts/LevelHandoff.cs`, `PlayerMotor.cs`, `PlayerWeapons.cs`, `SwordOfEden.cs`, `Weapon.cs`, `EnemyHealth.cs`, `WrathHUD.cs`, `WrathInput.cs` and `Act3Director.cs` were edited.
+
 ### 2026-12-04 (later): Act 3 is harder, new hazards
 
 - **Done**
@@ -369,7 +410,8 @@ Newest first: what changed, what is half done and what comes next, so anyone can
 - [x] Act 1 guide light, sword abilities panel, and the mirror reflection with the hand that pulls you under
 - [x] Act 3: Run for Your Life (chase level, ends at the door of light to Act 4)
 - [ ] Dedicated sounds for the Mirror Water transition (see [For the sound designer](#for-the-sound-designer))
-- [ ] Act 4, the gravity flip ("Up is Down")
+- [x] Act 4: Up is Down (a sky of white blocks that builds itself, the Colossal Seraph climb, the black-hole ending); written, not play-tested yet
+- [x] Epilogue: wake up in a valley at sunset and walk while the credits roll
 - [ ] Hand-made art for the lobby and the sanctuary (the procedural textures and geometry stand in for now)
 - [ ] Circles II-IX: one level, fallen angel and relic each (`Bloodthirst` and `Wrathfire` are already coded)
 - [ ] The three-headed final boss and the ending

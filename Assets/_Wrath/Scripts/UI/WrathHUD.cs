@@ -506,6 +506,11 @@ namespace Wrath.UI
         /// <summary>Esconde o painel da arma (o Ato 3 não tem combate).</summary>
         public void SetWeaponPanelVisible(bool show) { if (weaponPanel != null) weaponPanel.gameObject.SetActive(show); }
         public void SetPlayerPanelVisible(bool show) { if (playerPanel != null) playerPanel.gameObject.SetActive(show); }
+        /// <summary>Mostra/esconde os 3 traços de estamina do dash (o Ato 4 desliga o dash e mostra o anel de escalada).</summary>
+        public void SetStaminaPipsVisible(bool show)
+        {
+            foreach (var img in staminaImgs) if (img != null) img.transform.parent.gameObject.SetActive(show);
+        }
 
         public void ShowEnd(float seconds, int kills, int score, int highestRank, float damageTaken)
         {

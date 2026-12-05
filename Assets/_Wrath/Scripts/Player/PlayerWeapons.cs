@@ -23,6 +23,8 @@ namespace Wrath.Player
         [Range(0.05f, 1f)] public float viewmodelScale = 0.2f;
         [Tooltip("Desligado = começa sem arma na mão (o Ato 1 entrega as armas no altar com Arm()).")]
         public bool startArmed = true;
+        [Tooltip("Ligado = 1-4, roda e Y não trocam de arma (Ato 4: só a Espada do Éden).")]
+        public bool switchingLocked;
 
         public float ViewmodelScale => Mathf.Clamp(viewmodelScale, 0.05f, 1f);
         public List<Weapon> Weapons { get; } = new List<Weapon>();
@@ -89,8 +91,8 @@ namespace Wrath.Player
         {
             if (player == null || !IsArmed || player.Health.IsDead || TimeController.Paused) return;
 
-            int slot = WrathInput.WeaponSlotPressed;
-            int cycle = WrathInput.WeaponCycle;
+            int slot = switchingLocked ? -1 : WrathInput.WeaponSlotPressed;
+            int cycle = switchingLocked ? 0 : WrathInput.WeaponCycle;
             if (slot >= 0 && slot < Weapons.Count && slot != current) Equip(slot);
             else if (cycle != 0 && Weapons.Count > 1) Equip((current + cycle + Weapons.Count) % Weapons.Count);
 

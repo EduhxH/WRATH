@@ -591,7 +591,11 @@ namespace Wrath.Act3
             int act4 = -1;
             for (int i = 0; i < SceneManager.sceneCountInBuildSettings; i++)
                 if (System.IO.Path.GetFileNameWithoutExtension(SceneUtility.GetScenePathByBuildIndex(i)) == Act4Scene) { act4 = i; break; }
-            if (act4 >= 0) LoadScene(null, act4);
+            if (act4 >= 0)
+            {
+                LevelHandoff.StashPlayer(player);   // o Ato 4 começa com a vida com que se atravessou a porta
+                LoadScene(null, act4);
+            }
             else ReturnToMenu();
         }
 

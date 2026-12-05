@@ -17,6 +17,12 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Wrath/Scenes/WRATH_Act3_RunForYourLife.unity
     guid: f599bf3af169dd548a1feedb7d68079a
+  - enabled: 1
+    path: Assets/_Wrath/Scenes/WRATH_Act4_UpIsDown.unity
+    guid: f2878a60b1bd2e545a573601744c92c8
+  - enabled: 1
+    path: Assets/_Wrath/Scenes/WRATH_Epilogue_Valley.unity
+    guid: 4c9197674622bd549ace10359cc1a2e0
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

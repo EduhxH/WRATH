@@ -37,6 +37,8 @@ namespace Wrath.Player
         public float jumpBufferTime = 0.12f;
 
         [Header("Dash")]
+        [Tooltip("Desligado = Shift/LB não dão dash (Ato 4: o Shift vira o botão de agarrar no Colosso).")]
+        public bool dashEnabled = true;
         public int staminaPips = 3;
         public float staminaRegenPerSecond = 1.4f;
         public float dashSpeed = 50f;
@@ -102,6 +104,11 @@ namespace Wrath.Player
         public bool InputLocked { get; set; }
         /// <summary>Mantém o slide mesmo sem a tecla e além do tempo máximo (Ato 3: viga logo à frente). Padrão: false.</summary>
         public bool ForceSlide { get; set; }
+        /// <summary>
+        /// Outro sistema move o jogador (Ato 4: agarrado ao Colosso, sugado pelo buraco negro). O motor não lê input,
+        /// não aplica gravidade nem chama CharacterController.Move. Padrão: false.
+        /// </summary>
+        public bool ExternalControl { get; set; }
 
         /// <summary>Base do movimento (frente/direita). Vazio = o próprio jogador (segue o yaw da câmera).</summary>
         public Transform MoveSpace { get; set; }
@@ -172,6 +179,13 @@ namespace Wrath.Player
         {
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
+            if (ExternalControl)
+            {
+                MoveInput = Vector2.zero;
+                IsGrounded = false;
+                wasGrounded = false;
+                return;
+            }
 
             MoveInput = InputLocked ? Vector2.zero : WrathInput.Move;
             Transform basis = MoveSpace != null ? MoveSpace : transform;
@@ -193,7 +207,7 @@ namespace Wrath.Player
 
             // Dash pode cancelar quase tudo. Na corrida automática ele vai para a frente e troca ~1,5 faixa para o lado.
             Vector3 dashWish = autoRun ? (fwd + right * MoveInput.x * 0.45f).normalized : (wishDir.sqrMagnitude > 0.01f ? wishDir : fwd);
-            if (!InputLocked && WrathInput.DashPressed && Stamina >= 1f && State != MoveState.Lunge)
+            if (dashEnabled && !InputLocked && WrathInput.DashPressed && Stamina >= 1f && State != MoveState.Lunge)
                 StartDash(dashWish);
 
             switch (State)

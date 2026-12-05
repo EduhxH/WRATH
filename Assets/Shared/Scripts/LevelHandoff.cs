@@ -36,6 +36,7 @@ namespace Wrath.Shared
 
         static AsyncOperation pending;
         static PlayerState? carried;
+        static PlayerState? stashed;
         static bool activating;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -43,8 +44,30 @@ namespace Wrath.Shared
         {
             pending = null;
             carried = null;
+            stashed = null;
             activating = false;
             SceneManager.sceneLoaded -= OnSceneLoaded;
+        }
+
+        // ---- Ato 3 → Ato 4 (troca de cena direta, sem o Spawn_Start): só a vida passa; a arma o Ato 4 decide ----
+
+        /// <summary>Guarda a vida e o dano duro antes de trocar de cena (fim do Ato 3, porta do templo).</summary>
+        public static void StashPlayer(WrathPlayer player)
+        {
+            if (player == null || player.Health == null) return;
+            stashed = new PlayerState { health = player.Health.Health, hardDamage = player.Health.HardDamage, armed = player.Weapons != null && player.Weapons.IsArmed };
+        }
+
+        /// <summary>Entrega (uma vez só) o que StashPlayer guardou. false = nada guardado (cena aberta direto no editor).</summary>
+        public static bool TakeStashedPlayer(out float health, out float hardDamage)
+        {
+            health = 0f;
+            hardDamage = 0f;
+            if (!stashed.HasValue) return false;
+            health = stashed.Value.health;
+            hardDamage = stashed.Value.hardDamage;
+            stashed = null;
+            return true;
         }
 
         /// <summary>A cena do Ato 3 se estiver no Build Profile; senão a cena de teste.</summary>

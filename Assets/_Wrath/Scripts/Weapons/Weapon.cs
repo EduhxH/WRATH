@@ -23,6 +23,8 @@ namespace Wrath.Weapons
 
         public bool IsEquipped { get; private set; }
         public virtual bool CanSwitchOut => true;
+        /// <summary>Nó animado do viewmodel (quem pilota a arma de fora, como o SotCSwordController do Ato 4, mexe nele).</summary>
+        public Transform Pivot => pivot;
 
         public void Initialize(WrathPlayer owner)
         {

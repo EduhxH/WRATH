@@ -54,6 +54,35 @@ namespace Wrath.Weapons
 
         public float ChargeProgress => state == S.Charging ? Mathf.Clamp01(stateT / thrustChargeTime) : 0f;
 
+        /// <summary>
+        /// Ligado = a espada não lê input nem anima o pivô: outro componente pilota (Ato 4, SotCSwordController:
+        /// erguer à luz, estocada carregada nos Sigilos). Padrão: false (combo, estocada e relíquias normais).
+        /// </summary>
+        public bool ExternallyDriven
+        {
+            get => externallyDriven;
+            set
+            {
+                if (externallyDriven == value) return;
+                externallyDriven = value;
+                state = S.Idle;
+                queuedSwing = false;
+                Sfx.Stop(chargeSound, 0.05f);
+                if (arc != null) arc.Emitting = false;
+            }
+        }
+        bool externallyDriven;
+
+        /// <summary>Ponta e base da lâmina (no modelo do viewmodel), a luz da lâmina e o rastro do golpe.</summary>
+        public Transform Tip => tipT;
+        public Transform BladeBase => baseT;
+        public Light BladeLight => glow;
+        public SwordArc SwingTrail => arc;
+        /// <summary>Pose de repouso (espaço do viewmodel): direção da lâmina, posição da mão e direção do fio.</summary>
+        public static Vector3 RestDirection => IdleDir.normalized;
+        public static Vector3 RestPosition => IdlePos;
+        public Vector3 RestEdge => idleEdge;
+
         enum S { Idle, Swing, Charging, Stab, Thrust }
         S state = S.Idle;
         float stateT;
@@ -268,6 +297,7 @@ namespace Wrath.Weapons
 
         public override void Tick()
         {
+            if (externallyDriven) return;
             float dt = Time.deltaTime;
             stateT += dt;
 
@@ -483,7 +513,7 @@ namespace Wrath.Weapons
 
         void LateUpdate()
         {
-            if (pivot == null) return;
+            if (pivot == null || externallyDriven) return;
             float dt = Time.deltaTime;
             Vector3 targetDir, targetEdge, targetPos;
             bool snap = false;

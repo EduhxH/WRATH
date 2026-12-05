@@ -53,6 +53,17 @@ namespace Wrath.Enemies
         void OnEnable() => All.Add(this);
         void OnDisable() => All.Remove(this);
 
+        /// <summary>
+        /// Troca a vida sem dano: sem sangue, flash nem eventos. Para a barra de chefe de um alvo composto
+        /// (o Colosso do Ato 4: a vida é a soma dos Sigilos). 0 = morto.
+        /// </summary>
+        public void SetHealth(float value)
+        {
+            Health = Mathf.Clamp(value, 0f, maxHealth);
+            IsDead = Health <= 0f;
+            LastDamageTime = Time.time;
+        }
+
         public void ResetHealth(float newMax)
         {
             maxHealth = newMax;
