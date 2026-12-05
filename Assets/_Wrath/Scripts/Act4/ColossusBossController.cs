@@ -100,7 +100,7 @@ namespace Wrath.Act4
         Vector3 offerWrist, offerPole, rollAxis;
         float armGripTime;
         Vector3 armHoldLocal = new Vector3(0f, ColossusBody.ForearmRadius, 11f);
-        bool collidersOn, offerSettled, wasOnArm;
+        bool collidersOn, offerSettled, wasOnArm, invertedSent, shakeOffSent;
         float struggleAt;
 
         static readonly Collider[] Overlap = new Collider[16];
@@ -250,9 +250,13 @@ namespace Wrath.Act4
             {
                 case State.Inverting:
                 case State.Raising:
-                case State.Offering:
                     // caiu do braço antes dele subir: a mão (desvirada) volta para a laje do topo
                     if (!ArmRaised) ReturnToOffer();
+                    break;
+                case State.Offering:
+                    // a mão já está (ou está indo) para a laje: fica onde está, só zera o tempo agarrado
+                    armGripTime = 0f;
+                    if (climb != null) climb.Pinned = false;
                     break;
                 case State.ShakeOff:
                 case State.Inspecting:
@@ -979,6 +983,7 @@ namespace Wrath.Act4
         void BeginInversion()
         {
             Enter(State.Inverting);
+            invertedSent = false;
             fromGoal = body.Goal[1];
             rollAxis = body.Forearm(1).forward;
             invertedHand = Quaternion.AngleAxis(180f, rollAxis) * offerHand;
@@ -1009,7 +1014,11 @@ namespace Wrath.Act4
                 }
                 Quaternion r = Quaternion.AngleAxis(180f * k, rollAxis) * offerHand;
                 SetArm(1, lifted, r, offerPole, 0.1f, 0f);
-                if (stateT + dt >= tw + tr) Inverted?.Invoke();
+                if (!invertedSent && stateT + dt >= tw + tr)
+                {
+                    invertedSent = true;
+                    Inverted?.Invoke();
+                }
             }
             else
             {
@@ -1088,6 +1097,7 @@ namespace Wrath.Act4
         {
             if (Current != State.Inspecting) return;
             Enter(State.ShakeOff);
+            shakeOffSent = false;
             AbyssAudio.Play2D(AbyssSfx.Roar, 1f, 0.7f);
         }
 
@@ -1107,7 +1117,14 @@ namespace Wrath.Act4
                 climb.BlockGrab(5f);
                 if (vault != null) vault.Block(5f);
                 if (kill != null) kill.ForceDeath(0.9f);
+                shakeOffSent = true;
                 ShookOff?.Invoke();
+            }
+            else if (t >= 0.6f && !shakeOffSent && kill != null)
+            {
+                // segurança: ninguém agarrado ao braço (não devia acontecer) → morte e volta ao C5, QTE de novo
+                shakeOffSent = true;
+                kill.ForceDeath(0.3f);
             }
         }
 

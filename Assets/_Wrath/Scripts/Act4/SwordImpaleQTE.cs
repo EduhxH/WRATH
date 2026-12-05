@@ -42,6 +42,8 @@ namespace Wrath.Act4
         public float LastPress { get; private set; } = -10f;
         public float LastStruggle { get; private set; } = -10f;
         public bool Busy => Current != Stage.Idle && Current != Stage.Missed;
+        /// <summary>A espada já entrou na testa (cravar, fim): daqui não há morte nem volta ao checkpoint.</summary>
+        public bool Committed => Current == Stage.Impale || Current == Stage.Mash || Current == Stage.Done;
         public SwordOfEden Sword => sword;
 
         public event Action WindowOpened, LeapStarted, LeapMissed, Impaled, Completed;
@@ -159,7 +161,7 @@ namespace Wrath.Act4
         /// <summary>Respawn no meio do QTE (errou e caiu): volta ao repouso. No cravar não há como morrer.</summary>
         public void CancelForRespawn()
         {
-            if (Current == Stage.Impale || Current == Stage.Mash || Current == Stage.Done) return;
+            if (Committed) return;
             if (warp != null && warp.Active && warp.Current == WarpTarget) warp.Stop(true);
             Enter(Stage.Idle);
             Focus01 = 0f;
