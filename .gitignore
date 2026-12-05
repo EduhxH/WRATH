@@ -120,6 +120,3 @@ InitTestScene*.unity*
 __pycache__/
 ArtSource/music/wrath_render.wav
 
-# Fonte Cloister Black: a licença (1001Fonts FFC) não deixa publicar o arquivo; cada um baixa (ver README)
-Assets/_Wrath/Resources/Fonts/
-Assets/_Wrath/Resources/Fonts.meta
