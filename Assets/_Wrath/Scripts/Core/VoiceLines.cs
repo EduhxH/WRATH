@@ -36,7 +36,6 @@ namespace Wrath.Core
             { "angel_sky_now", (Angel, "I am the sky now. Climb... if your faith can carry you.") },
             { "angel_off_me", (Angel, "OFF ME, VERMIN!") },
             { "angel_cling", (Angel, "You cling to me... like sin.") },
-            { "angel_older_light", (Angel, "That light was older than your world!") },
             { "angel_laughing", (Angel, "Can you not hear him laughing? Below you. Always below you.") },
             { "angel_blind", (Angel, "You blind me with my own light?!") },
             { "angel_nine", (Angel, "Nine of us... and still you do not see... whose hand holds the blade.") },

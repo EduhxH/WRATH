@@ -40,7 +40,6 @@ LINES = {
     'angel_sky_now':     ('angel_lines', 35.7, 'demon', None),
     'angel_off_me':      ('angel_lines', 41.8, 'demon', None),
     'angel_cling':       ('angel_lines', 43.7, 'demon', None),
-    'angel_older_light': ('angel_lines', 47.1, 'demon', None),
     'angel_laughing':    ('angel_lines', 50.4, 'demon', None),
     'angel_blind':       ('angel_lines', 57.3, 'demon', None),
     'angel_nine':        ('angel_lines', 60.2, 'angel', None),

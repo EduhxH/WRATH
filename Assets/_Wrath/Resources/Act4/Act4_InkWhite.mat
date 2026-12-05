@@ -7,8 +7,8 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: Act4_Rune
-  m_Shader: {fileID: 4800000, guid: 026c26e825b4fa34fbe8023903caaa9f, type: 3}
+  m_Name: Act4_InkWhite
+  m_Shader: {fileID: 4800000, guid: 01a40297ea324bf083634e1ecfb45624, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -26,17 +26,17 @@ Material:
     m_Ints: []
     m_Floats:
     - _Flash: 0
-    - _GlowAmount: 1
-    - _LineFade: 480
-    - _LinePixels: 1.1
-    - _LineWidth: 0.045
-    - _Pattern: 4
-    - _PatternScale: 1
-    - _PatternStrength: 0.8
-    - _Seed: 9
+    - _HatchScale: 0.45
+    - _HatchStrength: 1
+    - _OutlineWidth: 0.07
+    - _RimStrength: 0
+    - _WaveAmp: 0
+    - _WaveFreq: 0
+    - _WaveSpeed: 0
     m_Colors:
-    - _BaseColor: {r: 0.9, g: 0.86, b: 0.8, a: 1}
-    - _GlowColor: {r: 2.6, g: 1.75, b: 0.7, a: 1}
-    - _LineColor: {r: 0.11, g: 0.1, b: 0.12, a: 1}
+    - _BaseColor: {r: 0.95, g: 0.95, b: 0.94, a: 1}
+    - _LineColor: {r: 0.035, g: 0.035, b: 0.04, a: 1}
+    - _OutlinePixels: {r: 1.5, g: 6, b: 0, a: 0}
+    - _WaveAxis: {r: 0, g: 0, b: 1, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

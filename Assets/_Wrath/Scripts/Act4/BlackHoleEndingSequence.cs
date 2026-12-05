@@ -10,10 +10,10 @@ using Wrath.UI;
 namespace Wrath.Act4
 {
     /// <summary>
-    /// O fim do Ato 4, depois do Sigilo III (tempos em segundos reais):
-    ///  A (1,8 s)  câmera lenta: o corpo treme inteiro, os olhos e o núcleo ficam brancos, o jogador solta e flutua.
-    ///  B (2,2 s)  IMPLOSÃO: o corpo se desfaz em blocos que se afastam girando; o núcleo vira uma esfera preta (horizonte)
-    ///             com o disco de acreção branco-dourado (WRATH/BlackHoleDisk) e a lente gravitacional (WRATH/BlackHoleLens,
+    /// O fim do Ato 4, depois de a espada entrar inteira na testa do Colosso (tempos em segundos reais):
+    ///  A (1,8 s)  câmera lenta: o corpo treme e se debate, os olhos estouram de branco, o jogador solta a espada e flutua.
+    ///  B (2,2 s)  IMPLOSÃO: o corpo se desfaz em peças que se afastam girando; o peito vira uma esfera preta (horizonte)
+    ///             com o anel de luz branca (WRATH/BlackHoleDisk) e a lente gravitacional (WRATH/BlackHoleLens,
     ///             lê a _CameraOpaqueTexture: a câmera liga "Opaque Texture" só agora). O sopro empurra o jogador para longe.
     ///  C (5,5 s)  SUCÇÃO: ilhas, pontes, megaestruturas, espirais e os blocos do Colosso espiralam para dentro do buraco;
     ///             o jogador é puxado numa espiral até perto do horizonte; o FOV estica, a câmera gira, o céu escurece,
@@ -48,6 +48,8 @@ namespace Wrath.Act4
         static readonly int RadiusId = Shader.PropertyToID("_Radius");
         static readonly int EinsteinId = Shader.PropertyToID("_Einstein");
         static readonly int StrengthId = Shader.PropertyToID("_Strength");
+        static readonly int InnerColorId = Shader.PropertyToID("_InnerColor");
+        static readonly int OuterColorId = Shader.PropertyToID("_OuterColor");
 
         class Debris
         {
@@ -71,6 +73,8 @@ namespace Wrath.Act4
             var boss = director.Boss;
             var world = director.World;
             var climb = director.Climb;
+            var qte = director.Qte;
+            var warp = director.Warp;
             var hud = director.Hud;
             var audio = director.Audio;
             var atmo = director.Atmosphere;
@@ -86,8 +90,9 @@ namespace Wrath.Act4
             WrathInput.GameplayEnabled = false;
             boss.Freeze();
             boss.enabled = false;   // daqui em diante a pose do corpo é desta sequência
-            climb.Disabled = true;
-            if (world != null) world.Frozen = true;
+            if (warp != null) warp.Stop(false);
+            if (qte != null) qte.Finish();
+            climb.Suspended = true;
             var whud = WrathHUD.Instance;
             if (whud != null)
             {
@@ -105,7 +110,6 @@ namespace Wrath.Act4
             motor.ExternalControl = true;
 
             Vector3 p0 = player.transform.position;
-            float coreLight0 = boss.Body.CoreLight != null ? boss.Body.CoreLight.intensity : 0f;
             float t = 0f;
             const float TA = 1.8f;
             while (t < TA)
@@ -114,10 +118,12 @@ namespace Wrath.Act4
                 t += dt;
                 float k = Mathf.Clamp01(t / TA);
                 boss.Body.Shake = 0.4f + 0.6f * k;
-                boss.Body.Stagger = 1f;
+                boss.Body.Thrash = 1f;
                 boss.Body.EyeGlow = Mathf.Lerp(3f, 9f, k);
-                boss.Body.Animate(Time.deltaTime, Time.time);
-                if (boss.Body.CoreLight != null) boss.Body.CoreLight.intensity = Mathf.Lerp(coreLight0, 40f, k * k);
+                boss.Body.Flash(k);
+                boss.Body.Animate(Time.deltaTime);
+                if (Random.value < 0.25f)
+                    AbyssKit.InkBurst(boss.Body.Forehead.position, Random.onUnitSphere, 10, 4f, 12f, 0.6f, 0.1f, 0.4f, 1f);
                 player.transform.position = p0 + Vector3.up * (0.8f * AbyssKit.EaseInOut(k));
                 LookTowards(cam, player.EyePosition, hole, 2.5f, dt);
                 cam.AddTrauma(dt * 0.6f);
@@ -127,14 +133,15 @@ namespace Wrath.Act4
 
             // ---------------- B: implosão ----------------
             AbyssAudio.Play2D(AbyssSfx.Implode, 1f, 1f);
-            AngelFX.Flash(hole, 30f, AbyssKit.GoldGlow, 0.5f, 40f);
-            AngelFX.Burst(hole, Vector3.up, 160, AbyssKit.GoldGlow, 8f, 40f, 1f, 0.1f, 0.5f, 0.6f, 1.6f, 2f);
+            AngelFX.Flash(hole, 30f, AbyssKit.WhiteGlow, 0.5f, 40f);
+            AngelFX.Burst(hole, Vector3.up, 160, AbyssKit.WhiteGlow, 8f, 40f, 1f, 0.1f, 0.5f, 0.6f, 1.6f, 2f);
+            AbyssKit.InkBurst(hole, Vector3.up, 220, 10f, 45f, 1f, 0.3f, 1.2f, 2.2f);
             cam.AddTrauma(0.9f);
             cam.Kick(18f);
             BreakBody(boss);
             BuildHole(cam);
             if (audio != null) audio.AttachHum(holeRoot);
-            boss.gameObject.SetActive(false);   // o que sobrou (ossos, halo, Sigilos, o Anjo) some no clarão
+            boss.gameObject.SetActive(false);   // o que sobrou (ossos vazios, colisores) some no clarão
             if (atmo != null) atmo.HolePosition = hole;
 
             Vector3 away = p0 - hole;
@@ -253,7 +260,7 @@ namespace Wrath.Act4
 
         void BreakBody(ColossusBossController boss)
         {
-            var blocks = boss.Body.DetachBlocks(transform);
+            var blocks = boss.Body.DetachParts(transform);
             foreach (var b in blocks)
             {
                 if (b == null) continue;
@@ -326,6 +333,9 @@ namespace Wrath.Act4
             horizon = AbyssKit.GlowObject(holeRoot, "EventHorizon", AngelFX.Sphere, Vector3.zero, Vector3.one * 0.01f, Color.black, AbyssKit.HoleCore);
 
             diskMat = new Material(AbyssKit.Mat(AbyssKit.HoleDisk));
+            // tinta e papel: anel de luz branca (sem o dourado do disco)
+            diskMat.SetColor(InnerColorId, new Color(6f, 6f, 6f, 1f));
+            diskMat.SetColor(OuterColorId, new Color(2.2f, 2.2f, 2.2f, 1f));
             disk = MakeRenderer("AccretionDisk", AbyssKit.QuadXZ, diskMat);
             disk.transform.localScale = Vector3.one * 0.01f;
 

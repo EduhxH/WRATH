@@ -1,29 +1,35 @@
-// Bloco do Ato 4 "Up is Down": arquitetura geométrica clara com contorno escuro nas arestas (desenho técnico),
-// iluminada por uma luz infinita (hemisfério pêssego em cima, ciano do abismo embaixo + sol suave com sombras).
-// Feito para a malha de cubo unitário do AbyssKit (vértices em ±0,5, normal por face): as arestas e os padrões
-// saem da posição no espaço do objeto × escala, então ficam com espessura certa em blocos de qualquer tamanho.
+// Bloco do Ato 4 "Up is Down" em tinta e papel (cartoon P&B, cel shading): branco puro, contorno preto grosso nas
+// arestas e sombra desenhada com hachura (traços paralelos, depois cruzados, depois quase preto).
+// Feito para a malha de cubo unitário do AbyssKit (vértices em ±0,5, normal por face): arestas, padrões e hachura
+// saem da posição no espaço do objeto × escala, então ficam com espessura certa em blocos de qualquer tamanho
+// (e a hachura anda junto com o bloco quando ele se mexe: não "escorrega" na superfície).
 //
 // Padrões das faces (_Pattern):
 //   0 liso | 1 painéis (grade que divide a face por igual) | 2 nervuras | 3 moldura recuada |
-//   4 runas brilhantes (superfícies escaláveis do Colosso) | 5 fissuras ciano (blocos vermelhos/petróleo das espirais)
+//   4 runas (traços de tinta) | 5 mármore partido (rachas pretas de Voronoi)
+// Tons (luz = ambiente + sol com sombra + luzes extras): claro = papel limpo; médio = hachura simples;
+// escuro = hachura cruzada; muito escuro = tinta quase chapada. Os traços engrossam aos poucos (sem degraus duros)
+// e, longe (traço menor que ~3 px), viram o cinza médio equivalente (sem moiré).
 // Linhas: largura em metros, com um mínimo em pixels (longe continuam nítidas) e somem aos poucos na distância.
-// Névoa: a cor do céu na direção do pixel (AbyssCommon.hlsl), então o infinito dissolve sem emenda no céu.
-// _Flash (MaterialPropertyBlock, só enquanto o bloco se monta) acende o bloco inteiro.
+// Névoa: a cor do céu na direção do pixel (AbyssCommon.hlsl): o infinito dissolve sem emenda na bruma branca.
+// _Flash (MaterialPropertyBlock, só enquanto o bloco se monta ou leva um golpe) acende o bloco inteiro.
 // Compatível com o SRP Batcher (UnityPerMaterial) e com Graphics.RenderMeshInstanced (instancing).
 Shader "WRATH/AbyssBlock"
 {
     Properties
     {
-        _BaseColor ("Base color", Color) = (0.95, 0.93, 0.88, 1)
-        _LineColor ("Line color", Color) = (0.11, 0.1, 0.12, 1)
-        _LineWidth ("Line width (m)", Range(0.005, 0.3)) = 0.045
-        _LinePixels ("Min line width (px)", Range(0, 4)) = 1.1
-        _LineFade ("Line fade distance (m)", Float) = 480
-        [Enum(Plain,0,Panels,1,Ribs,2,Frame,3,Runes,4,Fissures,5)] _Pattern ("Pattern", Float) = 1
+        _BaseColor ("Paper color", Color) = (0.95, 0.95, 0.94, 1)
+        _LineColor ("Ink color", Color) = (0.035, 0.035, 0.04, 1)
+        _LineWidth ("Line width (m)", Range(0.005, 0.5)) = 0.06
+        _LinePixels ("Min line width (px)", Range(0, 4)) = 1.6
+        _LineFade ("Line fade distance (m)", Float) = 520
+        [Enum(Plain,0,Panels,1,Ribs,2,Frame,3,Runes,4,Marble,5)] _Pattern ("Pattern", Float) = 1
         _PatternScale ("Pattern cell (m)", Float) = 2
-        _PatternStrength ("Pattern strength", Range(0, 1)) = 0.4
-        [HDR] _GlowColor ("Glow color (runes, fissures)", Color) = (0.35, 2.4, 2.8, 1)
+        _PatternStrength ("Pattern strength", Range(0, 1)) = 0.55
+        [HDR] _GlowColor ("Glow color", Color) = (0, 0, 0, 1)
         _GlowAmount ("Glow amount", Range(0, 1)) = 0
+        _HatchScale ("Hatch spacing (m)", Range(0.03, 4)) = 0.22
+        _HatchStrength ("Hatch strength", Range(0, 1)) = 1
         _Seed ("Seed", Float) = 0
         _Flash ("Flash (script)", Range(0, 2)) = 0
     }
@@ -46,6 +52,8 @@ Shader "WRATH/AbyssBlock"
             float _PatternStrength;
             half4 _GlowColor;
             float _GlowAmount;
+            float _HatchScale;
+            float _HatchStrength;
             float _Seed;
             float _Flash;
         CBUFFER_END
@@ -181,7 +189,7 @@ Shader "WRATH/AbyssBlock"
                 return d;
             }
 
-            // Distância até a borda da célula de Voronoi (fissuras). Pontos afastados da borda da célula: rachas mais retas.
+            // Distância até a borda da célula de Voronoi (rachas do mármore). Pontos afastados da borda: rachas mais retas.
             float VoronoiEdge(float2 x, float seed)
             {
                 float2 n = floor(x);
@@ -229,14 +237,13 @@ Shader "WRATH/AbyssBlock"
                 float dist = distance(IN.positionWS, _WorldSpaceCameraPos);
                 float lineFade = saturate(1.0 - dist / max(_LineFade, 1.0));
 
-                // contorno (aresta do bloco)
+                // contorno (aresta do bloco): tinta grossa
                 float wEdge = max(_LineWidth, _LinePixels * px);
-                float edge = LineMask(edgeD, wEdge, px) * (0.3 + 0.7 * lineFade);
+                float edge = LineMask(edgeD, wEdge, px) * (0.35 + 0.65 * lineFade);
 
                 // padrões da face
                 float inner = 0.0;
-                float glow = 0.0;
-                float wInner = max(_LineWidth * 0.55, _LinePixels * 0.8 * px);
+                float wInner = max(_LineWidth * 0.5, _LinePixels * 0.75 * px);
                 float cell = max(_PatternScale, 0.1);
                 [branch] if (_Pattern > 0.5 && _Pattern < 1.5)
                 {
@@ -261,28 +268,27 @@ Shader "WRATH/AbyssBlock"
                     float2 id = floor(q);
                     float2 uv = frac(q);
                     float seed = AbyssHash21(id + faceId * 17.0 + _Seed + h * 3.7);
-                    float csMin = min(cs.x, cs.y);
-                    float pxUv = px / csMin;
+                    float pxUv = px / min(cs.x, cs.y);
                     float wr = max(0.035, pxUv * 1.1);
                     float rune = 1.0 - smoothstep(wr, wr + pxUv, RuneGlyph(uv, seed));
-                    float pulse = 0.6 + 0.4 * sin(_Time.y * 2.3 + seed * 6.2831);
-                    glow = rune * pulse;
                     float frame = LineMask(min(GridDist(p.x, h.x, cell), GridDist(p.y, h.y, cell)), wInner, px);
                     inner = max(rune, frame * 0.7);
                 }
                 else if (_Pattern > 4.5)
                 {
-                    float vd = VoronoiEdge(p / cell + faceId * 7.31 + _Seed, _Seed);
+                    // mármore partido: rachas finas e irregulares (largura varia ao longo da racha)
+                    float2 q = p / cell + faceId * 7.31 + _Seed;
+                    float vd = VoronoiEdge(q, _Seed);
                     float pxUv = px / cell;
-                    float wf = max(0.025, pxUv * 1.1);
-                    float fis = 1.0 - smoothstep(wf, wf + pxUv, vd);
-                    fis *= smoothstep(0.04, 0.22, edgeD);            // as rachas não cruzam o contorno
-                    glow = fis * (0.75 + 0.25 * sin(_Time.y * 1.7 + faceId));
-                    inner = fis;
+                    float wobble = 0.55 + 0.45 * AbyssHash21(floor(q * 3.0) + _Seed);
+                    float wf = max(0.018 * wobble, pxUv * 0.9);
+                    float crack = 1.0 - smoothstep(wf, wf + pxUv, vd);
+                    crack *= smoothstep(0.03, 0.16, edgeD);          // as rachas não cruzam o contorno
+                    inner = crack;
                 }
                 inner *= lineFade;
 
-                // luz: hemisfério (ambiente) + sol com sombra + luzes extras (espada, Sigilos)
+                // luz: ambiente (hemisfério da bruma) + sol com sombra + luzes extras (espada)
                 float3 N = normalize(IN.normalWS);
             #if defined(REQUIRES_VERTEX_SHADOW_COORD_INTERPOLATOR)
                 float4 shadowCoord = IN.shadowCoord;
@@ -308,13 +314,20 @@ Shader "WRATH/AbyssBlock"
                 LIGHT_LOOP_END
             #endif
 
-                float3 col = _BaseColor.rgb * lightSum;
+                // cel shading: três degraus de papel (as cores da luz não entram: o ato é preto e branco)
+                float lum = dot(lightSum, float3(0.299, 0.587, 0.114));
+                float toon = AbyssToon(lum);
+                float3 col = _BaseColor.rgb * toon;
+
+                // hachura na face (direções diferentes por face: o volume do bloco lê melhor)
+                float hatch = AbyssHatch(p, faceId, lum, px, _HatchScale) * _HatchStrength * (0.25 + 0.75 * lineFade);
+                col = lerp(col, _LineColor.rgb, saturate(hatch));
+
                 // as linhas têm cor própria (sem luz): o desenho fica nítido em qualquer face
-                col = lerp(col, _LineColor.rgb * (0.65 + 0.35 * amb), saturate(inner * _PatternStrength));
+                col = lerp(col, _LineColor.rgb, saturate(inner * _PatternStrength));
                 col = lerp(col, _LineColor.rgb, saturate(edge));
-                // emissão: runas/fissuras e o brilho de montagem
-                col += _GlowColor.rgb * (glow * _GlowAmount);
-                col += float3(1.7, 1.5, 1.15) * _Flash;
+                col += _GlowColor.rgb * _GlowAmount;
+                col += _Flash.xxx * 1.6;
 
                 col = AbyssApplyFog(col, IN.positionWS, _WorldSpaceCameraPos);
                 return half4(col, 1.0);
