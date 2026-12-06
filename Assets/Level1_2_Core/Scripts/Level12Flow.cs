@@ -2,6 +2,7 @@ using System.Collections;
 using UnityEngine;
 using Wrath.Core;
 using Wrath.Enemies;
+using Wrath.Enemies.Goblins;
 using Wrath.Player;
 using Wrath.Shared;
 
@@ -32,6 +33,8 @@ namespace Wrath.Levels
         public float emergeForward = 9f;
         [Tooltip("Segundos entre o grito do Anjo e o chão começar a cair.")]
         public float collapseDelay = 0.8f;
+        [Tooltip("Fase dos servos antes do Anjo: 3 ondas de goblins quebram os 3 selos (Scripts/Enemies/Goblins/ServantsTrial).")]
+        public bool servantsTrial = true;
 
         static bool restartAtArena;
 
@@ -74,7 +77,11 @@ namespace Wrath.Levels
         void OnEnable() => LevelEvents.OnBossPhase1Defeated += OnPhase1Defeated;
         void OnDisable() => LevelEvents.OnBossPhase1Defeated -= OnPhase1Defeated;
 
-        void OnReloading(bool restart) => restartAtArena = restart && inArena;
+        void OnReloading(bool restart)
+        {
+            restartAtArena = restart && inArena;
+            if (!restart) ServantsTrial.Cleared = false;   // voltar ao título: os servos voltam
+        }
 
         void Start()
         {
@@ -150,6 +157,9 @@ namespace Wrath.Levels
             GameEvents.RaiseBigMessage("CIRCLE I", "LIMBO");
             if (viaWell) StartCoroutine(GuideSeesTheAngel());
             yield return new WaitForSeconds(bossIntroDelay);
+            // fase dos servos: o Anjo observa do alto até os 3 selos quebrarem (pulada ao reiniciar depois de vencê-la)
+            if (servantsTrial && boss != null && !ServantsTrial.Cleared && !player.Health.IsDead)
+                yield return ServantsTrial.Create(boss, world.ArenaCenter, world.ArenaRadius).Run();
             if (boss != null && !player.Health.IsDead) boss.Begin();
         }
 
