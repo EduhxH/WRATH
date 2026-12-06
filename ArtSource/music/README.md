@@ -5,7 +5,8 @@ Unity does not import this folder. The game uses the files in `Assets/_Wrath/Res
 | Track | Generator | In Unity (`Resources/Audio/…`) |
 |---|---|---|
 | Sad ambient (A minor, 90 BPM, 16 bars) | `make_example.py` → `sad_example.mmp` | `music/music_sad.ogg` |
-| Epic (A minor, 120 BPM, 16 bars) | `make_epic.py` → `epic_example.mmp` | `music/music_epic.ogg` |
+| "The Halo Breaks", Act IV climb: the choir rises over an A pedal (A minor, 132 BPM, 16 bars) | `make_halo.py` → `halo_ascend.mid`, played by FluidSynth like `make_wrath.py` → `halo_ascend_render.wav` | `music/music_epic.ogg` |
+| Old epic, no longer used (A minor, 120 BPM, 16 bars) | `make_epic.py` → `epic_example.mmp` | (replaced by `make_halo.py`) |
 | Dark industrial (A minor, 128 BPM, 16 bars) | `make_industrial.py` → `industrial_example.mmp` | `music/music_industrial.ogg` |
 | Phase 2: a choir praying as if a god descends (A minor, 140 BPM, 16 bars) | `make_wrath.py` → `wrath.mid`, played by FluidSynth with the GeneralUser GS SoundFont → `wrath_render.wav` (see below) | `music/music_wrath.ogg` |
 | Thunder | `make_sfx.py` → `sfx/*.wav` (needs numpy + scipy) | `ambience/thunder_near_01.ogg`, `ambience/thunder_far_01.ogg` |
@@ -35,5 +36,13 @@ ffmpeg -i loop.wav -c:a libvorbis -q:a 6 ../../Assets/_Wrath/Resources/Audio/mus
 ```
 
 `wrath.mid` also opens in any DAW or in MuseScore.
+
+**Act IV (`music_epic`, "The Halo Breaks")** uses the same FluidSynth setup (132 BPM):
+
+```bash
+python3 make_halo.py            # variants: ascend (used), toll, colossus
+python3 make_loop.py halo_ascend_render.wav loop.wav 132
+ffmpeg -i loop.wav -c:a libvorbis -q:a 6 ../../Assets/_Wrath/Resources/Audio/music/music_epic.ogg
+```
 
 **Loops from a full song** (for example one made elsewhere): `python3 song_to_loop.py song.mp3 loop.wav --bars 16`. It finds the tempo and the bars and cuts the best seamless stretch of the loud part.

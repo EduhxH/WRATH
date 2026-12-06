@@ -82,7 +82,7 @@ All tracks are original, in A minor (phase 2 in A Phrygian), and loop seamlessly
 |---|---|---|
 | `music/music_industrial.ogg` | Dark industrial techno, 128 BPM: distorted kick, rolling bass, metal clanks, eerie synth stabs. The main direction: it should scare, not make you dance. Candidate for combat or the boss. | 30 s |
 | `music/music_wrath.ogg` | Phase 2, 140 BPM: it should scare you and make you want to keep hitting. A choir praying as if a god descends: it hums over a bass walking down A-G-F-E, then the full choir sings out (Am - Bb - Dm - E). Under it: a fast low piano, rare deep booms on the downbeat, timpani, taiko and a church organ. Sampled instruments (GeneralUser GS SoundFont). | 27 s |
-| `music/music_epic.ogg` | Epic, 120 BPM: strings, pulsing bass, taiko-style drums, brass melody. Not used now (it was phase 2). | 32 s |
+| `music/music_epic.ogg` | "The Halo Breaks", Act IV from the Colossus waking to checkpoint 4 (then `music_wrath`), 132 BPM: the climb. Bars 1-8: the choir rises one step per bar over an A pedal, rising piano arpeggios; bars 9-16: the choir holds high (Am - F - Dm - Bb - Am - F - E), tubular bells, timpani, rare deep booms. Sampled instruments, `ArtSource/music/make_halo.py`. | 29 s |
 | `music/music_sad.ogg` | Slow sad ambient, 90 BPM: drone, organ chords, bell melody. Candidate for the menu or Limbo exploration. | 43 s |
 | `ambience/thunder_near_01.ogg` | Close lightning strike: crack, then a rolling rumble. Synthesized. | 6 s |
 | `ambience/thunder_far_01.ogg` | Distant thunder roll. Synthesized. | 7 s |
