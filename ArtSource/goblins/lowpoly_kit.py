@@ -19,7 +19,7 @@ Shapes: blob (ellipsoid), tube (limb through points), loft (rings -> surface), b
 cone, torus (ring/halo), chain, spikes. Node(mirror=True) mirrors everything added to it in X (left side).
 Helpers for reference photos: palette(path, k) dominant colours, proportions(path) height/width of the subject.
 """
-import json, math, struct
+import json, math, os, struct
 import numpy as np
 from PIL import Image, ImageDraw
 
@@ -295,3 +295,150 @@ def proportions(path):
     if len(xs) == 0: return None, None
     box_ = (int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max()))
     return round((box_[3] - box_[1]) / max(1, box_[2] - box_[0]), 2), box_
+
+# ----------------------------------------------------------------------------------------------- existing models
+def load_glb(path):
+    """Read a .glb (any glTF with node TRS, indexed or not) into (root Node, Materials) for preview/lineup.
+    Geometry ends up in model coordinates (Unity space, X mirrored back)."""
+    data = open(path, "rb").read()
+    jl = struct.unpack("<I", data[12:16])[0]; g = json.loads(data[20:20 + jl])
+    bin_ = data[20 + jl + 8:]
+    def arr(ai):
+        a = g["accessors"][ai]; bv = g["bufferViews"][a["bufferView"]]
+        comp = {5126: np.float32, 5123: np.uint16, 5125: np.uint32, 5121: np.uint8}[a["componentType"]]
+        n = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}[a["type"]]
+        off = bv.get("byteOffset", 0) + a.get("byteOffset", 0)
+        return np.frombuffer(bin_, comp, a["count"] * n, off).reshape(a["count"], n) if n > 1 else \
+               np.frombuffer(bin_, comp, a["count"], off)
+    items = []
+    for i, m in enumerate(g.get("materials", [])):
+        pbr = m.get("pbrMetallicRoughness", {}); base = pbr.get("baseColorFactor", [0.6, 0.6, 0.6, 1])[:3]
+        strength = m.get("extensions", {}).get("KHR_materials_emissive_strength", {}).get("emissiveStrength", 1.0)
+        items.append((f"m{i}_{m.get('name', '')}", tuple(base), dict(emissive=tuple(m.get("emissiveFactor", (0, 0, 0))), strength=strength)))
+    if not items: items = [("m0_default", (0.6, 0.6, 0.6))]
+    mats = Materials(items); names = [it[0] for it in items]
+    root = Node(os.path.basename(path), (0, 0, 0))
+    def quat(q):
+        x, y, z, w = q
+        return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                         [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                         [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+    def walk(ni, M):
+        nd = g["nodes"][ni]; L = np.eye(4)
+        if "matrix" in nd: L = np.array(nd["matrix"]).reshape(4, 4).T
+        else:
+            L[:3, :3] = quat(nd.get("rotation", (0, 0, 0, 1))) @ np.diag(nd.get("scale", (1, 1, 1)))
+            L[:3, 3] = nd.get("translation", (0, 0, 0))
+        W = M @ L
+        if "mesh" in nd:
+            for p in g["meshes"][nd["mesh"]]["primitives"]:
+                P = arr(p["attributes"]["POSITION"]).astype(float)
+                P = (W[:3, :3] @ P.T).T + W[:3, 3]; P[:, 0] *= -1          # glTF -> Unity: mirror X back
+                idx = arr(p["indices"]).astype(int) if "indices" in p else np.arange(len(P))
+                mat = names[p.get("material", 0)] if p.get("material", 0) < len(names) else names[0]
+                for k in range(0, len(idx) - 2, 3):
+                    a, b, c = P[idx[k]], P[idx[k + 2]], P[idx[k + 1]]        # undo the winding flip too
+                    root.tris.setdefault(mat, []).append((a, b, c))
+        for ch in nd.get("children", []): walk(ch, W)
+    for ni in g["scenes"][g.get("scene", 0)]["nodes"]: walk(ni, np.eye(4))
+    return root, mats
+
+def lineup(items, out, yaw_deg=20, pitch_deg=6, height=520, bg=(34, 16, 20), label=None):
+    """Several models side by side at TRUE scale (same metres per pixel). items: [(root, mats, name), ...]."""
+    ya, pa = math.radians(yaw_deg), math.radians(pitch_deg)
+    Ry = np.array([[math.cos(ya), 0, math.sin(ya)], [0, 1, 0], [-math.sin(ya), 0, math.cos(ya)]])
+    Rx = np.array([[1, 0, 0], [0, math.cos(pa), -math.sin(pa)], [0, math.sin(pa), math.cos(pa)]])
+    R = Rx @ Ry; L = _n(v(-0.4, 0.7, 0.6))
+    prepared, x, tallest = [], 0.0, 0.0
+    for root, mats, name in items:
+        tris = [(mats, mat, np.array(t)) for n in root.all() for mat, ts in n.tris.items() for t in ts]
+        P = np.array([t[2] for t in tris]) @ R.T
+        lo, hi = P.reshape(-1, 3).min(0), P.reshape(-1, 3).max(0)
+        P[:, :, 0] += x - lo[0]; prepared.append((tris, P, name, x, hi[0] - lo[0], lo[1]))
+        x += (hi[0] - lo[0]) + 0.4; tallest = max(tallest, hi[1] - lo[1])
+    scale = 0.85 * (height - 40) / max(tallest, 1e-6); W = int(x * scale) + 20
+    img = Image.new("RGB", (W, height + (24 if label else 0)), bg); d = ImageDraw.Draw(img); top = 24 if label else 0
+    ground = height - 30
+    for tris, P, name, x0, w, ylo in prepared:
+        order = np.argsort(P[:, :, 2].mean(1))
+        for k in order:
+            a, b, c = P[k]; nrm = _n(np.cross(b - a, c - a))
+            if nrm[2] <= 0: continue
+            mats, mat = tris[k][0], tris[k][1]
+            col = np.asarray(mats.base(mat)) * (0.35 + 0.75 * max(0.0, float(nrm @ L))) + np.asarray(mats.emissive(mat))
+            rgb = tuple(int(q) for q in np.clip(_srgb(np.clip(col, 0, 1)) * 255, 0, 255))
+            d.polygon([(10 + p[0] * scale, top + ground - (p[1] - ylo) * scale) for p in (a, b, c)], fill=rgb)
+        d.text((10 + x0 * scale, top + ground + 8), name, fill=(230, 210, 180))
+    if label: d.text((8, 6), label, fill=(230, 210, 180))
+    img.save(out); return out
+
+# ----------------------------------------------------------------------------------------------- v2 shapes
+def _triangulate(p2):
+    """Ear clipping for a simple polygon (concave is fine). Returns index triples."""
+    n = len(p2); idx = list(range(n))
+    area = sum(p2[i][0] * p2[(i + 1) % n][1] - p2[(i + 1) % n][0] * p2[i][1] for i in range(n))
+    if area < 0: idx.reverse()
+    def cross(o, a, b): return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    def inside(p, a, b, c):
+        return cross(a, b, p) >= -1e-12 and cross(b, c, p) >= -1e-12 and cross(c, a, p) >= -1e-12
+    out, guard = [], 0
+    while len(idx) > 3 and guard < 10000:
+        guard += 1; found = False
+        for i in range(len(idx)):
+            a, b, c = idx[i - 1], idx[i], idx[(i + 1) % len(idx)]
+            if cross(p2[a], p2[b], p2[c]) <= 1e-12: continue
+            if any(inside(p2[j], p2[a], p2[b], p2[c]) for j in idx if j not in (a, b, c)): continue
+            out.append((a, b, c)); idx.pop(i); found = True; break
+        if not found: break
+    for i in range(1, len(idx) - 1): out.append((idx[0], idx[i], idx[i + 1]))
+    return out
+
+def extrude(node, mat, outline, normal, depth, side_mat=None):
+    """Plate from a 3D outline (roughly planar, CONCAVE allowed): torn ears, tattered cloth, jagged blades,
+    mitres, pennants. normal = which way the front faces; depth = thickness."""
+    P = np.asarray(outline, float); c = P.mean(0); nrm = _n(np.asarray(normal, float))
+    ref = v(0, 1, 0) if abs(nrm[1]) < 0.9 else v(1, 0, 0)
+    u = _n(np.cross(ref, nrm)); w = np.cross(nrm, u)
+    p2 = [(float((p - c) @ u), float((p - c) @ w)) for p in P]
+    F, B = P + nrm * depth / 2, P - nrm * depth / 2
+    for a, b, cc in _triangulate(p2):
+        node.tri(mat, F[a], F[b], F[cc], out=nrm); node.tri(mat, B[a], B[b], B[cc], out=-nrm)
+    area = sum(p2[i][0] * p2[(i + 1) % len(p2)][1] - p2[(i + 1) % len(p2)][0] * p2[i][1] for i in range(len(p2)))
+    sgn = 1.0 if area > 0 else -1.0
+    for i in range(len(P)):
+        j = (i + 1) % len(P); o = np.cross(P[j] - P[i], nrm) * sgn
+        node.tri(side_mat or mat, F[i], F[j], B[j], out=o); node.tri(side_mat or mat, F[i], B[j], B[i], out=o)
+
+def lathe(node, mat, base, profile, sides=8, phase=0.0, rz_scale=1.0):
+    """Turned shape around a vertical axis at `base`: profile = [(radius, height), ...] bottom to top, r=0 = point."""
+    base = np.asarray(base, float); rings = []
+    for r, y in profile:
+        rings.append(base + (0, y, 0) if r <= 1e-6 else ring_xz(base + (0, y, 0), r, r * rz_scale, sides, phase))
+    loft(node, mat, rings, cap0=profile[0][0] > 1e-6, cap1=profile[-1][0] > 1e-6)
+
+def sheet(node, mat, grid, back_mat=None):
+    """Double-sided cloth from a grid of 3D points (rows x cols): capes, banners, lappets, rags."""
+    G = np.asarray(grid, float)
+    for r in range(G.shape[0] - 1):
+        for c in range(G.shape[1] - 1):
+            a, b, d, e = G[r, c], G[r, c + 1], G[r + 1, c + 1], G[r + 1, c]
+            nrm = np.cross(b - a, e - a)
+            if np.linalg.norm(nrm) < 1e-12: nrm = np.cross(d - b, e - b)
+            for m, o in ((mat, nrm), (back_mat or mat, -nrm)):
+                node.tri(m, a, b, d, out=o); node.tri(m, a, d, e, out=o)
+
+def chain_links(node, mat, p0, p1, n=4, R=0.025, r=0.007):
+    """A real chain: n links from p0 to p1, alternating 90 degrees."""
+    p0, p1 = np.asarray(p0, float), np.asarray(p1, float); d = _n(p1 - p0)
+    ref = v(0, 0, 1) if abs(d[2]) < 0.9 else v(1, 0, 0)
+    a1 = _n(np.cross(d, ref)); a2 = np.cross(d, a1)
+    for i in range(n):
+        cpos = p0 + (p1 - p0) * ((i + 0.5) / n)
+        torus(node, mat, cpos, a1 if i % 2 == 0 else a2, R, r, segs=6, sides=3)
+
+def teeth(node, mat, p0, p1, n, length, down=(0, -1, 0), r=0.008):
+    """A row of small cone teeth from p0 to p1, pointing `down` (use (0,1,0) for a lower jaw)."""
+    p0, p1, dn = np.asarray(p0, float), np.asarray(p1, float), _n(np.asarray(down, float))
+    for i in range(n):
+        p = p0 + (p1 - p0) * (i / max(1, n - 1))
+        cone(node, mat, p, p + dn * length * (0.75 + 0.5 * ((i * 7) % 3) / 2), r, 3)
