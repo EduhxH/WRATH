@@ -23,7 +23,9 @@ The player comes out of the sanctuary pool as before. The angel no longer comes 
 
 ## The enemies
 
-All three models are gothic servants of the angel, not green goblins: ash-grey skin, blackened iron, dark crimson rags and the angel's gold glowing in their eyes and in a brand on their chest.
+All three models are gothic servants of the angel, not green goblins: ash-grey corpse skin with darker hands and feet, blackened iron, and the angel's own colours, crimson and gold: gold glowing eyes, a gold brand on the chest, crimson cloth with the angel's sigil (a halo with two small wings). They are its chained slaves: the warriors wear iron collars with broken chains.
+
+<img src="images/goblins/lineup.webp" width="900" alt="The goblins at true scale next to the player and the angel">
 
 | | Health | Speed | Damage | Notes |
 |---|---|---|---|---|
@@ -41,7 +43,7 @@ The player runs at 16 and has 100 health. Health scales with the difficulty like
 <img src="images/goblins/goblin_warrior_acolyte.webp" width="720" alt="Acolyte">
 <img src="images/goblins/goblin_warrior_lancer.webp" width="720" alt="Lancer">
 
-One model with two weapons; the code shows one.
+One model with two weapons; the code shows one. Hunched, long arms and bent knees, dark eye sockets with gold eyes, a grin of jagged teeth, long torn ears with iron rings, a crown of iron thorns, a crimson tabard and torn half-cape, a bone skull on the rope belt. Spear: a winged spear with a crimson pennant. Cleaver: jagged and saw-backed, with rust and a gold rune.
 - **Acolyte:** runs at the player, raises the cleaver (the eyes flare = parry window) and slashes with a step forward.
 - **Lancer:** circles the player at 5–9 m. Close: lowers the spear and thrusts (about 4 m reach, can be parried). Far (over 10 m): throws the spear (can be parried back) and is unarmed for 1.5 s.
 - Both can be launched by the air combo, like the Husk. Parry: stagger, double damage.
@@ -51,7 +53,7 @@ One model with two weapons; the code shows one.
 
 <img src="images/goblins/goblin_thurifer.webp" width="720" alt="Thurifer">
 
-The mage: a goblin priest with a broken mitre, a long white beard and a gold censer. **He never attacks the player.**
+The mage: an old hunched goblin bishop with a two-peaked mitre (gold cross and lappets), a crimson cope with a gold border and a gold morse, a long white beard with gold rings, a crozier with a glowing gem in the crook (right hand) and a gold censer on three chains (left hand). **He never attacks the player.**
 - **Blessing of the Censer** (every ~6 s): raises his hand for 1.2 s, a gold beam reaches the 2 warriors closest to the player (or the Ossuary). Blessed: +35% speed, +50% damage, -40% damage taken for 6 s, gold aura and brighter eyes. **Hitting him for 15+ while he raises his hand interrupts it** and staggers him.
 - **Ritual** (once): when every warrior is dead and there are 2+ corpses, he raises both arms for 3 s, the corpses glow and the **Ossuary** comes out of the ground. Kill him first and there is no Ossuary.
 - **Gold chain:** while he lives, a chain of light runs from his censer to the Ossuary's chest, and the Ossuary takes no damage.
@@ -61,7 +63,7 @@ The mage: a goblin priest with a broken mitre, a long white beard and a gold cen
 
 <img src="images/goblins/goblin_ossuary.webp" width="720" alt="Ossuary">
 
-A hunched mass stitched from the warriors' corpses: glowing seams, two dead goblin heads in its shoulder and back, a cracked gold halo, and the warriors' spears and cleaver stuck in it.
+A hunched mass stitched from the warriors' corpses: a back hump with a ridge of vertebrae, an open ribcage on the belly with the angel's light inside (the Thurifer's gold chain ends there), glowing seams held by iron staples, three dead goblin heads and two small dead arms growing out of it, a left arm fused from several goblin arms, a right arm in an iron manacle with a broken chain, an open jaw full of teeth, a cracked gold halo, and the warriors' spears and cleaver stuck in it.
 - **Invulnerable while the Thurifer lives.** When the Thurifer dies: "THE CHAIN BREAKS".
 - **Overhead slam:** raises both fists for 1 s (very visible), hits the ground: 30 in front plus a low shockwave ring (15, jump over it). **Parry at the end of the wind-up:** stagger for 2.5 s, double damage.
 - **Charge:** crouches 0.6 s, then runs straight for 0.6 s (25), when the player is 6–14 m away.
@@ -78,9 +80,9 @@ A hunched mass stitched from the warriors' corpses: glowing seams, two dead gobl
 | `Scripts/Enemies/Goblins/GoblinRig.cs` | Loads the `.glb`, finds the nodes, simple poses |
 | `Level1_2_Core/Scripts/Level12Flow.cs` | 5 lines: runs the trial before `boss.Begin()` |
 | `ArtSource/goblins/build_goblins.py` | Generates the 3 models and the previews (`python3 ArtSource/goblins/build_goblins.py`, needs numpy + Pillow) |
-| `Resources/Models/goblin_*.glb` | The models (faceted low poly, solid colours, 960–1380 triangles) |
+| `Resources/Models/goblin_*.glb` | The models (faceted low poly, solid colours like the angel: warrior 1,850, thurifer 2,320, ossuary 3,770 triangles; the angel has 12,300) |
 
-The models have no skeleton: the code rotates named nodes (`Pelvis`, `Leg_L/R`, `Spine`, `Head`, `Eyes`, `Arm_L/R`, plus `Spear`, `Cleaver`, `Censer`, `Palm`, `Mitre`, `Halo`, `Stuck_1..3`). A hand-made model works if it keeps the node names and pivots.
+The models have no skeleton: the code rotates named nodes (`Pelvis`, `Leg_L/R`, `Spine`, `Head`, `Eyes`, `Arm_L/R`, plus `Spear`, `Cleaver`, `Censer`, `Palm`, `Mitre`, `Halo`, `Stuck_1..3`). A hand-made model works if it keeps the node names and pivots. `ArtSource/goblins/previews/lineup.png` shows the three at true scale next to the player (1.9 m) and the angel.
 
 ## Still to do
 
