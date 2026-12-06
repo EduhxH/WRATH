@@ -97,11 +97,8 @@ namespace Wrath.Gore
             for (int i = 0; i < splats; i++)
             {
                 Vector3 rd = (d * 0.4f + Random.insideUnitSphere + Vector3.down * 0.9f).normalized;
-                if (Physics.Raycast(pos, rd, out RaycastHit hit, 7f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                {
-                    if (hit.collider.GetComponentInParent<IDamageable>() == null)
-                        Splat(hit.point, hit.normal, Random.Range(0.5f, 1.6f) * Mathf.Lerp(0.8f, 1.6f, Mathf.Clamp01(amount / 60f)));
-                }
+                if (SurfaceHit(pos, rd, 7f, out RaycastHit hit))
+                    Splat(hit.point, hit.normal, Random.Range(0.5f, 1.6f) * Mathf.Lerp(0.8f, 1.6f, Mathf.Clamp01(amount / 60f)));
             }
 
             if (healAmount > 0f) TryHeal(pos, healAmount);
@@ -120,24 +117,26 @@ namespace Wrath.Gore
             {
                 Vector3 off = Random.insideUnitCircle * 4f * size;
                 Vector3 origin = pos + new Vector3(off.x, 1.5f, off.y);
-                if (SurfaceBelow(origin, 12f, out RaycastHit hit))
+                if (SurfaceHit(origin, Vector3.down, 12f, out RaycastHit hit))
                     Splat(hit.point, hit.normal, Random.Range(1f, 2.6f) * size);
             }
         }
 
-        static readonly RaycastHit[] DownHits = new RaycastHit[16];
+        static readonly RaycastHit[] SurfaceHits = new RaycastHit[16];
 
-        /// <summary>O primeiro chão/parede abaixo que não é corpo de ninguém (o inimigo que morre ainda tem colisor
-        /// neste quadro: sem isso a mancha do Ossário ficava no ar, em cima dele, do tamanho dele).</summary>
-        static bool SurfaceBelow(Vector3 origin, float dist, out RaycastHit best)
+        /// <summary>A primeira superfície visível no raio onde uma mancha pode ficar. Pula corpos (o inimigo que morre
+        /// ainda tem colisor neste quadro: a mancha do Ossário ficava no ar, em cima dele) e colisores invisíveis
+        /// marcados com NoDecals (as paredes invisíveis atrás da cascata: a mancha ficava em pé na frente da água).</summary>
+        static bool SurfaceHit(Vector3 origin, Vector3 dir, float dist, out RaycastHit best)
         {
             best = default;
-            int n = Physics.RaycastNonAlloc(origin, Vector3.down, DownHits, dist, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            int n = Physics.RaycastNonAlloc(origin, dir, SurfaceHits, dist, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             float bestD = float.MaxValue;
             for (int i = 0; i < n; i++)
             {
-                var h = DownHits[i];
-                if (h.distance >= bestD || h.collider is CharacterController || h.collider.GetComponentInParent<IDamageable>() != null) continue;
+                var h = SurfaceHits[i];
+                if (h.distance >= bestD || h.collider is CharacterController || h.collider.GetComponentInParent<IDamageable>() != null
+                    || h.collider.GetComponent<NoDecals>() != null) continue;
                 best = h; bestD = h.distance;
             }
             return bestD < float.MaxValue;

@@ -157,6 +157,7 @@ namespace Wrath.Levels
                 wallGo.transform.localPosition = dir * (CurtainR + 0.3f) + Vector3.up * 10f;
                 wallGo.transform.localRotation = rot;
                 wallGo.AddComponent<BoxCollider>().size = new Vector3(w, 24f, 0.6f);
+                wallGo.AddComponent<Wrath.Gore.NoDecals>();   // invisível: sem manchas de sangue "no ar"
                 // canal de água na base (cai junto com o chão)
                 FloorPiece(kit.Box(root, "Channel", dir * (CurtainR - 0.6f) + Vector3.down * 0.9f, new Vector3(w + 0.4f, 0.6f, 2.8f), marbleDark, 3f, rot));
                 SmallPiece(kit.Box(root, "ChannelWater", dir * (CurtainR - 0.6f) + Vector3.down * 0.3f, new Vector3(w + 0.4f, 0.02f, 2.8f), channelWater, 3f, rot, false));

@@ -295,6 +295,7 @@ namespace Wrath.Levels
                 block.transform.SetParent(stat, false);
                 block.transform.localPosition = new Vector3(x, (sill + spring + open * 0.5f) * 0.5f, wz);
                 block.AddComponent<BoxCollider>().size = new Vector3(WallT, spring + open * 0.5f - sill, open);
+                block.AddComponent<Wrath.Gore.NoDecals>();   // invisível: sem manchas de sangue na janela aberta
                 // luz de fora
                 LevelKit.Point(stat, new Vector3(-Half + 2f, 3.6f, wz), new Color(0.85f, 0.95f, 1f), 11f, 4f);
                 kit.Shaft(stat, new Vector3(x + 0.5f, spring, wz), sunDir, 7f, 2.6f, shaftColor);
