@@ -155,18 +155,22 @@ namespace Wrath.Levels
         {
             director.MarkFightStart();
             GameEvents.RaiseBigMessage("CIRCLE I", "LIMBO");
-            if (viaWell) StartCoroutine(GuideSeesTheAngel());
+            bool firstTime = viaWell;
+            viaWell = false;
             yield return new WaitForSeconds(bossIntroDelay);
             // fase dos servos: o Anjo observa do alto até os 3 selos quebrarem (pulada ao reiniciar depois de vencê-la)
             if (servantsTrial && boss != null && !ServantsTrial.Cleared && !player.Health.IsDead)
                 yield return ServantsTrial.Create(boss, world.ArenaCenter, world.ArenaRadius).Run();
-            if (boss != null && !player.Health.IsDead) boss.Begin();
+            if (boss != null && !player.Health.IsDead)
+            {
+                boss.Begin();
+                if (firstTime) StartCoroutine(GuideSeesTheAngel());   // agora sim: o Anjo desce depois dos servos
+            }
         }
 
         /// <summary>A luz aponta o Anjo quando ele desce (só na primeira vez, vindo do poço).</summary>
         IEnumerator GuideSeesTheAngel()
         {
-            viaWell = false;
             yield return new WaitForSeconds(1.4f);
             if (!player.Health.IsDead) VoiceLines.Say("guide_fallen");
         }

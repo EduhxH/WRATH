@@ -52,6 +52,7 @@ namespace Wrath.Enemies.Goblins
             BeginWatch();
             GameEvents.RaiseBigMessage("THE SERVANTS", "BREAK THE THREE SEALS");
             yield return new WaitForSeconds(1.5f);
+            yield return AfterVoice();   // não corta a fala do guia
             AngelSpeaks("tongue_summon");
 
             yield return Wave(1, () =>
@@ -81,6 +82,8 @@ namespace Wrath.Enemies.Goblins
         IEnumerator Wave(int number, System.Action spawn)
         {
             yield return new WaitForSeconds(0.4f);
+            if (number == 1) yield return GuideSays("guide_servants");
+            else if (number == 3) yield return GuideSays("guide_thurifer");
             spawn();   // pilares vermelhos onde cada um vai nascer; eles saem da terra spawnWarning s depois
             GameEvents.RaiseBigMessage("SEAL " + Roman(number), (number == 3 ? "THE THURIFER COMES · " : "") + pendingSpawns + " SERVANTS RISE");
             Sfx.Play2D("boss/angel_summon", 0.6f, 1.6f);
@@ -89,6 +92,8 @@ namespace Wrath.Enemies.Goblins
             BreakSeal();
             if (number < 3)
             {
+                yield return GuideSays("guide_seal");
+                yield return AfterVoice();
                 AngelSpeaks(number == 1 ? "tongue_rage_01" : "tongue_rage_02");
                 yield return new WaitForSeconds(waveGap);
             }
@@ -200,6 +205,10 @@ namespace Wrath.Enemies.Goblins
 
         void LateUpdate()
         {
+            // o guia lembra que o sangue cura quando a vida está baixa (no máximo uma vez por minuto)
+            var p = WrathPlayer.Instance;
+            if (p != null && !p.Health.IsDead && p.Health.Health < p.Health.maxHealth * 0.35f)
+                VoiceLines.Say("guide_heal", false, 60f);
 
             if (!watching || boss == null) return;
             var player = WrathPlayer.Instance;
@@ -235,6 +244,20 @@ namespace Wrath.Enemies.Goblins
                 yield return null;
             }
             boss.transform.position = to;
+        }
+
+        /// <summary>Espera quem estiver falando terminar (no máximo 8 s).</summary>
+        static IEnumerator AfterVoice()
+        {
+            float until = Time.time + 8f;
+            while (VoiceLines.Busy && Time.time < until) yield return null;
+        }
+
+        /// <summary>O guia fala sem cortar ninguém; a onda continua enquanto ele fala.</summary>
+        static IEnumerator GuideSays(string key)
+        {
+            yield return AfterVoice();
+            VoiceLines.Say(key);
         }
 
         void AngelSpeaks(string key)

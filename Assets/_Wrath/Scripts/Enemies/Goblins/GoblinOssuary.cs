@@ -97,6 +97,7 @@ namespace Wrath.Enemies.Goblins
         {
             binder = null;
             GameEvents.RaiseBigMessage("", "THE CHAIN BREAKS");
+            VoiceLines.Say("guide_unbound");   // "Now. It can bleed." 
             GameEvents.RaiseStyle("UNBOUND", 100);
             Sfx.Play("boss/angel_halo_cracks", transform.position + Vector3.up * 2.5f, 1f, 1f, 70f, maxInstances: 1, priority: 30);
             AngelFX.Flash(transform.position + Vector3.up * ChestHeight, 3f, GoblinRig.Gold, 0.4f, 12f);
@@ -132,7 +133,11 @@ namespace Wrath.Enemies.Goblins
             switch (state)
             {
                 case S.Rising:
-                    if (assembly == null || assembly.Tick(dt)) SetState(S.Chase);
+                    if (assembly == null || assembly.Tick(dt))
+                    {
+                        SetState(S.Chase);
+                        if (Bound) VoiceLines.Say("guide_chain", false);   // "Cut down the one who holds it."
+                    }
                     break;
 
                 case S.Chase:

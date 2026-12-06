@@ -256,6 +256,7 @@ namespace Wrath.Enemies.Goblins
             GoblinWarrior.Corpses.Clear();
             SetState(S.Ritual);
             GameEvents.RaiseBigMessage("", "THE THURIFER RAISES THE DEAD");
+            VoiceLines.Say("guide_golem");   // "Watch closely, pilgrim... the golem awakens." 
             Sfx.Play("boss/angel_judgement_charge", transform.position, 0.9f, 0.8f, 60f, follow: transform, fitTo: ritualTime, maxInstances: 1, priority: 30);
             foreach (var c in ritualCorpses) AngelFX.Flash(c + Vector3.up * 0.3f, 1.5f, GoblinRig.Gold, 0.6f, 6f);
         }
