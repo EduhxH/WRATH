@@ -120,3 +120,5 @@ InitTestScene*.unity*
 __pycache__/
 ArtSource/music/wrath_render.wav
 
+ArtSource/music/halo_*_render.wav
+ArtSource/music/halo_*.mid
