@@ -65,7 +65,7 @@ namespace Wrath.Epilogue
         }
 
         /// <summary>
-        /// A música dos créditos ("eu metaforicamente não sei nadar", de Mariposa Alice), do começo da faixa.
+        /// A música dos créditos (nossa, ArtSource/music/make_credits.py), do começo da faixa.
         /// O epílogo chama logo ao entrar na cena, antes do rolo aparecer; o volume vai subindo aos poucos.
         /// </summary>
         public void StartMusic()
@@ -133,19 +133,12 @@ namespace Wrath.Epilogue
             Small("MADE IN UNITY 6 FOR A GAME JAM");
             Gap(150f);
 
-            Heading("ACT II BATTLE MUSIC");
-            Add("S'LICONE", 40, UIKit.Bone, 54f);
-            Small("BY YUNG EXU");
-            Gap(40f);
-            Heading("CREDITS MUSIC");
-            Add("EU METAFORICAMENTE NÃO SEI NADAR", 32, UIKit.Bone, 46f);
-            Small("BY MARIPOSA ALICE");
-            Gap(40f);
-            Heading("OTHER MUSIC");
-            Add("COMPOSED BY THE TEAM IN LMMS", 32, UIKit.Bone, 46f);
+            Heading("MUSIC");
+            Add("COMPOSED BY THE TEAM", 32, UIKit.Bone, 46f);
+            Small("IN LMMS AND PYTHON, PLAYED BY FLUIDSYNTH");
             Small("PERCUSSION ONE-SHOTS FROM THE LMMS SAMPLE LIBRARY");
             Gap(40f);
-            Heading("PHASE 2 INSTRUMENTS");
+            Heading("SAMPLED INSTRUMENTS");
             Add("GENERALUSER GS SOUNDFONT", 32, UIKit.Bone, 46f);
             Small("BY S. CHRISTIAN COLLINS");
             Gap(150f);
