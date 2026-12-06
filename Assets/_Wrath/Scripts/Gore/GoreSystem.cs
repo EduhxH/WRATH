@@ -120,9 +120,27 @@ namespace Wrath.Gore
             {
                 Vector3 off = Random.insideUnitCircle * 4f * size;
                 Vector3 origin = pos + new Vector3(off.x, 1.5f, off.y);
-                if (Physics.Raycast(origin, Vector3.down, out RaycastHit hit, 12f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                if (SurfaceBelow(origin, 12f, out RaycastHit hit))
                     Splat(hit.point, hit.normal, Random.Range(1f, 2.6f) * size);
             }
+        }
+
+        static readonly RaycastHit[] DownHits = new RaycastHit[16];
+
+        /// <summary>O primeiro chão/parede abaixo que não é corpo de ninguém (o inimigo que morre ainda tem colisor
+        /// neste quadro: sem isso a mancha do Ossário ficava no ar, em cima dele, do tamanho dele).</summary>
+        static bool SurfaceBelow(Vector3 origin, float dist, out RaycastHit best)
+        {
+            best = default;
+            int n = Physics.RaycastNonAlloc(origin, Vector3.down, DownHits, dist, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            float bestD = float.MaxValue;
+            for (int i = 0; i < n; i++)
+            {
+                var h = DownHits[i];
+                if (h.distance >= bestD || h.collider is CharacterController || h.collider.GetComponentInParent<IDamageable>() != null) continue;
+                best = h; bestD = h.distance;
+            }
+            return bestD < float.MaxValue;
         }
 
         public static void Gibs(Vector3 pos, int count, float force, float scale = 1f)
