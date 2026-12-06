@@ -29,6 +29,8 @@ namespace Wrath.Enemies.Goblins
 
         public bool Bound => binder != null && !binder.IsDead;
         public override float ChestHeight => 1.9f;
+        /// <summary>A caixa torácica aberta com a luz do Anjo (onde chega a corrente do mago).</summary>
+        public Vector3 ChainPoint => transform.TransformPoint(new Vector3(0f, 1.83f, 0.72f));
         public bool CanBeParried => state == S.SlamWindup && stateT > slamWindup - 0.25f;
         public Vector3 ParryPoint => transform.position + transform.forward * 1.2f + Vector3.up * 1.6f;
 

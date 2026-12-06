@@ -285,7 +285,7 @@ namespace Wrath.Enemies.Goblins
             bool on = bound != null && !bound.IsDead && censer != null;
             chainLine.enabled = on;
             if (!on) return;
-            Vector3 a = censer.position + Vector3.down * 0.3f, b = bound.transform.position + Vector3.up * bound.ChestHeight;
+            Vector3 a = censer.position + Vector3.down * 0.3f, b = bound.ChainPoint;   // do turíbulo ao coração aberto dele
             chainLine.positionCount = 8;
             for (int i = 0; i < 8; i++)
             {
