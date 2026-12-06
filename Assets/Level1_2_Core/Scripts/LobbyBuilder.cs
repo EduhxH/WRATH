@@ -487,7 +487,7 @@ namespace Wrath.Levels
             return altar;
         }
 
-        /// <summary>Estátua de penitente ajoelhado: alvo de treino (sangra e explode como os inimigos).</summary>
+        /// <summary>Estátua de penitente ajoelhado: alvo de treino de pedra (lascas e poeira, sem sangue nem cura).</summary>
         static void Penitent(LevelKit kit, Transform parent, Vector3 pos, float yaw, Material m)
         {
             var root = new GameObject("Penitent");
@@ -504,6 +504,7 @@ namespace Wrath.Levels
             root.GetComponent<BoxCollider>().size = new Vector3(0.9f, 1.7f, 1.2f);
             var h = root.AddComponent<EnemyHealth>();
             h.displayName = "PENITENT";
+            h.stone = true;
             h.styleValue = 50;
             h.gibCount = 10;
             h.aimHeight = 1f;

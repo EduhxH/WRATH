@@ -30,7 +30,7 @@ Everything that is in the demo, in detail: menus, the acts, the HUD, the death s
     - a **guide light** (`GuideWisp.cs`), a will-o'-the-wisp like Virgil leading Dante, flies ahead of you: first to the altar, then to the well. It moves only while you are within 8 m, waits and pulses brighter when you fall behind, circles the goal when it gets there, and dives into the well when the transition starts;
     - you start **unarmed**. The **stone altar** at the end of the high walkway (with real stairs) glows between two braziers: walk up to it to take the Sword of Eden and the guns;
     - taking the sword opens the **sword abilities panel** (`SwordTutorial.cs`) on the left: M1/RT slash (3-hit combo), M2/LT stab, hold M2/LT thrust, F/RB parry. A move's row lights up and gets a mark the first time you use it. The panel closes 1.6 s after you have used all four, after 20 s, or when you step into the water;
-    - three **kneeling penitent statues** bleed and burst like enemies (shooting tutorial);
+    - three **kneeling penitent statues** are stone practice targets: they chip and crumble into dust when shot, no blood and no healing (shooting tutorial);
     - taking the weapons lights up the **octagonal well** at the foot of the dry tree in the middle (its roots climb over the rim, its branches go up through the hole in the ceiling) and sparks start to rise from it;
     - torn banners, ivy, hanging vines, grass, dead leaves, puddles, rubble, fallen slabs, dust in the air and leaves falling through the hole.
   - **Mirror Water transition** (about 5 s, `MirrorWaterTransition.cs`): step into the well's water.
