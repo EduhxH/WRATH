@@ -10,7 +10,7 @@ namespace Wrath.Enemies.Goblins
     /// virar para o jogador, separação e a Bênção do Turíbulo (o mago só fortalece: mais rápido, mais forte e
     /// mais resistente por alguns segundos, com aura dourada).
     /// Valores (Penitente, a dificuldade normal; a vida escala com Difficulty.EnemyHealth):
-    ///   Acólito 40 de vida · Lanceiro 50 · Turiferário 90 · Ossário 600.  Anjo: 3500 (1750 no Ato 2).
+    ///   Acólito 60 de vida · Lanceiro 75 · Turiferário 90 · Ossário 600.  Anjo: 3500 (1750 no Ato 2).
     /// </summary>
     [RequireComponent(typeof(CharacterController), typeof(EnemyHealth))]
     public abstract class GoblinBase : MonoBehaviour

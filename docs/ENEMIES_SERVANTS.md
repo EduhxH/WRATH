@@ -30,8 +30,8 @@ All three models are gothic servants of the angel, not green goblins: ash-grey c
 | | Health | Speed | Damage | Notes |
 |---|---|---|---|---|
 | Husk (for comparison) | 55 | 8 | 20 | |
-| **Acolyte** (cleaver) | 40 | 10 | 12 | 2 sword hits |
-| **Lancer** (spear) | 50 | 8 | 15 thrust, 12 throw | keeps 5–9 m |
+| **Acolyte** (cleaver) | 60 | 10 | 12 | one full sword combo (3 hits) |
+| **Lancer** (spear) | 75 | 8 | 15 thrust, 12 throw | keeps 5–9 m |
 | **Thurifer** (mage) | 90 | 9 (flees) | **none** | buffs, raises the Ossuary |
 | **Ossuary** (big one) | 600 | 13 | 30 slam + 15 wave, 25 charge | invulnerable while the Thurifer lives |
 | The First Fallen (for comparison) | 3500 (1750 in Act 2) | | | |

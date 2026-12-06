@@ -8,9 +8,9 @@ namespace Wrath.Enemies.Goblins
     /// <summary>
     /// Goblin guerreiro, servo do Anjo. Dois tipos com o mesmo modelo (goblin_warrior.glb, mostra uma arma):
     ///   ACÓLITO (cutelo): corre até o jogador, ergue o cutelo (olhos acendem = hora do parry) e corta com um passo à frente.
-    ///     40 de vida, velocidade 10, corte 12.
+    ///     60 de vida, velocidade 10, corte 12.
     ///   LANCEIRO (lança): fica a 5–9 m rodeando o jogador. Perto: baixa a lança e estoca (15, alcance ~4 m, dá parry).
-    ///     Longe (>10 m): arremessa a lança (12, dá para devolver com parry) e fica sem ela 1,5 s. 50 de vida, velocidade 8.
+    ///     Longe (>10 m): arremessa a lança (12, dá para devolver com parry) e fica sem ela 1,5 s. 75 de vida, velocidade 8.
     /// Ao morrer deixa o lugar do cadáver em Corpses: o Turiferário ergue o Ossário com eles.
     /// Pode ser lançado ao ar pelo Air Combo (JuggleBody), como a Casca.
     /// </summary>
@@ -69,7 +69,7 @@ namespace Wrath.Enemies.Goblins
             cc.stepOffset = 0.3f;
             bool lancer = kind == Kind.Lancer;
             if (lancer) { moveSpeed = 8f; attackDamage = 15f; lungeSpeed = 18f; lungeTime = 0.22f; recoverTime = 0.7f; }
-            SetupHealth(lancer ? "LANCER" : "ACOLYTE", lancer ? 50f : 40f, lancer ? 70 : 60, 0.8f, 10, 0.75f);
+            SetupHealth(lancer ? "LANCER" : "ACOLYTE", lancer ? 75f : 60f, lancer ? 70 : 60, 0.8f, 10, 0.75f);
             rig = GoblinRig.Build(transform, "goblin_warrior", 1.3f);
             spear = rig.Find("Spear");
             var cleaver = rig.Find("Cleaver");
