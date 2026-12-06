@@ -17,6 +17,7 @@ The player comes out of the sanctuary pool as before. The angel no longer comes 
 | 3 | the Thurifer + 2 Acolytes + 2 Lancers, then the Ossuary if the Thurifer is still alive when the warriors are dead | the 3rd breaks, the shield drops, the angel fight starts as before |
 
 - Enemies come out of the ground on an arc **opposite the player**, never behind them.
+- **Spawn warning** (`GoblinSpawnBeacon.cs`): 1.6 s before each goblin comes out, a tall **red** pillar of light (taller for the Thurifer) and a closing ring on the ground mark the spot, with a rising sound; the wave banner says how many servants rise. Red so it is never mistaken for the angel's gold pillars, which hurt. The pillar stays 1.2 s after the goblin is out.
 - The angel speaks the tongue of angels between waves (the existing `tongue_*` lines).
 - **Restart (R) after the trial is won skips it** (the player goes straight to the angel). Back to the title brings it back.
 - Turn it off: untick **Servants Trial** on the `Level12Flow` component.

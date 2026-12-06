@@ -22,6 +22,8 @@ namespace Wrath.Enemies.Goblins
 
         public float watchHeight = 17f;
         public float waveGap = 2.5f;
+        [Tooltip("Segundos de aviso (pilar vermelho) antes de cada goblin sair da terra.")]
+        public float spawnWarning = 1.6f;
 
         FallenAngelBoss boss;
         AngelVisual angelVisual;
@@ -29,6 +31,7 @@ namespace Wrath.Enemies.Goblins
         float radius;
         readonly List<Transform> seals = new List<Transform>();
         bool watching;
+        int pendingSpawns;   // goblins avisados que ainda não saíram da terra
         float spin;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -64,7 +67,7 @@ namespace Wrath.Enemies.Goblins
             {
                 GoblinWarrior.Corpses.Clear();   // o mago só usa os mortos desta onda
                 Vector3 pos = SpawnPoint(0, 1, 0.75f);
-                GoblinThurifer.Spawn(pos, FaceCenter(pos), center.position, radius * 0.85f);
+                Beacon(pos, () => GoblinThurifer.Spawn(pos, FaceCenter(pos), center.position, radius * 0.85f), true);
                 for (int i = 0; i < 2; i++) SpawnWarrior(GoblinWarrior.Kind.Acolyte, i, 4);
                 for (int i = 0; i < 2; i++) SpawnWarrior(GoblinWarrior.Kind.Lancer, 2 + i, 4);
             });
@@ -77,11 +80,12 @@ namespace Wrath.Enemies.Goblins
 
         IEnumerator Wave(int number, System.Action spawn)
         {
-            GameEvents.RaiseBigMessage("SEAL " + Roman(number), number == 3 ? "THE THURIFER COMES" : "");
-            yield return new WaitForSeconds(1.2f);
-            spawn();
+            yield return new WaitForSeconds(0.4f);
+            spawn();   // pilares vermelhos onde cada um vai nascer; eles saem da terra spawnWarning s depois
+            GameEvents.RaiseBigMessage("SEAL " + Roman(number), (number == 3 ? "THE THURIFER COMES · " : "") + pendingSpawns + " SERVANTS RISE");
+            Sfx.Play2D("boss/angel_summon", 0.6f, 1.6f);
             yield return null;
-            while (AnyAlive()) yield return null;
+            while (pendingSpawns > 0 || AnyAlive()) yield return null;
             BreakSeal();
             if (number < 3)
             {
@@ -102,7 +106,13 @@ namespace Wrath.Enemies.Goblins
         void SpawnWarrior(GoblinWarrior.Kind kind, int index, int count)
         {
             Vector3 pos = SpawnPoint(index, count, Random.Range(0.55f, 0.8f));
-            GoblinWarrior.Spawn(kind, pos, FaceCenter(pos));
+            Beacon(pos, () => GoblinWarrior.Spawn(kind, pos, FaceCenter(pos)));
+        }
+
+        void Beacon(Vector3 pos, System.Action spawn, bool big = false)
+        {
+            pendingSpawns++;
+            GoblinSpawnBeacon.Create(pos, spawnWarning + Random.Range(0f, 0.25f), () => { pendingSpawns--; spawn(); }, big);
         }
 
         /// <summary>Pontos num arco do lado oposto ao jogador (ninguém nasce nas costas dele).</summary>
@@ -190,6 +200,7 @@ namespace Wrath.Enemies.Goblins
 
         void LateUpdate()
         {
+
             if (!watching || boss == null) return;
             var player = WrathPlayer.Instance;
             Vector3 c = boss.transform.position;
