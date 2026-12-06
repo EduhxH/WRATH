@@ -26,6 +26,8 @@ namespace Wrath.Enemies.Goblins
         Vector3 chargeDir;
         GoblinThurifer binder;
         Transform halo;
+        System.Collections.Generic.IReadOnlyList<Vector3> corpses;
+        OssuaryAssembly assembly;
 
         public bool Bound => binder != null && !binder.IsDead;
         public override float ChestHeight => 1.9f;
@@ -34,12 +36,14 @@ namespace Wrath.Enemies.Goblins
         public bool CanBeParried => state == S.SlamWindup && stateT > slamWindup - 0.25f;
         public Vector3 ParryPoint => transform.position + transform.forward * 1.2f + Vector3.up * 1.6f;
 
-        public static GoblinOssuary Spawn(Vector3 position, Quaternion rotation, GoblinThurifer binder)
+        /// <param name="corpses">Onde estavam os cadáveres: as partes do corpo saem dali (null = em volta).</param>
+        public static GoblinOssuary Spawn(Vector3 position, Quaternion rotation, GoblinThurifer binder, System.Collections.Generic.IReadOnlyList<Vector3> corpses = null)
         {
             var go = new GameObject("Goblin Ossuary");
             go.transform.SetPositionAndRotation(position, rotation);
             var g = go.AddComponent<GoblinOssuary>();
             g.binder = binder;
+            g.corpses = corpses;
             return g;
         }
 
@@ -67,9 +71,7 @@ namespace Wrath.Enemies.Goblins
 
         void Start()
         {
-            GameEvents.RaiseBigMessage("OSSUARY", "KILL THE THURIFER FIRST");
-            Sfx.Play("boss/angel_judgement_shatter", transform.position, 1f, 0.6f, 70f, maxInstances: 1, priority: 20);
-            AngelFX.Flash(transform.position + Vector3.up, 4f, GoblinRig.Gold, 0.6f, 14f);
+            assembly = new OssuaryAssembly(transform, rig, halo, corpses);   // a mensagem "OSSUARY" sai na ignição
         }
 
         protected override void OnEnable()
@@ -130,7 +132,7 @@ namespace Wrath.Enemies.Goblins
             switch (state)
             {
                 case S.Rising:
-                    if (Rise(stateT, 1.5f, 3.2f)) SetState(S.Chase);
+                    if (assembly == null || assembly.Tick(dt)) SetState(S.Chase);
                     break;
 
                 case S.Chase:
@@ -184,6 +186,7 @@ namespace Wrath.Enemies.Goblins
 
             if (state != S.Rising) Move(move, dt);
             Animate(dt);
+            if (state == S.Rising) assembly?.Apply();
         }
 
         void SetState(S s)

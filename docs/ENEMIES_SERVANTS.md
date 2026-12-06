@@ -55,7 +55,7 @@ One model with two weapons; the code shows one. Hunched, long arms and bent knee
 
 The mage: an old hunched goblin bishop with a two-peaked mitre (gold cross and lappets), a crimson cope with a gold border and a gold morse, a long white beard with gold rings, a crozier with a glowing gem in the crook (right hand) and a gold censer on three chains (left hand). **He never attacks the player.**
 - **Blessing of the Censer** (every ~6 s): raises his hand for 1.2 s, a gold beam reaches the 2 warriors closest to the player (or the Ossuary). Blessed: +35% speed, +50% damage, -40% damage taken for 6 s, gold aura and brighter eyes. **Hitting him for 15+ while he raises his hand interrupts it** and staggers him.
-- **Ritual** (once): when every warrior is dead and there are 2+ corpses, he raises both arms for 3 s, the corpses glow and the **Ossuary** comes out of the ground. Kill him first and there is no Ossuary.
+- **Ritual** (once): when every warrior is dead and there are 2+ corpses, he raises both arms for 3 s, the corpses glow and the **Ossuary** assembles itself (4.2 s, `OssuaryAssembly.cs`): a gold circle opens on the ground, bone shards tear out and swirl, its body parts rise from the corpse piles and slam into place one by one (pelvis, legs, torso, arms, head last), the swirl is sucked into its open chest, then the eyes and halo ignite and it roars with its arms spread. Kill him first and there is no Ossuary.
 - **Gold chain:** while he lives, a chain of light runs from his censer to the Ossuary's chest, and the Ossuary takes no damage.
 - Runs away from the player without leaving the arena. Cornered (player within 3.5 m for 0.8 s), he teleports to the far side (6 s cooldown).
 

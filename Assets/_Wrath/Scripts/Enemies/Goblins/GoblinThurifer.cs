@@ -274,7 +274,7 @@ namespace Wrath.Enemies.Goblins
                 at = player.transform.position + (d.sqrMagnitude > 0.1f ? d.normalized : -player.transform.forward) * 6f;
             }
             Vector3 look = alive ? player.transform.position - at : Vector3.forward; look.y = 0f;
-            bound = GoblinOssuary.Spawn(at, Quaternion.LookRotation(look.sqrMagnitude > 0.01f ? look : Vector3.forward), this);
+            bound = GoblinOssuary.Spawn(at, Quaternion.LookRotation(look.sqrMagnitude > 0.01f ? look : Vector3.forward), this, ritualCorpses.ToArray());
             ritualCorpses.Clear();
             nextBless = Time.time + 3f;
             SetState(S.Kite);
