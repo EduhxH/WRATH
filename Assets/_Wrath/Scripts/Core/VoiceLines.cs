@@ -22,6 +22,12 @@ namespace Wrath.Core
         {
             // Ato 1-2: a luz-guia
             { "guide_wake", (Guide, "Wake, pilgrim. You were not made to sleep here. Follow my light.", 5.5f) },
+            { "guide_stay_close", (Guide, "Stay close. The dark here is hungry.", 3.4f) },
+            { "guide_this_way", (Guide, "This way, pilgrim.", 1.7f) },
+            { "guide_relics", (Guide, "There... the relics of the faithful. Take them. They were left for you.", 5.6f) },
+            { "guide_blade", (Guide, "Good. Feel how the blade answers you. It knows what you must do.", 5.4f) },
+            { "guide_well", (Guide, "Now the well. Do not be afraid of the water... it only shows the truth.", 5.5f) },
+            { "guide_breathe", (Guide, "Breathe, pilgrim. And go down.", 2.8f) },
             { "guide_fallen", (Guide, "There it is. A fallen one. Strike it down. Heaven is watching.", 5.3f) },
             // Ato 3: a perseguição
             { "angel_run_pilgrim", (Angel, "You cut my wings... in the house of the Lord. Now... run. RUN... PILGRIM! Run... and SEE... where your master... LEADS you!", 15.1f) },
@@ -50,6 +56,12 @@ namespace Wrath.Core
         static readonly Dictionary<string, (float end, (float t, string text)[] cues)> Timing = new Dictionary<string, (float, (float, string)[])>
         {
             { "guide_wake", (5.10f, new[] { (0.00f, "Wake, pilgrim."), (1.88f, "You were not made to sleep here."), (4.34f, "Follow my light.") }) },
+            { "guide_stay_close", (3.02f, new[] { (0.14f, "Stay close."), (1.54f, "The dark here is hungry.") }) },
+            { "guide_this_way", (1.34f, new[] { (0.08f, "This way, pilgrim.") }) },
+            { "guide_relics", (5.24f, new[] { (0.14f, "There... the relics of the faithful."), (3.06f, "Take them."), (4.02f, "They were left for you.") }) },
+            { "guide_blade", (4.98f, new[] { (0.08f, "Good."), (0.94f, "Feel how the blade answers you."), (3.36f, "It knows what you must do.") }) },
+            { "guide_well", (5.12f, new[] { (0.10f, "Now the well."), (1.34f, "Do not be afraid of the water..."), (3.74f, "it only shows the truth.") }) },
+            { "guide_breathe", (2.42f, new[] { (0.14f, "Breathe, pilgrim. And go down.") }) },
             { "guide_fallen", (4.94f, new[] { (0.16f, "There it is."), (1.34f, "A fallen one."), (2.86f, "Strike it down."), (4.06f, "Heaven is watching.") }) },
             { "angel_run_pilgrim", (14.72f, new[] { (0.00f, "You cut my wings..."), (1.78f, "in the house of the Lord."), (5.20f, "Now... run."), (8.06f, "RUN..."), (9.68f, "PILGRIM!"), (10.94f, "Run... and SEE..."), (12.24f, "where your master..."), (13.60f, "LEADS you!") }) },
             { "angel_hear_heart", (2.96f, new[] { (0.00f, "I can hear your heart, pilgrim.") }) },

@@ -31,6 +31,12 @@ OUT = HERE.parents[1] / 'Assets/_Wrath/Resources/Audio/voice'
 # key: (take, start s, voice, turn s or None) - the line ends where the next one in the same take starts
 LINES = {
     'guide_wake':        ('guide_lines', 0.0, 'guide', None),
+    'guide_stay_close':  ('guide_lines', 6.2, 'guide', None),
+    'guide_this_way':    ('guide_lines', 10.3, 'guide', None),
+    'guide_relics':      ('guide_lines', 12.7, 'guide', None),
+    'guide_blade':       ('guide_lines', 18.7, 'guide', None),
+    'guide_well':        ('guide_lines', 24.4, 'guide', None),
+    'guide_breathe':     ('guide_lines', 30.6, 'guide', None),
     'guide_fallen':      ('guide_lines', 33.9, 'guide', None),
     'angel_run_pilgrim': ('angel_run_pilgrim', 0.0, 'turn', 7.9),
     'angel_hear_heart':  ('angel_lines', 0.0, 'demon', None),
