@@ -16,7 +16,7 @@ namespace Wrath.Core
         public const string Folder = "Audio/music/";
 
         public string menuTrack = "music_sad";
-        public string fightTrack = "music_act2_slicone";   // Ato 2: "S'LICONE", de YUNG EXU
+        public string fightTrack = "music_act2";           // Ato 2: música nossa (ArtSource/music/make_act2.py)
         public string phase2Track = "music_wrath";
         public string victoryTrack = "music_sad";
         [Tooltip("Segundos do crossfade entre faixas.")]
