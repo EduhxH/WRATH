@@ -295,6 +295,7 @@ namespace Wrath.Levels
                 block.transform.SetParent(stat, false);
                 block.transform.localPosition = new Vector3(x, (sill + spring + open * 0.5f) * 0.5f, wz);
                 block.AddComponent<BoxCollider>().size = new Vector3(WallT, spring + open * 0.5f - sill, open);
+                block.AddComponent<Wrath.Gore.NoDecals>();   // invisível: sem manchas de sangue na janela aberta
                 // luz de fora
                 LevelKit.Point(stat, new Vector3(-Half + 2f, 3.6f, wz), new Color(0.85f, 0.95f, 1f), 11f, 4f);
                 kit.Shaft(stat, new Vector3(x + 0.5f, spring, wz), sunDir, 7f, 2.6f, shaftColor);
@@ -487,7 +488,7 @@ namespace Wrath.Levels
             return altar;
         }
 
-        /// <summary>Estátua de penitente ajoelhado: alvo de treino (sangra e explode como os inimigos).</summary>
+        /// <summary>Estátua de penitente ajoelhado: alvo de treino de pedra (lascas e poeira, sem sangue nem cura).</summary>
         static void Penitent(LevelKit kit, Transform parent, Vector3 pos, float yaw, Material m)
         {
             var root = new GameObject("Penitent");
@@ -504,6 +505,7 @@ namespace Wrath.Levels
             root.GetComponent<BoxCollider>().size = new Vector3(0.9f, 1.7f, 1.2f);
             var h = root.AddComponent<EnemyHealth>();
             h.displayName = "PENITENT";
+            h.stone = true;
             h.styleValue = 50;
             h.gibCount = 10;
             h.aimHeight = 1f;

@@ -26,6 +26,8 @@ namespace Wrath.Enemies
         public float gibScale = 1f;
         public float aimHeight = 1.2f;
         public bool destroyOnDeath = true;
+        [Tooltip("Pedra (estátuas): sem sangue, sem cura, quebra em poeira e lascas de pedra.")]
+        public bool stone;
 
         public float Health { get; private set; }
         public bool IsDead { get; private set; }
@@ -92,9 +94,14 @@ namespace Wrath.Enemies
             Health -= amount;
             LastDamageTime = Time.time;
 
-            float heal = info.FromPlayer ? amount * healMultiplier : 0f;
-            Vector3 sprayDir = info.Direction + Vector3.up * 0.3f;
-            GoreSystem.Blood(info.Point, sprayDir, amount, heal);
+            if (stone)
+                GoreSystem.Sparks(info.Point, -info.Direction, Mathf.Clamp(Mathf.RoundToInt(amount / 4f), 4, 14), new Color(0.75f, 0.72f, 0.66f));
+            else
+            {
+                float heal = info.FromPlayer ? amount * healMultiplier : 0f;
+                Vector3 sprayDir = info.Direction + Vector3.up * 0.3f;
+                GoreSystem.Blood(info.Point, sprayDir, amount, heal);
+            }
             Flash();
 
             if (info.FromPlayer) GameEvents.RaiseHitConfirmed();
@@ -122,9 +129,20 @@ namespace Wrath.Enemies
 
             if (!isBoss)
             {
-                GoreSystem.Explode(AimPoint, gibScale, gibCount);
+                if (stone) Crumble();
+                else GoreSystem.Explode(AimPoint, gibScale, gibCount);
                 if (destroyOnDeath) Destroy(gameObject);
             }
+        }
+
+        /// <summary>Estátua quebrando: poeira no chão, lascas de pedra e o estalo de pedra (nada de sangue).</summary>
+        void Crumble()
+        {
+            Sfx.Play("weapons/impact_stone", AimPoint, 1f, 0.6f, 40f, maxInstances: 3, priority: 60);
+            Sfx.Play("player/slam_impact", transform.position, 0.6f, 1.3f, 40f, maxInstances: 2, priority: 80);
+            GoreSystem.Dust(transform.position, 1.2f * gibScale);
+            for (int i = 0; i < 3; i++)
+                GoreSystem.Sparks(AimPoint + UnityEngine.Random.insideUnitSphere * 0.4f, UnityEngine.Random.onUnitSphere + Vector3.up, 12, new Color(0.7f, 0.68f, 0.62f));
         }
 
         void Flash()

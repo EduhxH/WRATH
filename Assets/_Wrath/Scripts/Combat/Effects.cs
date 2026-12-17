@@ -76,7 +76,7 @@ namespace Wrath.Combat
         /// <summary>Tiro acertando um alvo: carne nos inimigos, estalo de vidro nos cristais (o jogador já tem o próprio som).</summary>
         public static void Target(IDamageable target, Vector3 point, float damage)
         {
-            if (target is Enemies.EnemyHealth)
+            if (target is Enemies.EnemyHealth eh && !eh.stone)
                 Sfx.Play("weapons/impact_flesh", point, Mathf.Clamp(0.45f + damage / 60f, 0.45f, 1f), range: 30f, pitchJitter: 0.08f, maxInstances: 4, priority: 90, minInterval: 0.04f);
             else if (!(target is PlayerHealth))
                 Surface(point, 0.9f, 1.4f);

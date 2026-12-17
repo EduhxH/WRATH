@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 7ab1bd4badbc3b81990d6f3de6d2ceef
+ScriptedImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 2
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 11500000, guid: b23dc7ea77f52684898e3bbb553321e5, type: 3}
+  scale: 1
+  pointFilter: 1
+  mipmaps: 0
+  castShadows: 1

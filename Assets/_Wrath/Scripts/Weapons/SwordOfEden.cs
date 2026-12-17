@@ -523,7 +523,7 @@ namespace Wrath.Weapons
             Vector3 fwd = player.AimDirection;
             Vector3 center = player.Center + fwd * 1.2f;
             int n = Physics.OverlapSphereNonAlloc(center, 1.7f, Overlap, ~0, QueryTriggerInteraction.Ignore);
-            bool any = false;
+            bool any = false, flesh = false;
             for (int i = 0; i < n; i++)
             {
                 var d = DamageUtil.Find(Overlap[i]);
@@ -533,7 +533,7 @@ namespace Wrath.Weapons
                 d.TakeDamage(new DamageInfo(thrustDamage * DamageMultiplier, p, fwd, DamageType.Melee | DamageType.Thrust, player.gameObject, true, 18f, "sword_thrust"));
                 var aerial = Aerial;
                 if (aerial != null) aerial.OnSwordHit(d, AerialCombat.SwordHit.Thrust, attackId, fwd);
-                GoreSystem.Blood(p, fwd, 50f, 0f);
+                if (IsFlesh(d)) { GoreSystem.Blood(p, fwd, 50f, 0f); flesh = true; }
                 any = true;
                 foreach (var e in enchantments)
                     if (e.effect == EnchantEffect.Wrathfire)
@@ -541,12 +541,15 @@ namespace Wrath.Weapons
             }
             if (any)
             {
-                Sfx.Play2D("weapons/sword_hit_flesh", 1f, 0.8f, priority: 30);
+                Sfx.Play2D(flesh ? "weapons/sword_hit_flesh" : "weapons/sword_cut_projectile", 1f, 0.8f, priority: 30);
                 TimeController.Hitstop(0.07f);
                 player.Camera.AddTrauma(0.3f);
             }
             CutProjectiles(player.EyePosition, fwd, 3f, 60f);
         }
+
+        /// <summary>Inimigo de carne (sangra). Estátuas de pedra (EnemyHealth.stone) e cristais não.</summary>
+        static bool IsFlesh(IDamageable d) => d is Enemies.EnemyHealth eh && !eh.stone;
 
         /// <summary>Acerta tudo num cone à frente (uma vez por golpe). kind = que golpe é, para o Air Combo.</summary>
         void MeleeSweep(float damage, float kb, bool finisher, float rangeScale, AerialCombat.SwordHit kind)
@@ -578,12 +581,12 @@ namespace Wrath.Weapons
                 hitThisAttack.Add(d);
                 float dmg = damage * DamageMultiplier;
                 foreach (var e in enchantments)
-                    if (e.effect == EnchantEffect.Bloodthirst) player.Health.Heal(dmg * 0.15f);
+                    if (e.effect == EnchantEffect.Bloodthirst && IsFlesh(d)) player.Health.Heal(dmg * 0.15f);
                 Vector3 hitDir = (fwd + Vector3.up * (finisher ? 0.3f : 0.1f)).normalized;
                 d.TakeDamage(new DamageInfo(dmg, p, hitDir, DamageType.Melee, player.gameObject, true, kb, "sword"));
                 if (aerial != null) aerial.OnSwordHit(d, kind, attackId, fwd);
                 any = true;
-                if (d is Enemies.EnemyHealth) flesh = true;   // carne; o resto (cristais) soa como vidro
+                if (IsFlesh(d)) flesh = true;   // carne; o resto (cristais, estátuas de pedra) soa como vidro/pedra
             }
 
             if (any)

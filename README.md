@@ -122,6 +122,7 @@ The project has no Windows-only code: the importers and assets use portable path
 | [Audio guide](docs/AUDIO.md) | How to add sounds, the list of sounds, voice lines, music |
 | [Level integration](docs/INTEGRATION.md) | How the acts hand the player over to each other |
 | [Act 3 design](docs/ACT3_RUN_FOR_YOUR_LIFE.md) · [Act 4 design](docs/ACT4_UP_IS_DOWN.md) · [Air combo](docs/AIR_COMBO.md) | Design documents (Acts 3 and 4 in Portuguese) |
+| [The Servants](docs/ENEMIES_SERVANTS.md) | Act 2 goblin trial before the angel: waves, the three goblin enemies, stats (first version, not play-tested) |
 | [Development log](docs/DEVLOG.md) | What changed, what is half done and what comes next |
 
 ## Roadmap

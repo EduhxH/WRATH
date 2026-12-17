@@ -2,6 +2,7 @@ using System.Collections;
 using UnityEngine;
 using Wrath.Core;
 using Wrath.Enemies;
+using Wrath.Enemies.Goblins;
 using Wrath.Player;
 using Wrath.Shared;
 
@@ -32,6 +33,8 @@ namespace Wrath.Levels
         public float emergeForward = 9f;
         [Tooltip("Segundos entre o grito do Anjo e o chão começar a cair.")]
         public float collapseDelay = 0.8f;
+        [Tooltip("Fase dos servos antes do Anjo: 3 ondas de goblins quebram os 3 selos (Scripts/Enemies/Goblins/ServantsTrial).")]
+        public bool servantsTrial = true;
 
         static bool restartAtArena;
 
@@ -74,7 +77,11 @@ namespace Wrath.Levels
         void OnEnable() => LevelEvents.OnBossPhase1Defeated += OnPhase1Defeated;
         void OnDisable() => LevelEvents.OnBossPhase1Defeated -= OnPhase1Defeated;
 
-        void OnReloading(bool restart) => restartAtArena = restart && inArena;
+        void OnReloading(bool restart)
+        {
+            restartAtArena = restart && inArena;
+            if (!restart) ServantsTrial.Cleared = false;   // voltar ao título: os servos voltam
+        }
 
         void Start()
         {
@@ -148,15 +155,22 @@ namespace Wrath.Levels
         {
             director.MarkFightStart();
             GameEvents.RaiseBigMessage("CIRCLE I", "LIMBO");
-            if (viaWell) StartCoroutine(GuideSeesTheAngel());
+            bool firstTime = viaWell;
+            viaWell = false;
             yield return new WaitForSeconds(bossIntroDelay);
-            if (boss != null && !player.Health.IsDead) boss.Begin();
+            // fase dos servos: o Anjo observa do alto até os 3 selos quebrarem (pulada ao reiniciar depois de vencê-la)
+            if (servantsTrial && boss != null && !ServantsTrial.Cleared && !player.Health.IsDead)
+                yield return ServantsTrial.Create(boss, world.ArenaCenter, world.ArenaRadius).Run();
+            if (boss != null && !player.Health.IsDead)
+            {
+                boss.Begin();
+                if (firstTime) StartCoroutine(GuideSeesTheAngel());   // agora sim: o Anjo desce depois dos servos
+            }
         }
 
         /// <summary>A luz aponta o Anjo quando ele desce (só na primeira vez, vindo do poço).</summary>
         IEnumerator GuideSeesTheAngel()
         {
-            viaWell = false;
             yield return new WaitForSeconds(1.4f);
             if (!player.Health.IsDead) VoiceLines.Say("guide_fallen");
         }

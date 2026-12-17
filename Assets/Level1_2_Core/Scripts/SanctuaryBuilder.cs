@@ -136,6 +136,7 @@ namespace Wrath.Levels
                 Vector3 epos = mid * apo + Vector3.up * (spring + archTop);
                 Piece(kit.Box(root, "Frieze", epos + Vector3.up * 0.5f, new Vector3(chord + 0.9f, 1f, 1.8f), carve, 1.4f, mrot));
                 Piece(kit.Box(root, "Cornice", epos + Vector3.up * 1.17f, new Vector3(chord + 1.5f, 0.35f, 2.3f), marble, 3f, mrot));
+                NoStandingSlope(root, mid, epos.y + 1.345f, apo - 1.15f, chord + 1.6f, mrot);
                 Cherub(kit, root, epos + Vector3.up * 1.35f, Quaternion.LookRotation(-mid), statue, feather, SmallPiece);
             }
 
@@ -157,6 +158,7 @@ namespace Wrath.Levels
                 wallGo.transform.localPosition = dir * (CurtainR + 0.3f) + Vector3.up * 10f;
                 wallGo.transform.localRotation = rot;
                 wallGo.AddComponent<BoxCollider>().size = new Vector3(w, 24f, 0.6f);
+                wallGo.AddComponent<Wrath.Gore.NoDecals>();   // invisível: sem manchas de sangue "no ar"
                 // canal de água na base (cai junto com o chão)
                 FloorPiece(kit.Box(root, "Channel", dir * (CurtainR - 0.6f) + Vector3.down * 0.9f, new Vector3(w + 0.4f, 0.6f, 2.8f), marbleDark, 3f, rot));
                 SmallPiece(kit.Box(root, "ChannelWater", dir * (CurtainR - 0.6f) + Vector3.down * 0.3f, new Vector3(w + 0.4f, 0.02f, 2.8f), channelWater, 3f, rot, false));
@@ -282,6 +284,27 @@ namespace Wrath.Levels
         }
 
         /// <summary>Querubim de mármore sobre a cornija: pedestal, corpo, cabeça e asas de penas, olhando para o centro.</summary>
+        /// <summary>
+        /// Rampa invisível de 70° sobre o topo do entablamento (borda de dentro até 6 m acima da borda de fora): o
+        /// jogador subia lá com pulos na parede e andava em cima das arcadas. O PlayerMotor só fica de pé até 55°,
+        /// então ele escorrega de volta para a arena. Ninguém vê a rampa: NoDecals para o sangue não ficar no ar.
+        /// </summary>
+        static void NoStandingSlope(Transform root, Vector3 mid, float topY, float innerR, float width, Quaternion mrot)
+        {
+            const float angle = 70f, length = 7f;
+            var go = new GameObject("NoStandingSlope");
+            go.transform.SetParent(root, false);
+            // a face de cima passa pela borda de dentro do topo e sobe para fora
+            Quaternion rot = mrot * Quaternion.Euler(-angle, 0f, 0f);
+            Vector3 edge = mid * innerR + Vector3.up * topY;
+            Vector3 along = rot * Vector3.forward;   // direção da rampa (para fora e para cima)
+            Vector3 down = rot * Vector3.down;      // para dentro da rampa
+            go.transform.localPosition = edge + along * (length * 0.5f) + down * 0.2f;
+            go.transform.localRotation = rot;
+            go.AddComponent<BoxCollider>().size = new Vector3(width, 0.4f, length);
+            go.AddComponent<Wrath.Gore.NoDecals>();
+        }
+
         static void Cherub(LevelKit kit, Transform parent, Vector3 pos, Quaternion facing, Material m, Material feather, System.Action<GameObject> piece)
         {
             var root = new GameObject("Cherub").transform;
