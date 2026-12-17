@@ -6,29 +6,36 @@ using Wrath.UI;
 namespace Wrath.Act4
 {
     /// <summary>
-    /// HUD do Ato 4 em tinta e papel (só preto e branco), por cima do WrathHUD (que fica só com a mira):
-    ///  • EXPLOSÃO DE QUADRINHO no meio da tela para os avisos: HOLD SHIFT! (corredor e braço), DON'T LET GO! (soltou),
-    ///    JUMP! (a mão do varrimento chegando), MOVE! (dentro da sombra do golpe), !! (o Colosso preparando).
-    ///  • Tecla SHIFT — GRAB embaixo da mira quando há pelo ao alcance.
-    ///  • QTE: tecla SPACE com o anel encolhendo (a janela), vinheta preta do foco; MISSED ao errar.
-    ///  • Barra do cravar (MASH RMB!): enche com os cliques, treme nos trancos do Colosso.
-    ///  • Avisos (Pop), dica de controle (Hint), fade da tela e o branco da morte (AbyssKillZone.Fade01).
+    /// HUD do Ato 4, por cima do WrathHUD (que fica só com a mira), na mesma linguagem do resto da interface:
+    ///  • AVISO no meio da tela numa placa inclinada (preta; vermelha quando é urgente), com a tecla desenhada:
+    ///    HOLD [SHIFT] (corredor e braço), DON'T LET GO! (soltou), JUMP! (a mão do varrimento chegando),
+    ///    MOVE! (dentro da sombra do golpe), !! (o Colosso preparando).
+    ///  • [SHIFT] GRAB embaixo da mira quando há pelo ao alcance.
+    ///  • QTE: a tecla do pulo dentro do anel que encolhe (a janela), vinheta preta do foco; MISSED ao errar.
+    ///  • Barra do cravar (MASH [M2]): barra inclinada dourada que enche com os cliques e treme nos trancos do Colosso.
+    ///  • Avisos (Pop, numa pincelada), dica de controle (Hint), fade da tela e o branco da morte (AbyssKillZone.Fade01).
+    /// As teclas acompanham o aparelho em uso (teclado ou gamepad).
     /// Canvas com sortingOrder 90: abaixo do título grande e da pausa do WrathHUD (100).
     /// </summary>
     public class Act4HUD : MonoBehaviour
     {
-        public static readonly Color Ink = new Color(0.03f, 0.03f, 0.035f);
-        public static readonly Color Paper = new Color(0.97f, 0.96f, 0.94f);
-        static readonly Color MashGold = new Color(1f, 0.8f, 0.3f);
+        static readonly Color MashGold = new Color(0.98f, 0.74f, 0.27f);
+        /// <summary>Lugar dos avisos urgentes (abaixo da mira) e altura da barra do cravar (acima da dica e das legendas).</summary>
+        static readonly Vector2 AlertAt = new Vector2(0f, -165f);
+        const float MashY = 380f;
+        bool burstOn, mashOn, crosshairShown = true;
+        static readonly Color AlertInk = new Color(0.02f, 0.02f, 0.025f, 0.9f);
 
         Canvas canvas;
-        CanvasGroup gameplayGroup, popGroup, hintGroup, burstGroup, grabGroup, qteGroup, mashGroup;
-        Text popText, burstText, qteMissText;
-        GothicPlaque hintPlaque;
-        static readonly Color SealCore = new Color(0.09f, 0.03f, 0.035f);
-        Image fade, deathFade, vignette, burstFill, qteRing, qteFlash, mashFill, mashFrame;
+        CanvasGroup uiGroup, gameplayGroup, hintGroup, burstGroup, grabGroup, qteGroup, mashGroup;
+        Text qteMissText;
+        InkPop pop;
+        HintPlate hintPlate;
+        KeyLine burstLine;
+        Image fade, deathFade, vignette, burstPlate, burstAccent, qteRing, qteFlash;
         RectTransform burstRoot, qteRoot, qteKey, mashRoot;
-        float popUntil, popDuration = 1f, hintUntil;
+        SlantBar mashBar;
+        float hintUntil;
         Color fadeFrom, fadeTo;
         float fadeT = 1f, fadeTime = 1f;
         string burstShown = "";
@@ -40,10 +47,10 @@ namespace Wrath.Act4
         SwordImpaleQTE qte;
         AbyssKillZone kill;
 
-        static Sprite ringSprite, burstSprite, keycapSprite, vignetteSprite;
+        static Sprite ringSprite, vignetteSprite;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => ringSprite = burstSprite = keycapSprite = vignetteSprite = null;
+        static void ResetStatics() => ringSprite = vignetteSprite = null;
 
         /// <summary>Avisos de jogo (explosões, tecla, QTE, barra): escondidos nas cenas e no fim.</summary>
         public bool ShowGameplay { get; set; } = true;
@@ -95,111 +102,82 @@ namespace Wrath.Act4
 
             vignette = UIKit.Image(root, "FocusVignette", new Color(0f, 0f, 0f, 0f), UIKit.Stretch("FocusVignette", root, -40f), VignetteSprite);
 
-            var gameplay = UIKit.Stretch("Gameplay", root);
+            // tudo menos os fades: some por baixo dos menus
+            var ui = UIKit.Stretch("UI", root);
+            uiGroup = ui.gameObject.AddComponent<CanvasGroup>();
+            uiGroup.blocksRaycasts = false;
+            var gameplay = UIKit.Stretch("Gameplay", ui);
             gameplayGroup = gameplay.gameObject.AddComponent<CanvasGroup>();
 
-            // explosão de quadrinho (avisos)
-            // selo de ferro com espinhos (estilo gótico da HUD): miolo escuro, ou carmesim quando é urgente
-            burstRoot = UIKit.Rect("Burst", gameplay, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 190f), new Vector2(360f, 360f));
+            // aviso: placa inclinada com o texto e a tecla (a largura acompanha o conteúdo)
+            // avisos urgentes: logo abaixo da mira (o cartão de título e os avisos curtos ficam acima dela)
+            burstRoot = UIKit.Rect("Alert", gameplay, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), AlertAt, new Vector2(520f, 104f));
+            burstRoot.gameObject.AddComponent<Canvas>();   // treme todo frame: só ela é remontada
             burstGroup = burstRoot.gameObject.AddComponent<CanvasGroup>();
             burstGroup.alpha = 0f;
-            burstFill = UIKit.Image(burstRoot, "Core", SealCore, UIKit.Stretch("Core", burstRoot, 92f), GothicArt.Disc);
-            UIKit.Image(burstRoot, "Seal", Color.white, UIKit.Stretch("Seal", burstRoot), GothicArt.Seal);
-            var bt = UIKit.Rect("Text", burstRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 4f), new Vector2(380f, 200f));
-            burstText = UIKit.Text(bt, "", 60, TextAnchor.MiddleCenter, UIKit.Bone, true);
-            burstText.lineSpacing = 0.85f;
+            burstPlate = HudKit.Plate(burstRoot, "Plate", UIKit.Stretch("Plate", burstRoot), AlertInk, HudKit.Slant, burstRoot);
+            HudKit.Plate(burstRoot, "Rim", UIKit.Rect("Rim", burstRoot, new Vector2(0f, 1f), Vector2.one, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 3f)),
+                new Color(1f, 1f, 1f, 0.5f), HudKit.Slant, burstRoot);
+            burstAccent = HudKit.Plate(burstRoot, "Accent", UIKit.Rect("Accent", burstRoot, Vector2.zero, new Vector2(0f, 1f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(14f, 0f)),
+                UIKit.Red, HudKit.Slant, burstRoot);
+            burstLine = KeyLine.Create(UIKit.Stretch("Line", burstRoot), "", 72, Color.white, Face.Display);
 
-            // tecla de agarrar (embaixo da mira)
-            var grab = UIKit.Rect("GrabPrompt", gameplay, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -110f), new Vector2(330f, 64f));
+            // agarrar (embaixo da mira)
+            var grab = UIKit.Rect("GrabPrompt", gameplay, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -110f), new Vector2(400f, 52f));
             grabGroup = grab.gameObject.AddComponent<CanvasGroup>();
             grabGroup.alpha = 0f;
-            var key = UIKit.Rect("Key", grab, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(140f, 60f));
-            GothicUI.KeyCap(key, "SHIFT", 30);
-            var grabLabel = UIKit.Rect("Action", grab, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(158f, 0f), new Vector2(180f, 60f));
-            UIKit.Text(grabLabel, "GRAB", 34, TextAnchor.MiddleLeft, UIKit.Bone, false);
-            Thicken(grabLabel.GetComponent<Text>());
+            KeyLine.Create(grab, "[SHIFT|RB]  GRAB", 32, Color.white);
 
-            // QTE: anel encolhendo em volta da tecla SPACE
+            // QTE: anel encolhendo em volta da tecla do pulo
             qteRoot = UIKit.Rect("QTE", gameplay, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(420f, 420f));
             qteGroup = qteRoot.gameObject.AddComponent<CanvasGroup>();
             qteGroup.alpha = 0f;
             // alvo parado (o anel que encolhe chega nele quando a janela acaba)
-            UIKit.Image(qteRoot, "Target", new Color(0.45f, 0.4f, 0.4f, 0.85f), UIKit.Stretch("Target", qteRoot, 60f), GothicArt.Ring);
-            qteRing = UIKit.Image(qteRoot, "Ring", Color.white, UIKit.Stretch("Ring", qteRoot, 60f), GothicArt.Ring);
-            qteKey = UIKit.Rect("Key", qteRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(250f, 92f));
-            GothicUI.KeyCap(qteKey, "SPACE", 50);
+            UIKit.Image(qteRoot, "Target", new Color(1f, 1f, 1f, 0.35f), UIKit.Stretch("Target", qteRoot, 60f), RingSprite);
+            qteRing = UIKit.Image(qteRoot, "Ring", Color.white, UIKit.Stretch("Ring", qteRoot, 60f), RingSprite);
+            qteKey = UIKit.Rect("Key", qteRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(240f, 84f));
+            HudWidgets.KeyCap(qteKey, "SPACE", 50, "A");
             qteFlash = UIKit.Image(qteRoot, "Flash", new Color(1f, 1f, 1f, 0f), UIKit.Stretch("Flash", qteRoot, 20f), RingSprite);
-            var miss = UIKit.Rect("Missed", gameplay, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(900f, 140f));
-            qteMissText = UIKit.Text(miss, "MISSED!", 96, TextAnchor.MiddleCenter, UIKit.Crimson, false);
-            Thicken(qteMissText);
+            var miss = UIKit.Rect("Missed", gameplay, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(900f, 150f));
+            qteMissText = UIKit.Label(miss, "MISSED", 120, TextAnchor.MiddleCenter, UIKit.Red, Face.Display, 6f, false);
+            var ms = qteMissText.gameObject.AddComponent<Shadow>();
+            ms.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            ms.effectDistance = new Vector2(5f, -5f);
             qteMissText.color = new Color(1f, 1f, 1f, 0f);
 
             // barra do cravar
-            mashRoot = UIKit.Rect("Mash", gameplay, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 250f), new Vector2(760f, 150f));
+            mashRoot = UIKit.Rect("Mash", gameplay, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, MashY), new Vector2(760f, 140f));
+            mashRoot.gameObject.AddComponent<Canvas>();
             mashGroup = mashRoot.gameObject.AddComponent<CanvasGroup>();
             mashGroup.alpha = 0f;
-            var title = UIKit.Rect("Title", mashRoot, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(60f, 0f), new Vector2(520f, 70f));
-            Thicken(UIKit.Text(title, "MASH", 58, TextAnchor.MiddleLeft, UIKit.Bone, false));
-            var rmb = UIKit.Rect("Key", mashRoot, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(1f, 1f), new Vector2(40f, -2f), new Vector2(120f, 64f));
-            GothicUI.KeyCap(rmb, "RMB", 34);
-            var frame = UIKit.Rect("Frame", mashRoot, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(0f, 62f));
-            // o tubo de metal com o vidro dourado (mesmo estilo das barras da HUD)
-            mashFrame = UIKit.Image(frame, "Back", Color.white, UIKit.Stretch("Back", frame), GothicArt.Rail, true);
-            UIKit.Image(frame, "Blade", Color.white, UIKit.Rect("Blade", frame, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0f, 0.5f), new Vector2(-14f, 0f), new Vector2(110f, 60f)), GothicArt.Blade);
-            var fillArea = UIKit.Stretch("FillArea", frame);
-            fillArea.offsetMin = new Vector2(18f, 13f);
-            fillArea.offsetMax = new Vector2(-18f, -13f);
-            UIKit.Image(fillArea, "Slot", Color.white, null, GothicArt.CellSlot, true);
-            var fill = UIKit.Rect("Fill", fillArea, Vector2.zero, new Vector2(0f, 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero);
-            mashFill = UIKit.Image(fill, "Glass", MashGold, fill, GothicArt.CellFill);
+            KeyLine.Create(UIKit.Rect("Title", mashRoot, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 76f)),
+                "MASH  [M2|LT]", 64, Color.white, Face.Display);
+            mashBar = SlantBar.Create(UIKit.Rect("Bar", mashRoot, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(0f, 6f), new Vector2(760f, 42f)),
+                MashGold, HudKit.Slant, 10, new Color(1f, 1f, 1f, 0.7f), 5f);
+            mashBar.Snap(0f);
 
             // avisos e dica
-            var pop = UIKit.Rect("Pop", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 330f), new Vector2(1400f, 100f));
-            popGroup = pop.gameObject.AddComponent<CanvasGroup>();
-            popGroup.alpha = 0f;
-            popText = UIKit.Text(pop, "", 58, TextAnchor.MiddleCenter, UIKit.Bone, true, true);
-            Thicken(popText);
-            UIKit.TitleIn(popText.GetComponent<AnimatedText>()).revealDuration = 0.4f;
+            // avisos numa pincelada, no lugar do cartão de título (esperam o cartão sair)
+            pop = InkPop.Create(UIKit.Rect("Pop", ui, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 190f), new Vector2(1400f, 120f)), 60);
 
-            // dica de controle numa placa de metal (acima da barra do chefe)
-            var hint = UIKit.Rect("Hint", root, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 168f), new Vector2(1600f, 52f));
+            var hint = UIKit.Rect("Hint", ui, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 244f), new Vector2(1600f, 70f));
             hintGroup = hint.gameObject.AddComponent<CanvasGroup>();
             hintGroup.alpha = 0f;
-            hintPlaque = GothicPlaque.Create(hint, 26, UIKit.Bone);
+            hintPlate = HintPlate.Create(hint, 26);
 
             fade = UIKit.Image(root, "Fade", new Color(1f, 1f, 1f, 0f));
             deathFade = UIKit.Image(root, "DeathFade", new Color(1f, 1f, 1f, 0f));
-        }
-
-        /// <summary>Contorno preto grosso (quatro lados) para letra branca em cima do papel branco.</summary>
-        static Text Thicken(Text t)
-        {
-            var o = t.gameObject.AddComponent<Outline>();
-            o.effectColor = new Color(0f, 0f, 0f, 1f);
-            o.effectDistance = new Vector2(-3f, 3f);
-            var o2 = t.gameObject.AddComponent<Outline>();
-            o2.effectColor = new Color(0f, 0f, 0f, 1f);
-            o2.effectDistance = new Vector2(3f, 3f);
-            return t;
         }
 
         // =====================================================================
         // API
         // =====================================================================
 
-        public void Pop(string text, float duration = 1.2f)
-        {
-            popText.text = text;
-            popUntil = Time.unscaledTime + duration;
-            popDuration = duration;
-            popGroup.alpha = 1f;
-            popText.rectTransform.localScale = Vector3.one * 1.3f;
-            popText.GetComponent<AnimatedText>().Restart();
-        }
+        public void Pop(string text, float duration = 1.2f) => pop.Show(text, Color.white, duration);
 
         public void Hint(string text, float duration)
         {
-            hintPlaque.SetText(text);
+            hintPlate.SetText(text);
             hintUntil = Time.unscaledTime + duration;
         }
 
@@ -237,6 +215,7 @@ namespace Wrath.Act4
         {
             float dt = Time.unscaledDeltaTime;
             float now = Time.unscaledTime;
+            uiGroup.alpha = Mathf.MoveTowards(uiGroup.alpha, WrathMenu.Covering ? 0f : 1f, dt * 10f);
             gameplayGroup.alpha = Mathf.MoveTowards(gameplayGroup.alpha, ShowGameplay ? 1f : 0f, dt * 3f);
 
             UpdateBurst(dt, now);
@@ -244,10 +223,24 @@ namespace Wrath.Act4
             UpdateQte(dt, now);
             UpdateMash(dt, now);
 
-            float left = popUntil - now;
-            popGroup.alpha = left > 0f ? Mathf.Clamp01(left / Mathf.Min(0.3f, popDuration)) : 0f;
-            popText.rectTransform.localScale = Vector3.Lerp(popText.rectTransform.localScale, Vector3.one, 1f - Mathf.Exp(-14f * dt));
-            hintGroup.alpha = Mathf.MoveTowards(hintGroup.alpha, now < hintUntil ? 1f : 0f, dt * 2.5f);
+            // durante o QTE inteiro (anel, salto, cravar) a dica de escalada some: o anel e a barra dizem o que fazer
+            bool qteBusy = qte != null && qte.Busy;
+            hintGroup.alpha = Mathf.MoveTowards(hintGroup.alpha, now < hintUntil && !mashOn && !qteBusy ? 1f : 0f, dt * (qteBusy ? 10f : 2.5f));
+            // aviso urgente ou QTE na tela: o cartão de título se recolhe (não disputam o meio da tela);
+            // sob o branco/preto dos fades, a HUD de jogo do WrathHUD some junto
+            var whud = WrathHUD.Instance;
+            if (whud != null)
+            {
+                if ((burstOn || qteBusy) && ShowGameplay) whud.DismissBigMessage();
+                whud.Cover = Mathf.Max(fade.color.a, deathFade.color.a);
+                // a mira some no QTE e no cravar (a câmera é do roteiro; a tecla e a barra dizem o que fazer)
+                bool cross = !qteBusy;
+                if (cross != crosshairShown && ShowGameplay)
+                {
+                    crosshairShown = cross;
+                    whud.SetCrosshairVisible(cross);
+                }
+            }
 
             if (fadeT < 1f)
             {
@@ -264,17 +257,16 @@ namespace Wrath.Act4
             string text = null;
             bool inverted = false;
             float scale = 1f, shake = 0f;
-            Vector2 at = new Vector2(0f, 190f);
+            Vector2 at = AlertAt;
             bool qteUp = qte != null && (qte.Current == SwordImpaleQTE.Stage.Window || qte.Current == SwordImpaleQTE.Stage.Lead);
 
             if (kill != null && kill.Respawning) text = null;
-            else if (qteUp) text = null;
+            else if (qteUp || mashOn) text = null;
             else if (hold != null && hold.Current == HoldToSurvive.Phase.Warning)
             {
-                text = "HOLD\nSHIFT!";
+                text = "HOLD  [SHIFT|RB]";
                 scale = 0.75f + 0.35f * AbyssKit.EaseOutBack(hold.Warning01);
                 shake = 3f + 6f * hold.Warning01;
-                at = new Vector2(0f, 150f);
             }
             else if (hold != null && hold.MustHold)
             {
@@ -283,40 +275,35 @@ namespace Wrath.Act4
                     text = "HOLD ON!";
                     scale = 0.62f;
                     shake = 5f;
-                    at = new Vector2(0f, 330f);
                 }
                 else
                 {
-                    text = "DON'T\nLET GO!";
+                    text = "DON'T LET GO!";
                     inverted = true;
                     scale = 0.95f + 0.2f * hold.Slip01;
                     shake = 10f + 14f * hold.Slip01;
-                    at = new Vector2(0f, 150f);
                 }
             }
             else if (boss != null && boss.InversionWarning01 > 0f)
             {
-                text = "HOLD\nSHIFT!";
+                text = "HOLD  [SHIFT|RB]";
                 float w = boss.InversionWarning01;
                 scale = 0.75f + 0.35f * AbyssKit.EaseOutBack(w);
                 shake = 3f + 6f * w;
-                at = new Vector2(0f, 150f);
             }
             else if (boss != null && boss.ArmMustHold)
             {
                 bool held = WrathInput.GrabHeld;
-                text = held ? "HOLD ON!" : "DON'T\nLET GO!";
+                text = held ? "HOLD ON!" : "DON'T LET GO!";
                 inverted = !held;
                 scale = held ? 0.62f : 1f;
                 shake = held ? 6f : 16f;
-                at = held ? new Vector2(0f, 330f) : new Vector2(0f, 150f);
             }
             else if (boss != null && boss.SweepEta >= 0f && boss.SweepEta <= 0.55f)
             {
                 text = "JUMP!";
                 scale = 1.05f;
                 shake = 8f;
-                at = new Vector2(0f, 120f);
             }
             else if (boss != null && boss.SlamDanger)
             {
@@ -324,39 +311,39 @@ namespace Wrath.Act4
                 inverted = true;
                 scale = 0.95f;
                 shake = 9f;
-                at = new Vector2(0f, 150f);
             }
             else if (boss != null && boss.Attack != ColossusBossController.AttackKind.None && boss.Telegraph > 0.05f && boss.Telegraph < 1f)
             {
                 text = "!!";
                 scale = 0.5f + 0.15f * boss.Telegraph;
                 shake = 2f + 4f * boss.Telegraph;
-                at = new Vector2(0f, 330f);
             }
 
             bool show = text != null;
+            burstOn = show;
             burstGroup.alpha = Mathf.MoveTowards(burstGroup.alpha, show ? 1f : 0f, dt * (show ? 14f : 5f));
             if (!show) return;
             if (text != burstShown)
             {
                 burstShown = text;
-                burstText.text = text;
+                burstLine.Set(text);
                 burstPopT = 0f;
             }
             burstPopT += dt;
+            // a placa acompanha a largura do conteúdo (texto + tecla)
+            burstRoot.sizeDelta = new Vector2(Mathf.Max(200f, burstLine.Width + 120f), burstRoot.sizeDelta.y);
             float pop = 1f + 0.35f * Mathf.Exp(-burstPopT * 9f) * Mathf.Cos(burstPopT * 30f);
             burstRoot.localScale = Vector3.one * (scale * pop);
             burstRoot.anchoredPosition = at + (shake > 0f ? Random.insideUnitCircle * shake : Vector2.zero);
-            burstRoot.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(now * 11f) * (shake * 0.25f));
-            burstFill.color = inverted ? new Color(0.75f, 0.06f, 0.05f) : SealCore;
-            burstText.color = inverted ? Color.white : UIKit.Bone;
-            burstText.fontSize = UIKit.Size(text.Length > 6 ? 48 : 64);
+            burstRoot.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(now * 11f) * (shake * 0.2f));
+            burstPlate.color = inverted ? new Color(0.8f, 0.07f, 0.08f, 0.95f) : AlertInk;
+            burstAccent.color = inverted ? Color.white : UIKit.Red;
         }
 
         void UpdateGrab(float dt)
         {
             bool show = climb != null && climb.GrabAvailable && !climb.IsGripping && !climb.Suspended
-                        && (hold == null || !hold.Running) && (qte == null || !qte.Busy);
+                        && (hold == null || !hold.Running) && (qte == null || !qte.Busy) && !burstOn;
             grabGroup.alpha = Mathf.MoveTowards(grabGroup.alpha, show ? 1f : 0f, dt * (show ? 8f : 4f));
         }
 
@@ -379,7 +366,7 @@ namespace Wrath.Act4
                 float ringScale = Mathf.Lerp(1f, 1.8f, w);
                 qteRing.rectTransform.localScale = Vector3.one * ringScale;
                 // o anel escurece no fim da janela
-                qteRing.color = Color.Lerp(UIKit.Crimson, Color.white, Mathf.Clamp01(w * 3f));
+                qteRing.color = Color.Lerp(UIKit.Red, Color.white, Mathf.Clamp01(w * 3f));
                 float beat = 1f + 0.07f * Mathf.Sin(now * 18f);
                 qteKey.localScale = Vector3.one * beat;
                 qteKey.anchoredPosition = w < 0.3f ? Random.insideUnitCircle * 4f : Vector2.zero;
@@ -401,7 +388,7 @@ namespace Wrath.Act4
             {
                 missT += dt;
                 float a = missT < 1.1f ? 1f : Mathf.Clamp01(1f - (missT - 1.1f) / 0.4f);
-                qteMissText.color = new Color(UIKit.Crimson.r, UIKit.Crimson.g, UIKit.Crimson.b, a);
+                qteMissText.color = new Color(UIKit.Red.r, UIKit.Red.g, UIKit.Red.b, a);
                 qteMissText.rectTransform.anchoredPosition = Random.insideUnitCircle * (10f * Mathf.Exp(-missT * 3f));
                 qteMissText.rectTransform.localScale = Vector3.one * (1f + 0.5f * Mathf.Exp(-missT * 10f));
                 if (a <= 0f) missT = -1f;
@@ -411,6 +398,7 @@ namespace Wrath.Act4
         void UpdateMash(float dt, float now)
         {
             bool show = qte != null && (qte.Current == SwordImpaleQTE.Stage.Mash || qte.Current == SwordImpaleQTE.Stage.Impale);
+            mashOn = show;
             if (mashDoneT >= 0f)
             {
                 mashDoneT += dt;
@@ -419,22 +407,21 @@ namespace Wrath.Act4
             mashGroup.alpha = Mathf.MoveTowards(mashGroup.alpha, show ? 1f : 0f, dt * (show ? 6f : 3f));
             if (qte == null || mashGroup.alpha <= 0f) return;
             float m = mashDoneT >= 0f ? 1f : qte.Mash01;
-            var fr = mashFill.rectTransform;
-            fr.anchorMax = new Vector2(Mathf.Lerp(fr.anchorMax.x, m, 1f - Mathf.Exp(-20f * dt)), 1f);
-            fr.sizeDelta = Vector2.zero;
+            mashBar.Value = m;
             if (qte.LastPress > lastPressSeen)
             {
                 lastPressSeen = qte.LastPress;
                 mashPulse = 1f;
+                mashBar.Flash(0.45f);
             }
             mashPulse = Mathf.MoveTowards(mashPulse, 0f, dt * 6f);
             float struggle = Mathf.Clamp01(1f - (now - qte.LastStruggle) / 0.45f);
             mashRoot.localScale = Vector3.one * (1f + 0.06f * mashPulse + 0.04f * struggle);
-            mashRoot.anchoredPosition = new Vector2(0f, 250f) + Random.insideUnitCircle * (3f * mashPulse + 18f * struggle);
-            // tranco: a barra pisca invertida; cheia: pisca branco
-            bool flashInk = struggle > 0.5f && Mathf.Sin(now * 60f) > 0f;
-            mashFrame.color = flashInk ? new Color(1f, 0.45f, 0.4f) : Color.white;
-            mashFill.color = mashDoneT >= 0f && Mathf.Sin(now * 40f) > 0f ? Color.white : flashInk ? UIKit.Crimson : MashGold;
+            mashRoot.anchoredPosition = new Vector2(0f, MashY) + Random.insideUnitCircle * (3f * mashPulse + 18f * struggle);
+            // tranco: a barra pisca vermelha; cheia: pisca branca
+            bool flashRed = struggle > 0.5f && Mathf.Sin(now * 60f) > 0f;
+            mashBar.FillColor = mashDoneT >= 0f && Mathf.Sin(now * 40f) > 0f ? Color.white : flashRed ? UIKit.Red : MashGold;
+            mashBar.Danger = struggle;
         }
 
         // =====================================================================
@@ -442,8 +429,6 @@ namespace Wrath.Act4
         // =====================================================================
 
         static Sprite RingSprite => ringSprite != null ? ringSprite : (ringSprite = MakeRing(192, 0.8f, "WRATH_Act4Ring"));
-        static Sprite BurstSprite => burstSprite != null ? burstSprite : (burstSprite = MakeBurst(256, 15, "WRATH_Act4Burst"));
-        static Sprite KeycapSprite => keycapSprite != null ? keycapSprite : (keycapSprite = MakeKeycap(64, 16f, 5f, "WRATH_Act4Keycap"));
         static Sprite VignetteSprite => vignetteSprite != null ? vignetteSprite : (vignetteSprite = MakeVignette(128, "WRATH_Act4Vignette"));
 
         static Texture2D NewTex(int w, int h, string name) =>
@@ -466,79 +451,6 @@ namespace Wrath.Act4
             tex.SetPixels(px);
             tex.Apply(false, true);
             return Sprite.Create(tex, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f);
-        }
-
-        /// <summary>
-        /// Explosão de quadrinho: estrela de 'spikes' pontas irregulares, miolo branco e contorno preto grosso.
-        /// Tingida pelo Image: branco = como desenhada; preto = vira mancha de tinta inteira (aviso invertido).
-        /// </summary>
-        static Sprite MakeBurst(int size, int spikes, string name)
-        {
-            var tex = NewTex(size, size, name);
-            var px = new Color[size * size];
-            var outer = new float[spikes];
-            var inner = new float[spikes];
-            var phase = new float[spikes];
-            for (int i = 0; i < spikes; i++)
-            {
-                outer[i] = 0.84f + 0.14f * AbyssKit.Hash(i, 71);
-                inner[i] = 0.6f + 0.08f * AbyssKit.Hash(i, 13);
-                phase[i] = (AbyssKit.Hash(i, 29) - 0.5f) * 0.35f;
-            }
-            float half = size * 0.5f;
-            float aa = 1.6f / half;
-            const float Line = 0.075f;
-            for (int y = 0; y < size; y++)
-                for (int x = 0; x < size; x++)
-                {
-                    float dx = (x + 0.5f - half) / half, dy = (y + 0.5f - half) / half;
-                    float r = Mathf.Sqrt(dx * dx + dy * dy);
-                    float a01 = (Mathf.Atan2(dy, dx) / (Mathf.PI * 2f) + 1f) % 1f;
-                    float f = a01 * spikes;
-                    int i = Mathf.FloorToInt(f) % spikes;
-                    int j = (i + 1) % spikes;
-                    float t = f - Mathf.Floor(f);
-                    // ponta no meio do setor (com um desvio), vales nas bordas
-                    float tip = 0.5f + phase[i];
-                    float valleyA = (inner[i] + inner[(i + spikes - 1) % spikes]) * 0.5f;
-                    float valleyB = (inner[i] + inner[j]) * 0.5f;
-                    float edge = t < tip ? Mathf.Lerp(valleyA, outer[i], t / tip) : Mathf.Lerp(outer[i], valleyB, (t - tip) / (1f - tip));
-                    float d = edge - r;
-                    float alpha = Mathf.Clamp01(d / aa + 0.5f);
-                    float ink = Mathf.Clamp01((Line - d) / aa + 0.5f);
-                    Color c = Color.Lerp(Color.white, Color.black, ink);
-                    c.a = alpha;
-                    px[y * size + x] = c;
-                }
-            tex.SetPixels(px);
-            tex.Apply(false, true);
-            return Sprite.Create(tex, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f);
-        }
-
-        /// <summary>Tecla: retângulo arredondado branco com contorno preto (fatiado: estica sem deformar os cantos).</summary>
-        static Sprite MakeKeycap(int size, float radius, float line, string name)
-        {
-            var tex = NewTex(size, size, name);
-            var px = new Color[size * size];
-            float half = size * 0.5f;
-            for (int y = 0; y < size; y++)
-                for (int x = 0; x < size; x++)
-                {
-                    float qx = Mathf.Abs(x + 0.5f - half) - (half - 1f - radius);
-                    float qy = Mathf.Abs(y + 0.5f - half) - (half - 1f - radius);
-                    float outside = new Vector2(Mathf.Max(qx, 0f), Mathf.Max(qy, 0f)).magnitude + Mathf.Min(Mathf.Max(qx, qy), 0f) - radius;
-                    float alpha = Mathf.Clamp01(0.5f - outside);
-                    float ink = Mathf.Clamp01(outside + line + 0.5f);
-                    // sombra de baixo (degrau da tecla): mais tinta embaixo
-                    if (y < line * 2f + 2f) ink = Mathf.Max(ink, Mathf.Clamp01(1f - (y - 1f) / (line * 2f)));
-                    Color c = Color.Lerp(Color.white, Color.black, ink);
-                    c.a = alpha;
-                    px[y * size + x] = c;
-                }
-            tex.SetPixels(px);
-            tex.Apply(false, true);
-            float b = radius + line + 2f;
-            return Sprite.Create(tex, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(b, b, b, b));
         }
 
         static Sprite MakeVignette(int size, string name)

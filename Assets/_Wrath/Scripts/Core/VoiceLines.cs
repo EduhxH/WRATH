@@ -282,21 +282,20 @@ namespace Wrath.Core
     }
 
     /// <summary>Legenda das falas quando a cena não tem WrathHUD (Ato 3).</summary>
+    /// <summary>Legendas das falas quando a cena não tem a HUD (a mesma faixa da HUD: SubtitleView).</summary>
     public class VoiceSubtitles : MonoBehaviour
     {
         static VoiceSubtitles instance;
-        Text speaker, line;
-        CanvasGroup group;
-        float until;
+        SubtitleView view;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => instance = null;
 
         public static void Show(string who, string text, float seconds)
         {
             if (!GameSettings.Current.subtitles) return;
             if (instance == null) instance = new GameObject("[VoiceSubtitles]").AddComponent<VoiceSubtitles>().Build();
-            instance.speaker.text = who;
-            instance.speaker.color = who == VoiceLines.Guide ? new Color(1f, 0.85f, 0.55f) : UIKit.Blood;
-            instance.line.text = text;
-            instance.until = Time.unscaledTime + seconds;
+            instance.view.Show(who, text, seconds);
         }
 
         VoiceSubtitles Build()
@@ -308,20 +307,9 @@ namespace Wrath.Core
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
-            var root = (RectTransform)transform;
-            var sub = UIKit.Rect("Subtitles", root, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 225f), new Vector2(1500f, 110f));   // acima das placas de dica e da barra do chefe
-            group = sub.gameObject.AddComponent<CanvasGroup>();
-            group.alpha = 0f;
-            group.blocksRaycasts = false;
-            speaker = UIKit.Text(UIKit.Rect("Speaker", sub, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 30f)),
-                "", 22, TextAnchor.MiddleCenter, UIKit.Blood, false);
-            line = UIKit.Text(UIKit.Rect("Line", sub, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -34f), new Vector2(0f, 80f)),
-                "", 32, TextAnchor.UpperCenter, Color.white, false);   // até 2 linhas, logo abaixo do nome
-            line.horizontalOverflow = HorizontalWrapMode.Wrap;
+            view = SubtitleView.Create((RectTransform)transform);
             return this;
         }
-
-        void Update() => group.alpha = Mathf.MoveTowards(group.alpha, Time.unscaledTime < until ? 1f : 0f, Time.unscaledDeltaTime * 3f);
 
         void OnDestroy() { if (instance == this) instance = null; }
     }

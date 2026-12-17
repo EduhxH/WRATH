@@ -101,7 +101,7 @@ namespace Wrath.Act3
 
             Volume vol = null;
             foreach (var v in FindObjectsByType<Volume>())
-                if (v.isGlobal) { vol = v; break; }
+                if (v.isGlobal && !Wrath.UI.MenuGrade.IsMenuVolume(v)) { vol = v; break; }
             if (vol == null) return;
             var prof = vol.profile;   // cópia em Play Mode
             if (prof == null) return;

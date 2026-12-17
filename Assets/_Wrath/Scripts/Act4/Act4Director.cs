@@ -79,7 +79,18 @@ namespace Wrath.Act4
         float sessionPlayTime;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => PendingCheckpoint = -1;
+        static void ResetStatics()
+        {
+            PendingCheckpoint = -1;
+            resumedAt = -10f;
+        }
+
+        static float resumedAt = -10f;
+        /// <summary>
+        /// Acabou de sair da pausa: os "segure o Shift" (pelo, corredor virado, braço girando) dão meio segundo para o
+        /// jogador voltar a segurar, em vez de soltar na hora porque a tecla foi largada no menu.
+        /// </summary>
+        public static bool JustResumed => Time.unscaledTime - resumedAt < 0.5f;
 
         /// <summary>A cena do Ato 4 está na build (no editor basta o arquivo existir)?</summary>
         public static bool Available
@@ -256,7 +267,7 @@ namespace Wrath.Act4
         {
             Volume vol = null;
             foreach (var v in FindObjectsByType<Volume>())
-                if (v.isGlobal) { vol = v; break; }
+                if (v.isGlobal && !Wrath.UI.MenuGrade.IsMenuVolume(v)) { vol = v; break; }
             if (vol == null)
             {
                 vol = new GameObject("[InkGrade]").AddComponent<Volume>();
@@ -376,7 +387,7 @@ namespace Wrath.Act4
 
             yield return new WaitForSeconds(tuning.awakenDelay);
             boss.Awaken();
-            hud.Hint("RUN  ·  SPACE — JUMP THE GAPS  ·  SHIFT — SLIDE", 5f);
+            hud.Hint("RUN  ·  [SPACE|A]  JUMP THE GAPS  ·  [SHIFT|RB]  SLIDE", 5f);
         }
 
         /// <summary>Recomeço num checkpoint: 0..4 nas lajes (o corredor já sobrevivido a partir do 3), 5 no braço erguido.</summary>
@@ -484,7 +495,7 @@ namespace Wrath.Act4
             if (!hintFur && climb.GrabAvailable && !climb.IsGripping)
             {
                 hintFur = true;
-                hud.Hint("BLACK FUR  —  HOLD  SHIFT  TO GRAB IT", 4f);
+                hud.Hint("BLACK FUR  ·  HOLD  [SHIFT|RB]  TO GRAB IT", 4f);
             }
         }
 
@@ -495,7 +506,7 @@ namespace Wrath.Act4
         float colossusLife = 1f;
 
         /// <summary>
-        /// Barra de chefe do Colosso (a pixel art da HUD). Ele não tem vida: a barra esvazia a cada etapa vencida
+        /// Barra de chefe do Colosso (a mesma barra dos chefes na HUD). Ele não tem vida: a barra esvazia a cada etapa vencida
         /// (corredor, mão, braço, rosto) e zera enquanto a espada é cravada. Some nos fades e nas cenas.
         /// </summary>
         void ShowColossusBar()
@@ -538,9 +549,9 @@ namespace Wrath.Act4
 
         void OnRespawned(int index)
         {
-            if (index == 2 && !hold.Completed) hud.Hint("IN THE CORRIDOR, WHEN IT GRABS YOU: HOLD  SHIFT  UNTIL IT LETS GO", 4f);
-            else if (index == 4 && !boss.ArmRaised) hud.Hint("UP ITS HAND, THEN HOLD  SHIFT  ON THE FUR  —  DON'T LET GO WHEN IT TURNS", 4.5f);
-            else if (index >= AbyssKillZone.ArmCheckpoint) hud.Hint("WAIT FOR ITS GAZE  ·  SPACE  —  LEAP", 3.5f);
+            if (index == 2 && !hold.Completed) hud.Hint("IN THE CORRIDOR, WHEN IT GRABS YOU  ·  HOLD  [SHIFT|RB]  UNTIL IT LETS GO", 4f);
+            else if (index == 4 && !boss.ArmRaised) hud.Hint("UP ITS HAND  ·  HOLD  [SHIFT|RB]  ON THE FUR  ·  DON'T LET GO WHEN IT TURNS", 4.5f);
+            else if (index >= AbyssKillZone.ArmCheckpoint) hud.Hint("WAIT FOR ITS GAZE  ·  [SPACE|A]  LEAP", 3.5f);
         }
 
         void OnCorridorInverted()
@@ -559,7 +570,7 @@ namespace Wrath.Act4
         {
             if (hintGrip) return;
             hintGrip = true;
-            hud.Hint("W A S D  —  CLIMB  ·  SPACE + DIRECTION  —  LUNGE  ·  RELEASE  SHIFT  —  LET GO", 5f);
+            hud.Hint("[WASD|LS]  CLIMB  ·  [SPACE|A] + DIRECTION  LUNGE  ·  RELEASE  [SHIFT|RB]  LET GO", 5f);
         }
 
         void OnOfferStarted()
@@ -567,7 +578,7 @@ namespace Wrath.Act4
             if (hintArm) return;
             hintArm = true;
             hud.Pop("IT OFFERS ITS HAND", 1.4f);
-            hud.Hint("RUN UP ITS HAND  ·  HOLD  SHIFT  ON THE FUR OF ITS ARM AND CLIMB", 5f);
+            hud.Hint("RUN UP ITS HAND  ·  HOLD  [SHIFT|RB]  ON THE FUR OF ITS ARM AND CLIMB", 5f);
             music.Play("music_wrath");
         }
 
@@ -587,7 +598,7 @@ namespace Wrath.Act4
             VoiceLines.Say("angel_blind", true, 20f, AngelName);   // a luz da espada na testa
             if (hintMash) return;
             hintMash = true;
-            hud.Hint("MASH  RMB  —  DRIVE THE SWORD IN", 4f);
+            hud.Hint("MASH  [M2|LT]  ·  DRIVE THE SWORD IN", 4f);
         }
 
         void OnBossDied()
@@ -624,6 +635,7 @@ namespace Wrath.Act4
             IsPaused = paused;
             TimeController.Paused = paused;
             WrathInput.GameplayEnabled = !paused;
+            if (!paused) resumedAt = Time.unscaledTime;
             AudioListener.pause = paused;
             if (music != null) music.SetPaused(paused);
             menu.ShowPause(paused);

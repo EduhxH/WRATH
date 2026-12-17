@@ -1147,7 +1147,8 @@ namespace Wrath.Act4
             for (int s = 0; s < 2; s++)
             {
                 var rest = body.RestGoal(s);
-                Vector3 flail = new Vector3(Mathf.PerlinNoise(Time.time * 1.3f, s * 7f) - 0.5f, Mathf.PerlinNoise(Time.time * 1.1f, s * 7f + 3f) - 0.5f, Mathf.PerlinNoise(Time.time * 1.2f, s * 7f + 5f)) * 14f;
+                // ruído centrado nos três eixos (o z sem o −0,5 jogava as mãos sempre para a frente, na câmera do jogador)
+                Vector3 flail = new Vector3(Mathf.PerlinNoise(Time.time * 1.3f, s * 7f) - 0.5f, Mathf.PerlinNoise(Time.time * 1.1f, s * 7f + 3f) - 0.5f, Mathf.PerlinNoise(Time.time * 1.2f, s * 7f + 5f) - 0.5f) * 14f;
                 SetArm(s, rest.wrist + Vector3.up * 14f + flail, rest.hand, rest.pole, 0.8f, 2f);
             }
             body.EyeGlow = 1.2f + Mathf.PerlinNoise(Time.time * 8f, 0f) * 1.8f;

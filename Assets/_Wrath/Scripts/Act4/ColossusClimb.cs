@@ -345,7 +345,7 @@ namespace Wrath.Act4
             // velocidade do ponto agarrado (o braço se mexendo), herdada ao soltar
             frameVel = Vector3.Lerp(frameVel, (hold - lastHold) / dt, 0.5f);
 
-            bool held = Pinned || (WrathInput.GrabHeld && WrathInput.GameplayEnabled);
+            bool held = Pinned || (WrathInput.GrabHeld && WrathInput.GameplayEnabled) || Act4Director.JustResumed;
             if (!held && Time.time - gripStart > 0.06f)
             {
                 Release(Vector3.zero, true);

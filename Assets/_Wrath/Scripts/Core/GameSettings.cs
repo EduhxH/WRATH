@@ -191,7 +191,7 @@ namespace Wrath.Core
         {
             Volume vol = null;
             foreach (var v in UnityEngine.Object.FindObjectsByType<Volume>())
-                if (v.isGlobal) { vol = v; break; }
+                if (v.isGlobal && !Wrath.UI.MenuGrade.IsMenuVolume(v)) { vol = v; break; }
             if (vol == null || !Application.isPlaying) return;
             var prof = vol.profile;   // em Play Mode isto é uma cópia: não mexe no asset
             if (prof == null) return;

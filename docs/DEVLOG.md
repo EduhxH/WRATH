@@ -4,6 +4,19 @@
 
 Newest first: what changed, what is half done and what comes next, so anyone can pick the work up.
 
+## 2026-12-17: a new interface in every scene
+
+- **Done**
+  - **Menus and text boxes** (title, options, pause, the sword panel, the death screen, the end of the demo, the credits): black ink with a ragged, spattered edge, stamped red headers, condensed capitals (grey at rest, white with a small square when selected), the description at the bottom left and the controls at the bottom right. Behind the menus the world turns red and black (`UI/MenuGrade.cs`), Act 4 included.
+  - **HUD** (`UI/WrathHUD.cs`, `UI/HudKit.cs`, `UI/BossBar.cs`): slanted bars, dark plates and chunky numbers replace the iron-and-bronze art. `GothicArt.cs` was deleted and `GothicWidgets.cs` is now `HudWidgets.cs`.
+  - **Fonts:** Bebas Neue and Barlow (SIL OFL) replace Cloister Black, which the game no longer loads.
+  - **Overlaps fixed** (the end of the game had several): Act 4 warnings, the title card and the pops each have their own place on screen; pops wait for the title card, and warnings and the final QTE close it; the climb hint hides during the QTE; the HUD hides under the menus and under the Act 3 and 4 fades (`WrathHUD.Cover`); the end-of-demo screen hides the boss bar; the credits hide under the pause menu; the sword panel waits under the pause menu.
+  - **Subtitles:** one view for every scene (`SubtitleView`), with a darker band so the speaker's name reads on the white of Act 4.
+  - **Act 4 fixes:** the Colossus's flailing hands no longer drift toward the camera while the sword is in its head (the noise on one axis was not centred); after unpausing, the "hold Shift" moments give half a second to grab again instead of dropping you; the crosshair hides during the leap and the impale.
+  - **`Editor/UICapture.cs`:** takes screenshots of every screen in Play mode from the command line (`-executeMethod Wrath.EditorTools.UICapture.Run -captureOut <folder> -captureSet main|act3|act4|act4b|act4end|epilogue`); `act4end` plays the whole ending, from the QTE to the epilogue.
+- **Checked:** it compiles (0 errors, 0 warnings in `Assets`), and every screen was reviewed in screenshots taken in Play mode: title, options, HUD, combat, pause, death, end of the demo, Acts 3 and 4, the ending and the credits.
+- **Not done:** play-testing by hand.
+
 ## 2026-12-05 (late night): the gothic HUD in every act
 
 - **Done**

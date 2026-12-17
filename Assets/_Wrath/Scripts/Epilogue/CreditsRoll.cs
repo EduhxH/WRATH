@@ -9,8 +9,9 @@ namespace Wrath.Epilogue
 {
     /// <summary>
     /// Créditos subindo devagar enquanto o jogador anda pelo vale. Texto em inglês, como o resto do jogo.
-    /// Coluna do lado direito (o sol fica à esquerda da trilha), letras com contorno escuro para ler contra o céu,
-    /// e cada linha some suave nas bordas de cima e de baixo. Termina parado em "THANK YOU FOR PLAYING".
+    /// Coluna do lado direito (o sol fica à esquerda da trilha) sobre a mesma pincelada de tinta dos menus,
+    /// títulos de seção em vermelho espaçado, nomes em Bebas; cada linha some suave nas bordas de cima e de baixo.
+    /// Termina parado em "THANK YOU FOR PLAYING".
     /// O conteúdo vem do README (Credits) e do ArtSource/sfx/CREDITS.md (autores dos sons do Freesound).
     /// </summary>
     public class CreditsRoll : MonoBehaviour
@@ -22,8 +23,6 @@ namespace Wrath.Epilogue
         public bool Finished { get; private set; }
         public float Progress => duration > 0f ? Mathf.Clamp01(time / duration) : 1f;
         public event Action Completed;
-
-        static readonly Color Gold = new Color(1f, 0.82f, 0.52f);
 
         /// <summary>Autores das gravações CC0 (Freesound) usadas no jogo, em ordem alfabética.</summary>
         static readonly string[] SoundAuthors =
@@ -46,7 +45,7 @@ namespace Wrath.Epilogue
         readonly List<Line> lines = new List<Line>();
         RectTransform canvasRect, content;
         CanvasGroup group, hintGroup;
-        float cursor, finalY, time, groupAlpha, groupTarget, hintTimer;
+        float cursor, finalY, time, groupAlpha, groupTarget, hintTimer, uncovered = 1f;
 
         public static CreditsRoll Create()
         {
@@ -115,73 +114,121 @@ namespace Wrath.Epilogue
             blackout = UIKit.Image(transform, "Blackout", new Color(0f, 0f, 0f, 0f), UIKit.Stretch("Blackout", transform));
             blackout.raycastTarget = false;
 
+            // a mesma pincelada de tinta dos menus, do lado direito (a borda rasgada vira para o vale)
+            var ink = UIKit.Rect("Ink", transform, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f), new Vector2(60f, 0f), new Vector2(1080f, 0f));
+            var inkImg = UIKit.Raw(ink, "Img", UIKit.InkTexture(1080, 1080, UIKit.InkShape.Panel, 19, 0.7f), new Color(UIKit.Ink.r, UIKit.Ink.g, UIKit.Ink.b, 0.72f));
+            inkImg.uvRect = new Rect(1f, 0f, -1f, 1f);
+
             var column = UIKit.Rect("Column", transform, new Vector2(0.74f, 0f), new Vector2(0.74f, 1f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(800f, 0f));
             content = UIKit.Rect("Content", column, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(800f, 10f));
 
             AddLogo(170f);
-            Add("ADAPT OR DIE", 30, Gold, 50f);
+            Tag("ADAPT OR DIE", UIKit.Red, 50f);
             Gap(90f);
-            Add("ACT IV", 26, UIKit.Ash, 40f);
-            Add("UP IS DOWN", 46, UIKit.Bone, 60f);
+            Tag("ACT IV", UIKit.Grey, 36f);
+            Name("UP IS DOWN", 68, 76f);
             Gap(150f);
 
             Heading("A GAME BY");
-            Add("EDUARDO C", 40, UIKit.Bone, 54f);
-            Add("FILIPE R", 40, UIKit.Bone, 54f);
-            Add("VALERI K", 40, UIKit.Bone, 54f);
-            Gap(24f);
+            Name("EDUARDO C", 56, 62f);
+            Name("FILIPE R", 56, 62f);
+            Name("VALERI K", 56, 62f);
+            Gap(20f);
             Small("MADE IN UNITY 6 FOR A GAME JAM");
             Gap(150f);
 
             Heading("MUSIC");
-            Add("COMPOSED BY THE TEAM", 32, UIKit.Bone, 46f);
+            Entry("COMPOSED BY THE TEAM");
             Small("IN LMMS AND PYTHON, PLAYED BY FLUIDSYNTH");
             Small("PERCUSSION ONE-SHOTS FROM THE LMMS SAMPLE LIBRARY");
-            Gap(40f);
+            Gap(50f);
             Heading("SAMPLED INSTRUMENTS");
-            Add("GENERALUSER GS SOUNDFONT", 32, UIKit.Bone, 46f);
+            Entry("GENERALUSER GS SOUNDFONT");
             Small("BY S. CHRISTIAN COLLINS");
             Gap(150f);
 
             Heading("VIEWMODELS, GIBS & PALETTE");
-            Add("LIBREQUAKE PROJECT", 32, UIKit.Bone, 46f);
+            Entry("LIBREQUAKE PROJECT");
             Small("BSD-3-CLAUSE");
             Gap(150f);
 
             Heading("SOUND EFFECTS");
             Small("CC0 RECORDINGS FROM FREESOUND.ORG BY");
-            Gap(26f);
+            Gap(22f);
             for (int i = 0; i < SoundAuthors.Length; i += 2)
             {
                 string right = i + 1 < SoundAuthors.Length ? SoundAuthors[i + 1] : "";
-                AddPair(SoundAuthors[i], right, 28, 42f);
+                AddPair(SoundAuthors[i], right, 28, 40f);
             }
-            Gap(26f);
+            Gap(22f);
             Small("EVERYTHING ELSE SYNTHESIZED BY THE TEAM");
             Gap(150f);
 
             Heading("INSPIRED BY");
-            Add("ULTRAKILL", 32, UIKit.Bone, 46f);
-            Add("QUAKE", 32, UIKit.Bone, 46f);
+            Entry("ULTRAKILL");
+            Entry("QUAKE");
             Gap(260f);
 
             finalY = cursor + 40f;
-            Add("THANK YOU FOR PLAYING", 56, UIKit.Bone, 80f, true);
+            // o fecho: o cabeçalho carimbado dos menus (vermelho com o fio de luz), sem o desgaste
+            var endRt = UIKit.Rect("Line", content, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, -(cursor + 50f)), new Vector2(900f, 100f));
+            var end = UIKit.Header(endRt, "THANK YOU FOR PLAYING", 92, TextAnchor.MiddleCenter, false);
+            lines.Add(new Line { text = end, color = Color.white, y = cursor + 50f });
+            cursor += 100f;
 
-            // depois do rolo: como sair
-            var hintRt = UIKit.Rect("EndHint", transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 46f), new Vector2(900f, 40f));
-            UIKit.Text(hintRt, "ESC  —  RETURN TO THE TITLE", 22, TextAnchor.MiddleCenter, UIKit.Ash, false);
+            // depois do rolo: como sair (a mesma barra de teclas dos menus)
+            var hintRt = UIKit.BottomRight(transform, "EndHint", 72f, 52f, 900f, 44f);
+            PromptBar.Create(hintRt, false, 22, new PromptBar.Entry("ESC", "MENU", "RETURN TO THE TITLE"));
             hintGroup = hintRt.gameObject.AddComponent<CanvasGroup>();
             hintGroup.alpha = 0f;
         }
 
-        void Heading(string text) => Add(text, 24, Gold, 40f);
+        /// <summary>Título de seção: caixa alta espaçada em vermelho, com um fio curto embaixo.</summary>
+        void Heading(string text)
+        {
+            float y = cursor + 20f;
+            var rt = LineRect(y, 40f);
+            lines.Add(new Line { text = UIKit.Caption(rt, text, 22, TextAnchor.MiddleCenter, UIKit.Red, true), color = UIKit.Red, y = y });
+            var rule = UIKit.Rect("Rule", content, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -(y + 22f)), new Vector2(46f, 3f));
+            var img = rule.gameObject.AddComponent<Image>();
+            img.raycastTarget = false;
+            lines.Add(new Line { text = img, color = UIKit.Red, y = y + 22f });
+            cursor += 52f;
+        }
+
+        /// <summary>Linha curta espaçada (lema, número do ato).</summary>
+        void Tag(string text, Color color, float height)
+        {
+            float y = cursor + height * 0.5f;
+            lines.Add(new Line { text = UIKit.Caption(LineRect(y, height), text, 24, TextAnchor.MiddleCenter, color, true), color = color, y = y });
+            cursor += height;
+        }
+
+        /// <summary>Nome grande (Bebas, branco).</summary>
+        void Name(string text, int size, float height)
+        {
+            float y = cursor + height * 0.5f;
+            lines.Add(new Line { text = UIKit.Label(LineRect(y, height), text, size, TextAnchor.MiddleCenter, UIKit.White, Face.Display, size * 0.04f), color = UIKit.White, y = y });
+            cursor += height;
+        }
+
+        /// <summary>Crédito de uma linha (condensado, branco).</summary>
+        void Entry(string text)
+        {
+            float y = cursor + 23f;
+            lines.Add(new Line { text = UIKit.Label(LineRect(y, 46f), text, 34, TextAnchor.MiddleCenter, UIKit.White, Face.Condensed, 1f), color = UIKit.White, y = y });
+            cursor += 46f;
+        }
+
+        RectTransform LineRect(float y, float height)
+            => UIKit.Rect("Line", content, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -y), new Vector2(800f, height));
 
         /// <summary>O logo oficial (Resources/UI/WrathLogo.png) no topo dos créditos; sem o arquivo, o nome em texto.</summary>
         void AddLogo(float height)
         {
             var tex = Resources.Load<Texture2D>("UI/WrathLogo");
-            if (tex == null) { Add("WRATH", 104, UIKit.Bone, 120f, true); return; }
+            if (tex == null) { Name("WRATH", 120, 130f); return; }
             const float w = 720f;
             var rt = UIKit.Rect("Logo", content, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f),
                 new Vector2(0f, -(cursor + height * 0.5f)), new Vector2(w, w * 322f / 1600f));
@@ -191,30 +238,34 @@ namespace Wrath.Epilogue
             lines.Add(new Line { text = img, color = Color.white, y = cursor + height * 0.5f });
             cursor += height;
         }
-        void Small(string text) => Add(text, 22, UIKit.Ash, 34f);
-        void Gap(float h) => cursor += h;
 
-        void Add(string text, int size, Color color, float height, bool glow = false)
+        /// <summary>Linha miúda (Barlow, cinza).</summary>
+        void Small(string text)
         {
-            var rt = UIKit.Rect("Line", content, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f),
-                new Vector2(0f, -(cursor + height * 0.5f)), new Vector2(800f, height));
-            var t = UIKit.Text(rt, text, size, TextAnchor.MiddleCenter, color, glow);
-            lines.Add(new Line { text = t, color = color, y = cursor + height * 0.5f });
-            cursor += height;
+            float y = cursor + 17f;
+            lines.Add(new Line { text = UIKit.Label(LineRect(y, 34f), text, 21, TextAnchor.MiddleCenter, UIKit.Grey, Face.Body, 0.5f), color = UIKit.Grey, y = y });
+            cursor += 34f;
         }
 
-        /// <summary>Dois nomes lado a lado, encostados no meio da coluna.</summary>
+        void Gap(float h) => cursor += h;
+
+        /// <summary>Dois nomes lado a lado, encostados no meio da coluna (com um ponto vermelho entre eles).</summary>
         void AddPair(string left, string right, int size, float height)
         {
             float y = cursor + height * 0.5f;
             var l = UIKit.Rect("Name", content, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(1f, 0.5f), new Vector2(-18f, -y), new Vector2(380f, height));
             var r = UIKit.Rect("Name", content, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, 0.5f), new Vector2(18f, -y), new Vector2(380f, height));
-            var lt = UIKit.Text(l, left, size, TextAnchor.MiddleRight, UIKit.Bone, false);
-            var rtx = UIKit.Text(r, right, size, TextAnchor.MiddleLeft, UIKit.Bone, false);
-            lt.fontStyle = FontStyle.Normal;
-            rtx.fontStyle = FontStyle.Normal;
-            lines.Add(new Line { text = lt, color = UIKit.Bone, y = y });
-            lines.Add(new Line { text = rtx, color = UIKit.Bone, y = y });
+            var lt = UIKit.Label(l, left.ToUpperInvariant(), size, TextAnchor.MiddleRight, UIKit.White, Face.Condensed, 0.5f);
+            var rtx = UIKit.Label(r, right.ToUpperInvariant(), size, TextAnchor.MiddleLeft, UIKit.White, Face.Condensed, 0.5f);
+            lines.Add(new Line { text = lt, color = UIKit.White, y = y });
+            lines.Add(new Line { text = rtx, color = UIKit.White, y = y });
+            if (!string.IsNullOrEmpty(right))
+            {
+                var dot = UIKit.Rect("Dot", content, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -y), new Vector2(6f, 6f));
+                var d = dot.gameObject.AddComponent<Image>();
+                d.raycastTarget = false;
+                lines.Add(new Line { text = d, color = UIKit.Red, y = y });
+            }
             cursor += height;
         }
 
@@ -222,7 +273,9 @@ namespace Wrath.Epilogue
         {
             float dt = TimeController.Paused ? 0f : Time.unscaledDeltaTime;
             groupAlpha = Mathf.MoveTowards(groupAlpha, groupTarget, dt / 2.5f);
-            group.alpha = groupAlpha;
+            // por baixo do menu de pausa o rolo some (a barra de teclas dele ocupa o mesmo canto)
+            uncovered = Mathf.MoveTowards(uncovered, WrathMenu.Covering ? 0f : 1f, Time.unscaledDeltaTime * 10f);
+            group.alpha = groupAlpha * uncovered;
             if (music != null)
             {
                 // entra em 1,5 s e vai subindo devagar: 40% no começo, cheia lá pelos 45 s; some ao sair

@@ -6,21 +6,26 @@ namespace Wrath.Act3
 {
     /// <summary>
     /// HUD da perseguição, por cima do WrathHUD normal (que continua mostrando vida e estamina):
-    /// distância até a porta do templo, barra de proximidade do anjo (pulsa quando ele está colado),
-    /// avisos rápidos ("CLOSE CALL", "SEAL", "DON'T STOP"), dica de controle e o fade (preto na entrada, branco no templo).
-    /// Canvas com sortingOrder 90: o fade fica embaixo do título grande e da tela de morte do WrathHUD (100).
+    /// no alto e no meio, o destino e a distância ("TEMPLE · 120 M"), a barra inclinada dourada do caminho e, menor,
+    /// a vermelha da proximidade do anjo (pulsa quando ele está colado); avisos rápidos numa pincelada ("CLOSE CALL",
+    /// "SEAL", "DON'T STOP"); dica de controle com as teclas desenhadas; e o fade (preto na entrada, branco no templo).
+    /// Canvas com sortingOrder 90: o fade fica embaixo do título grande e da tela de morte do WrathHUD (100); a HUD de
+    /// jogo do WrathHUD (vida, arma, estilo, mira) some junto com o fade (WrathHUD.Cover).
     /// </summary>
     public class ChaseHUD : MonoBehaviour
     {
+        static readonly Color Path = new Color(0.98f, 0.74f, 0.27f);
+
         Canvas canvas;
-        CanvasGroup topGroup;
-        Text exitText, chaseLabel;
-        GothicMeter journey, chase;
-        Text popText;
-        GothicPlaque hintPlaque;
-        CanvasGroup popGroup, hintGroup;
+        CanvasGroup uiGroup, topGroup;
+        Text distText, chaseLabel;
+        SlantBar journey, chase;
+        InkPop pop;
+        HintPlate hintPlate;
+        CanvasGroup hintGroup;
         Image fade;
-        float popUntil, popDuration = 1f, hintUntil;
+        float hintUntil;
+        int shownMeters = -1;
         Color fadeFrom, fadeTo;
         float fadeT = 1f, fadeTime = 1f;
 
@@ -60,48 +65,45 @@ namespace Wrath.Act3
             var root = (RectTransform)transform;
 
             fade = UIKit.Image(root, "Fade", new Color(0f, 0f, 0f, 0f));
+            // tudo menos o fade: some por baixo dos menus
+            var ui = UIKit.Stretch("UI", root);
+            uiGroup = ui.gameObject.AddComponent<CanvasGroup>();
+            uiGroup.blocksRaycasts = false;
 
-            // topo (estilo gótico): distância até o templo, o caminho em vidro dourado e o anjo em vidro carmesim
-            var top = UIKit.Rect("Tracker", root, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(640f, 170f));
+            // topo: destino e distância, a barra do caminho e a da proximidade do anjo
+            var top = UIKit.Rect("Tracker", ui, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -34f), new Vector2(640f, 150f));
+            top.gameObject.AddComponent<Canvas>();   // muda todo frame: só ela é remontada
             topGroup = top.gameObject.AddComponent<CanvasGroup>();
             topGroup.alpha = 0f;
-            exitText = UIKit.Text(UIKit.Rect("Exit", top, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 46f)),
-                "", 36, TextAnchor.MiddleCenter, UIKit.Bone);
-            journey = GothicMeter.Create(UIKit.Rect("Journey", top, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -52f), new Vector2(560f, 32f)),
-                new Color(1f, 0.8f, 0.32f), 10, true, true);
-            chase = GothicMeter.Create(UIKit.Rect("Proximity", top, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -92f), new Vector2(440f, 28f)),
-                UIKit.Crimson, 8, false, true, true);
-            chaseLabel = UIKit.Text(UIKit.Rect("Label", top, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -124f), new Vector2(520f, 30f)),
-                "IT FOLLOWS", 20, TextAnchor.MiddleCenter, UIKit.Ash, false);
+            var line = UIKit.Rect("Line", top, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(640f, 50f));
+            UIKit.Caption(UIKit.Rect("Dest", line, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-10f, -2f), new Vector2(300f, 30f)),
+                "TEMPLE", 20, TextAnchor.MiddleRight, new Color(1f, 1f, 1f, 0.8f), true);
+            distText = HudKit.Number(UIKit.Rect("Dist", line, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), new Vector2(10f, 0f), new Vector2(300f, 50f)),
+                "0 M", 46, TextAnchor.MiddleLeft, Color.white);
+            journey = SlantBar.Create(UIKit.Rect("Journey", top, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -56f), new Vector2(560f, 24f)),
+                Path, HudKit.Slant, 10, new Color(1f, 1f, 1f, 0.7f), 4f);
+            journey.Snap(0f);
+            chase = SlantBar.Create(UIKit.Rect("Proximity", top, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -88f), new Vector2(420f, 16f)),
+                UIKit.Red, HudKit.Slant, 8, new Color(1f, 0.9f, 0.8f, 0.7f), 3f);
+            chase.Snap(0f);
+            chaseLabel = UIKit.Caption(UIKit.Rect("Label", top, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(520f, 26f)),
+                "IT FOLLOWS", 17, TextAnchor.MiddleCenter, UIKit.Ash, true);
 
-            // avisos no meio: entram como título de missão
-            var pop = UIKit.Rect("Pop", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -150f), new Vector2(1200f, 90f));
-            popGroup = pop.gameObject.AddComponent<CanvasGroup>();
-            popGroup.alpha = 0f;
-            popText = UIKit.Text(pop, "", 60, TextAnchor.MiddleCenter, UIKit.Crimson, true, true);
-            UIKit.TitleIn(popText.GetComponent<AnimatedText>()).revealDuration = 0.35f;
+            // avisos numa pincelada, no lugar do cartão de título (esperam o cartão sair)
+            pop = InkPop.Create(UIKit.Rect("Pop", ui, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 190f), new Vector2(1200f, 120f)), 62);
 
-            // dica de controle numa placa de metal
-            var hint = UIKit.Rect("Hint", root, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 168f), new Vector2(1600f, 50f));
+            // dica de controle com as teclas desenhadas
+            var hint = UIKit.Rect("Hint", ui, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 244f), new Vector2(1600f, 70f));
             hintGroup = hint.gameObject.AddComponent<CanvasGroup>();
             hintGroup.alpha = 0f;
-            hintPlaque = GothicPlaque.Create(hint, 26, UIKit.Bone);
+            hintPlate = HintPlate.Create(hint, 26);
         }
 
-        public void Pop(string text, Color color, float duration = 0.9f)
-        {
-            popText.text = text;
-            popText.color = color;
-            popUntil = Time.unscaledTime + duration;
-            popDuration = duration;
-            popGroup.alpha = 1f;
-            popText.rectTransform.localScale = Vector3.one * 1.25f;
-            popText.GetComponent<AnimatedText>().Restart();
-        }
+        public void Pop(string text, Color color, float duration = 0.9f) => pop.Show(text, color, duration);
 
         public void Hint(string text, float duration)
         {
-            hintPlaque.SetText(text);
+            hintPlate.SetText(text);
             hintUntil = Time.unscaledTime + duration;
         }
 
@@ -129,23 +131,25 @@ namespace Wrath.Act3
         {
             float dt = Time.unscaledDeltaTime;
 
+            uiGroup.alpha = Mathf.MoveTowards(uiGroup.alpha, WrathMenu.Covering ? 0f : 1f, dt * 10f);
+            var whud = WrathHUD.Instance;
+            if (whud != null) whud.Cover = fade.color.a;   // sob o branco/preto, a HUD de jogo some junto
             topGroup.alpha = Mathf.MoveTowards(topGroup.alpha, ShowTracker ? 1f : 0f, dt * 3f);
             if (runner != null && spawner != null)
             {
                 int meters = Mathf.Max(0, Mathf.CeilToInt(spawner.DoorZ - runner.transform.position.z));
-                exitText.text = "<color=#e8d6a8>TEMPLE</color>  ·  " + meters + " M";
+                if (meters != shownMeters)
+                {
+                    shownMeters = meters;
+                    distText.text = meters + " M";
+                }
             }
             if (runner != null && spawner != null && spawner.DoorZ > 0f)
                 journey.Value = Mathf.Clamp01(runner.transform.position.z / spawner.DoorZ);
             float c = angel != null ? angel.Closeness : 0f;
             chase.Value = c;
             chase.Danger = c > 0.7f ? (c - 0.7f) / 0.3f : 0f;
-            chaseLabel.color = Color.Lerp(UIKit.Ash, UIKit.Crimson, c);
-
-            // aviso: aparece grande e encolhe; some no fim
-            float left = popUntil - Time.unscaledTime;
-            popGroup.alpha = left > 0f ? Mathf.Clamp01(left / Mathf.Min(0.3f, popDuration)) : 0f;
-            popText.rectTransform.localScale = Vector3.Lerp(popText.rectTransform.localScale, Vector3.one, 1f - Mathf.Exp(-14f * dt));
+            chaseLabel.color = Color.Lerp(UIKit.Ash, new Color(1f, 0.3f, 0.28f), c);
 
             hintGroup.alpha = Mathf.MoveTowards(hintGroup.alpha, Time.unscaledTime < hintUntil ? 1f : 0f, dt * 2.5f);
 

@@ -153,7 +153,7 @@ namespace Wrath.Act4
         void TickEvent(float dt)
         {
             phaseT += dt;
-            Holding = WrathInput.GrabHeld && WrathInput.GameplayEnabled;
+            Holding = (WrathInput.GrabHeld && WrathInput.GameplayEnabled) || Act4Director.JustResumed;
             Transform pivot = rig.pivot;
             float lift = tuning.corridorLiftHeight;
             Vector3 up = Vector3.up;

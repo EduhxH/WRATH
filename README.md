@@ -63,7 +63,7 @@ Every feature in detail: [game guide](docs/GAME_GUIDE.md).
 ## Look and sound
 
 - **A world built in code.** The ruins, the sanctuary, the marble path, the ink spiral and the valley are generated when a level opens, with procedural PS1-style textures. Each act has its own palette: teal water and stone in Limbo, night and divine gold in the chase, pure black and white in Act 4, a dithered PS2 sunset in the epilogue.
-- **A gothic interface.** Blackletter type everywhere, an iron-and-bronze HUD drawn in code (an emblem with a red gem, glass health cells, the huge rank letter that fills with style), a pixel-art boss bar where the boss's life is red liquid in a glass tube, and titles that come in like mission cards.
+- **A comic-book interface.** Menus of black ink with stamped red headers over the world turned red and black, and a HUD of slanted bars, dark plates and chunky numbers: health, dash charges, relics, the style rank that fills as you fight and a boss bar that chips and bursts into shards.
 - **Sound.** Recorded and synthesized effects, music made by the team plus two songs by other artists (see [Credits](#credits)), and voiced lines for the guide and the angel, which also speaks an invented tongue of angels. Acts 3 and 4, the epilogue and the death screen synthesize much of their own audio in code.
 
 ## Controls
@@ -149,10 +149,10 @@ The project has no Windows-only code: the importers and assets use portable path
 
 **WRATH** is made by **Eduardo C**, **Filipe R** and **Valeri K**.
 
-- **Cloister Black** font by Dieter Steffmann, from [1001 Fonts](https://www.1001fonts.com/cloister-black-font.html), under the 1001Fonts Free For Commercial Use licence: it may be embedded in the game, but the font file may not be redistributed or sold on its own.
+- **Fonts:** [Bebas Neue](https://fonts.google.com/specimen/Bebas+Neue) by Dharma Type and [Barlow](https://github.com/jpt/barlow) by The Barlow Project Authors, under the SIL Open Font License 1.1 (licence texts in `Assets/_Wrath/Resources/Fonts/Licenses`). The **Cloister Black** font by Dieter Steffmann (1001Fonts Free For Commercial Use licence) is still in the repository but no longer used.
 - **LibreQuake project:** viewmodel and gib models, palette (BSD-3-Clause). See `Assets/_Wrath/ThirdParty/LibreQuake/COPYING` and `ATTRIBUTION.txt`. Credit "LibreQuake project" in the game. Their GPL QuakeC code was not used.
 - **Music:** all made by the team: the LMMS tracks and thunder with Python scripts, and the sampled tracks (Wrath, The Halo Breaks, the Act 2 fight and the credits) written as MIDI in Python and played by FluidSynth (`ArtSource/music/`). The drum and percussion one-shots in the LMMS tracks come from the sample library bundled with LMMS; check their license before a public release.
 - **Sound effects:** the core ones are CC0 recordings from [Freesound](https://freesound.org); the list of files and authors is in `ArtSource/sfx/CREDITS.md`. The rest are synthesized by the team in Python (`ArtSource/sfx/`).
 - **Voices:** generated with [ElevenLabs](https://elevenlabs.io) (voices designed for the game); processed by the team (`ArtSource/voice/`). Check ElevenLabs' terms for the plan used before a commercial release.
 - **Sampled music instruments:** [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) SoundFont by S. Christian Collins (free; its license allows use in any music, commercial included).
-- **Inspirations:** ULTRAKILL, Quake and Devil May Cry (the air combo and the HUD layout). No code or assets from those games are used: the decompiled source was deliberately left out (copyright). Game mechanics are not copyrightable, so everything was reimplemented from scratch.
+- **Inspirations:** ULTRAKILL, Quake, Devil May Cry (the air combo and the look of the menus) and Borderlands (the look of the HUD). No code or assets from those games are used: the decompiled source was deliberately left out (copyright). Game mechanics are not copyrightable, so everything was reimplemented from scratch.

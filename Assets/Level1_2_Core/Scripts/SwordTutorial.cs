@@ -9,23 +9,24 @@ namespace Wrath.Levels
 {
     /// <summary>
     /// Painel das habilidades da Espada do Éden: aparece quando o jogador pega a espada no altar (Ato 1).
-    /// Cada linha mostra a tecla (rato/teclado e comando), o nome e o que o golpe faz. Quando o jogador usa
-    /// o golpe, a linha acende e ganha uma marca. O painel some sozinho quando todas foram usadas, depois de
-    /// um tempo, ou quando a transição da água começa (Hide()).
+    /// Caixa de tinta preta com o cabeçalho vermelho carimbado; cada linha mostra a tecla (a do teclado/rato ou a do
+    /// gamepad, conforme o aparelho em uso), o nome e o que o golpe faz. Quando o jogador usa o golpe, a linha pisca e
+    /// a caixinha da direita enche. O painel some sozinho quando todas foram usadas, depois de um tempo, ou quando a
+    /// transição da água começa (Hide()).
     /// </summary>
     public class SwordTutorial : MonoBehaviour
     {
         struct Move
         {
-            public string key, pad, name, desc;
+            public string keys, name, desc;
         }
 
         static readonly Move[] Moves =
         {
-            new Move { key = "M1", pad = "RT", name = "SLASH", desc = "Three-hit combo. The third blow falls from above. Cuts projectiles." },
-            new Move { key = "M2", pad = "LT", name = "STAB", desc = "A quick jab, without moving." },
-            new Move { key = "HOLD M2", pad = "HOLD LT", name = "THRUST", desc = "Charge, then release to lunge forward. Costs 1 stamina." },
-            new Move { key = "F", pad = "RB", name = "PARRY", desc = "Sends projectiles back, interrupts attacks and heals you." },
+            new Move { keys = "[M1|RT]", name = "SLASH", desc = "Three-hit combo. The third blow falls from above. Cuts projectiles." },
+            new Move { keys = "[M2|LT]", name = "STAB", desc = "A quick jab, without moving." },
+            new Move { keys = "HOLD [M2|LT]", name = "THRUST", desc = "Charge, then release to lunge forward. Costs 1 stamina." },
+            new Move { keys = "[F|RB]", name = "PARRY", desc = "Sends projectiles back, interrupts attacks and heals you." },
         };
 
         [Tooltip("Segundos até o painel sumir sozinho, mesmo sem usar todos os golpes.")]
@@ -35,11 +36,11 @@ namespace Wrath.Levels
         CanvasGroup group;
         RectTransform panel;
         readonly bool[] used = new bool[Moves.Length];
-        readonly Image[] caps = new Image[Moves.Length];
+        readonly Image[] bands = new Image[Moves.Length];
         readonly Text[] names = new Text[Moves.Length];
         readonly Image[] marks = new Image[Moves.Length];
         readonly float[] flash = new float[Moves.Length];
-        float shownAt, allUsedAt = -1f, altDownAt = -1f;
+        float shownAt, aliveT, allUsedAt = -1f, altDownAt = -1f;
         bool closing;
 
         public static SwordTutorial Show(WrathPlayer player)
@@ -68,33 +69,32 @@ namespace Wrath.Levels
             group.blocksRaycasts = false;
 
             var root = (RectTransform)transform;
-            const float rowH = 96f, top = 112f;
-            float h = top + Moves.Length * rowH + 24f;
-            panel = UIKit.Rect("Panel", root, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(56f, 30f), new Vector2(640f, h));
-            UIKit.Glass(root, "Panel", panel, UIKit.GlassBg, 0.3f);
+            const float rowH = 90f, top = 142f, w = 660f;
+            float h = top + Moves.Length * rowH + 18f;
+            panel = UIKit.Rect("Panel", root, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(56f, 30f), new Vector2(w, h));
+            // caixa de tinta (as bordas roídas passam um pouco do painel)
+            var ink = UIKit.Stretch("Ink", panel);
+            ink.offsetMin = new Vector2(-34f, -30f);
+            ink.offsetMax = new Vector2(40f, 26f);
+            UIKit.Raw(ink, "Texture", UIKit.InkTexture(740, 560, UIKit.InkShape.Box, 13), new Color(UIKit.Ink.r, UIKit.Ink.g, UIKit.Ink.b, 0.93f));
 
-            var title = UIKit.Text(UIKit.TopLeft(panel, "Title", 30f, 18f, 600f, 52f), "SWORD OF EDEN", 40, TextAnchor.MiddleLeft, Color.white, true, true);
-            var ta = title.GetComponent<AnimatedText>();
-            ta.gradient = true;
-            ta.top = new Color(1f, 0.82f, 0.45f);
-            ta.bottom = new Color(0.8f, 0.35f, 0.1f);
-            ta.tracking = 5f;
-            ta.revealStagger = 0.04f;
-            UIKit.Text(UIKit.TopLeft(panel, "Sub", 32f, 68f, 600f, 28f), "THE RELIC ANSWERS YOUR HAND", 18, TextAnchor.MiddleLeft, UIKit.Ash, false);
-            UIKit.Image(panel, "Line", new Color(UIKit.Crimson.r, UIKit.Crimson.g, UIKit.Crimson.b, 0.55f), UIKit.TopLeft(panel, "Line", 30f, 100f, 580f, 2f));
+            UIKit.Header(UIKit.TopLeft(panel, "Title", 26f, 14f, 620f, 72f), "SWORD OF EDEN", 66);
+            UIKit.Caption(UIKit.TopLeft(panel, "Sub", 32f, 86f, 600f, 24f), "THE RELIC ANSWERS YOUR HAND", 16, TextAnchor.MiddleLeft, UIKit.Grey);
+            UIKit.Image(panel, "Rule", new Color(UIKit.Red.r, UIKit.Red.g, UIKit.Red.b, 0.85f), UIKit.TopLeft(panel, "Rule", 32f, 122f, 590f, 2f), UIKit.FadeRight);
 
             for (int i = 0; i < Moves.Length; i++)
             {
                 var m = Moves[i];
                 float y = top + i * rowH;
-                // tecla do rato/teclado (grande) e do comando (pequena, embaixo)
-                var capRt = UIKit.TopLeft(panel, "Key" + i, 28f, y + 8f, 150f, 52f);
-                caps[i] = UIKit.Glass(panel, "Key" + i, capRt, new Color(0.3f, 0.06f, 0.05f, 0.9f));
-                UIKit.Text(UIKit.Stretch("KeyText", capRt), m.key, m.key.Length > 3 ? 22 : 28, TextAnchor.MiddleCenter, UIKit.Bone, false);
-                UIKit.Text(UIKit.TopLeft(panel, "Pad" + i, 28f, y + 62f, 150f, 22f), m.pad, 15, TextAnchor.MiddleCenter, UIKit.Faint, false);
-                names[i] = UIKit.Text(UIKit.TopLeft(panel, "Name" + i, 200f, y + 4f, 380f, 38f), m.name, 30, TextAnchor.MiddleLeft, UIKit.Bone, true);
-                UIKit.Paragraph(UIKit.TopLeft(panel, "Desc" + i, 202f, y + 42f, 400f, 50f), m.desc, 18, TextAnchor.UpperLeft, UIKit.Ash);
-                marks[i] = UIKit.Image(panel, "Mark" + i, UIKit.Ember, UIKit.TopLeft(panel, "Mark" + i, 596f, y + 14f, 24f, 24f), UIKit.DiamondSprite);
+                bands[i] = UIKit.Image(panel, "Band" + i, new Color(UIKit.Red.r, UIKit.Red.g, UIKit.Red.b, 0f), UIKit.TopLeft(panel, "Band" + i, 20f, y, 620f, rowH - 8f), UIKit.FadeRight);
+                // tecla (teclado/rato ou gamepad, conforme o aparelho em uso)
+                KeyLine.Create(UIKit.TopLeft(panel, "Key" + i, 28f, y + 4f, 150f, 40f), m.keys, 24, UIKit.White);
+                names[i] = UIKit.Label(UIKit.TopLeft(panel, "Name" + i, 196f, y + 2f, 380f, 40f), m.name, 32, TextAnchor.MiddleLeft, UIKit.White, Face.Condensed, 1.5f, false);
+                UIKit.Paragraph(UIKit.TopLeft(panel, "Desc" + i, 197f, y + 42f, 400f, 44f), m.desc, 18, TextAnchor.UpperLeft, new Color(0.7f, 0.68f, 0.66f));
+                // caixinha: enche quando o golpe é usado
+                var box = UIKit.TopLeft(panel, "Box" + i, 604f, y + 10f, 24f, 24f);
+                UIKit.Image(box, "Frame", new Color(1f, 1f, 1f, 0.55f), null, UIKit.SquareOutline, true);
+                marks[i] = UIKit.Image(box, "Fill", UIKit.Red, UIKit.Stretch("Fill", box, 5f));
                 marks[i].enabled = false;
             }
             shownAt = Time.unscaledTime;
@@ -109,18 +109,21 @@ namespace Wrath.Levels
                 bool allUsed = true;
                 foreach (bool u in used) allUsed &= u;
                 if (allUsed && allUsedAt < 0f) allUsedAt = now;
-                if ((allUsedAt > 0f && now - allUsedAt > 1.6f) || now - shownAt > lifetime) closing = true;
+                if ((allUsedAt > 0f && now - allUsedAt > 1.6f) || aliveT > lifetime) closing = true;
             }
 
-            // entra deslizando da esquerda; sai com fade
-            float target = closing ? 0f : 1f;
-            group.alpha = Mathf.MoveTowards(group.alpha, target, dt * (closing ? 1.6f : 2.5f));
+            // entra deslizando da esquerda; sai com fade; some por baixo dos menus (e o tempo não corre)
+            bool covered = WrathMenu.Covering;
+            if (!covered) aliveT += dt;
+            float target = closing || covered ? 0f : 1f;
+            group.alpha = Mathf.MoveTowards(group.alpha, target, dt * (closing ? 1.6f : covered ? 10f : 2.5f));
             panel.anchoredPosition = new Vector2(Mathf.Lerp(-80f, 56f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((now - shownAt) / 0.5f))), 30f);
             for (int i = 0; i < Moves.Length; i++)
             {
                 if (flash[i] <= 0f) continue;
-                flash[i] = Mathf.Max(0f, flash[i] - dt * 2f);
-                caps[i].color = Color.Lerp(new Color(0.75f, 0.14f, 0.08f, 0.95f), new Color(1f, 0.7f, 0.35f, 1f), flash[i]);
+                flash[i] = Mathf.Max(0f, flash[i] - dt * 2.2f);
+                bands[i].color = new Color(UIKit.Red.r, UIKit.Red.g, UIKit.Red.b, 0.55f * flash[i]);
+                names[i].color = Color.Lerp(new Color(1f, 0.4f, 0.38f), Color.white, flash[i]);
             }
             if (closing && group.alpha <= 0f) Destroy(gameObject);
         }
@@ -149,7 +152,6 @@ namespace Wrath.Levels
             used[i] = true;
             flash[i] = 1f;
             marks[i].enabled = true;
-            names[i].color = UIKit.Ember;
         }
     }
 }

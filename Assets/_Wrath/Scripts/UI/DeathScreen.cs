@@ -8,13 +8,14 @@ using Wrath.Core;
 namespace Wrath.UI
 {
     /// <summary>
-    /// Tela de morte (estrutura de RPG antigo, tudo próprio do WRATH):
+    /// Tela de morte (estrutura de RPG antigo, tudo próprio do WRATH), na linguagem dos menus:
     /// 1. a tela corta para o preto, o mundo congela e os sons do jogo param;
-    /// 2. a alma aparece no meio: uma brasa em pixel art que pulsa como um coração e solta faíscas;
+    /// 2. a alma aparece no meio: uma brasa em forma de chama que pulsa como um coração e solta faíscas;
     /// 3. ela treme, racha e estilhaça em lascas que caem; uma brasinha teimosa volta a brilhar no lugar;
     /// 4. falas (DeathLines) são digitadas letra a letra, com um blip de voz por letra; termina no lema;
     /// 5. RISE AGAIN (as lascas voltam, a brasa reacende num clarão e o nível recomeça pelo Restart do diretor)
-    ///    ou TITLE SCREEN (ReturnToMenu).
+    ///    ou TITLE SCREEN (ReturnToMenu), como itens de menu (cinza parado, branco com o quadradinho quando escolhido);
+    ///    os comandos ficam embaixo à direita, com as teclas do aparelho em uso.
     /// A música "Embers" (DeathSynth) toca do corte até o fim. R recomeça e Esc vai ao título a qualquer momento
     /// (o diretor da cena trata essas teclas, como antes). Enter / Espaço / clique / A adiantam as falas.
     /// Canvas próprio com sortingOrder 150: cobre a HUD (100) e as HUDs dos atos (90), fica sob os menus (200).
@@ -30,9 +31,11 @@ namespace Wrath.UI
         RectTransform root;
         Image black, flash, glow, soul, cursor;
         RectTransform soulRt, glowRt, cursorRt;
-        Text line, hint;
+        Text line;
         readonly Text[] options = new Text[2];
-        CanvasGroup promptGroup;
+        readonly float[] optionSlide = new float[2];
+        CanvasGroup promptGroup, hintGroup;
+        PromptBar hint;
         AudioSource musicSrc, sfxSrc, voiceSrc;
 
         struct Bit { public RectTransform rt; public Image img; public Vector2 vel; public float spin, life, max; }
@@ -49,7 +52,7 @@ namespace Wrath.UI
         float musicLevel, musicTarget, lastBlip, promptAlpha, lineAlpha = 1f;
         Vector2 lastMouse;
 
-        static Sprite emberSprite, crackedSprite, cursorSprite;
+        static Sprite emberSprite, crackedSprite;
         static Sprite[] shardSprites;
         static int sessionDeaths;
 
@@ -58,7 +61,7 @@ namespace Wrath.UI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
-            emberSprite = crackedSprite = cursorSprite = null;
+            emberSprite = crackedSprite = null;
             shardSprites = null;
             sessionDeaths = 0;
         }
@@ -96,7 +99,7 @@ namespace Wrath.UI
 
             for (int i = 0; i < 40; i++)
             {
-                var s = UIKit.Image(center, "Spark", new Color(1f, 0.5f, 0.2f, 0f), UIKit.Rect("Spark", center, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(6f, 6f)));
+                var s = UIKit.Image(center, "Spark", new Color(1f, 0.5f, 0.2f, 0f), UIKit.Rect("Spark", center, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(5f, 9f)), UIKit.SoftDot);
                 sparks.Add(new Bit { rt = s.rectTransform, img = s });
             }
 
@@ -106,31 +109,33 @@ namespace Wrath.UI
             for (int i = 0; i < 10; i++)
             {
                 var sp = ShardSprites[i % ShardSprites.Length];
-                var s = UIKit.Image(center, "Shard", new Color(1f, 1f, 1f, 0f), UIKit.Rect("Shard", center, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(sp.rect.width * ArtScale, sp.rect.height * ArtScale)), sp);
+                float size = 22f + (i * 7) % 18;
+                var s = UIKit.Image(center, "Shard", new Color(1f, 1f, 1f, 0f), UIKit.Rect("Shard", center, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size)), sp);
                 shards.Add(new Bit { rt = s.rectTransform, img = s });
             }
 
-            line = UIKit.Text(UIKit.Rect("Line", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(1320f, 200f)),
-                "", 40, TextAnchor.UpperCenter, UIKit.Bone, false, true);
+            line = UIKit.Label(UIKit.Rect("Line", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(1320f, 200f)),
+                "", 38, TextAnchor.UpperCenter, UIKit.White, Face.Body, 0f, true, true);
             line.horizontalOverflow = HorizontalWrapMode.Wrap;
             line.lineSpacing = 1.15f;
             var la = line.GetComponent<AnimatedText>();
             la.reveal = false;
 
-            var prompt = UIKit.Rect("Prompt", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -170f), new Vector2(800f, 200f));
+            // RISE AGAIN / TITLE SCREEN: itens de menu numa coluna centrada (o quadradinho marca o escolhido)
+            var prompt = UIKit.Rect("Prompt", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -170f), new Vector2(440f, 160f));
             promptGroup = prompt.gameObject.AddComponent<CanvasGroup>();
             promptGroup.alpha = 0f;
             string[] labels = { "RISE AGAIN", "TITLE SCREEN" };
             for (int i = 0; i < 2; i++)
-            {
-                options[i] = UIKit.Text(UIKit.Rect("Option" + i, prompt, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -i * 68f), new Vector2(600f, 60f)),
-                    labels[i], 40, TextAnchor.MiddleCenter, UIKit.Bone, true, true);
-                options[i].GetComponent<AnimatedText>().reveal = false;
-            }
-            cursor = UIKit.Image(prompt, "Cursor", Color.white, UIKit.Rect("Cursor", prompt, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(10f * 3f, 13f * 3f)), CursorSprite);
+                options[i] = UIKit.Label(UIKit.Rect("Option" + i, prompt, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(40f, -i * 70f), new Vector2(400f, 62f)),
+                    labels[i], 48, TextAnchor.MiddleLeft, UIKit.Grey, Face.Condensed, 1f, false);
+            cursor = UIKit.Image(prompt, "Cursor", Color.white, UIKit.Rect("Cursor", prompt, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(12f, 12f)));
             cursorRt = cursor.rectTransform;
-            hint = UIKit.Text(UIKit.Rect("Hint", root, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 48f), new Vector2(1200f, 30f)),
-                "R  RISE AGAIN        ESC  TITLE SCREEN        ENTER  SKIP", 18, TextAnchor.MiddleCenter, UIKit.Faint, false);
+
+            var hintRt = UIKit.BottomRight(root, "Prompts", 72f, 52f, 1100f, 40f);
+            hintGroup = hintRt.gameObject.AddComponent<CanvasGroup>();
+            hintGroup.alpha = 0f;
+            hint = PromptBar.Create(hintRt, false, 22, SkipPrompts);
 
             flash = UIKit.Image(root, "Flash", new Color(1f, 0.92f, 0.8f, 0f));
 
@@ -173,7 +178,8 @@ namespace Wrath.UI
             line.text = "";
             promptGroup.alpha = 0f;
             promptAlpha = 0f;
-            hint.color = new Color(UIKit.Faint.r, UIKit.Faint.g, UIKit.Faint.b, 0f);
+            hintGroup.alpha = 0f;
+            hint.Set(SkipPrompts);
             SetSoul(Soul.Hidden);
             playStart = Time.unscaledTime;
 
@@ -234,7 +240,7 @@ namespace Wrath.UI
             yield return Wait(0.7f, true);
 
             // falas
-            hint.color = UIKit.Faint;
+            hintGroup.alpha = 1f;
             var lines = DeathLines.Pick(ctx, sessionDeaths <= 1);
             foreach (var l in lines)
             {
@@ -250,8 +256,23 @@ namespace Wrath.UI
             prompting = true;
             selected = 0;
             lastMouse = Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
-            hint.text = "R  RISE AGAIN        ESC  TITLE SCREEN";
+            hint.Set(ChoicePrompts);
         }
+
+        static readonly PromptBar.Entry[] SkipPrompts =
+        {
+            new PromptBar.Entry("R", "VIEW", "RISE AGAIN"),
+            new PromptBar.Entry("ESC", "MENU", "TITLE SCREEN"),
+            new PromptBar.Entry("ENTER", "A", "SKIP"),
+        };
+
+        static readonly PromptBar.Entry[] ChoicePrompts =
+        {
+            new PromptBar.Entry("UPDOWN", "UPDOWN", "SELECT"),
+            new PromptBar.Entry("ENTER", "A", "CONFIRM"),
+            new PromptBar.Entry("R", "VIEW", "RISE AGAIN"),
+            new PromptBar.Entry("ESC", "MENU", "TITLE SCREEN"),
+        };
 
         /// <summary>Espera em tempo real; skippable = Enter/Espaço/clique/A encerra antes.</summary>
         IEnumerator Wait(float seconds, bool skippable)
@@ -268,11 +289,12 @@ namespace Wrath.UI
         IEnumerator Type(string text, float cps, float pitch, bool shaky)
         {
             lineAlpha = 1f;
-            line.color = UIKit.Bone;
+            line.color = shaky ? UIKit.Red : UIKit.White;
+            line.font = UIKit.FontOf(shaky ? Face.Display : Face.Body);
             var anim = line.GetComponent<AnimatedText>();
             anim.jitter = shaky ? 1.6f : 0f;
             anim.flicker = shaky ? 0.15f : 0f;
-            line.fontSize = shaky ? 54 : 40;
+            line.fontSize = shaky ? 92 : 38;
             for (int i = 1; i <= text.Length; i++)
             {
                 line.text = i < text.Length ? text.Substring(0, i) + "<color=#00000000>" + text.Substring(i) + "</color>" : text;
@@ -297,7 +319,8 @@ namespace Wrath.UI
             while (lineAlpha > 0f)
             {
                 lineAlpha = Mathf.MoveTowards(lineAlpha, 0f, Time.unscaledDeltaTime * 3f);
-                line.color = new Color(UIKit.Bone.r, UIKit.Bone.g, UIKit.Bone.b, lineAlpha);
+                var c = line.color;
+                line.color = new Color(c.r, c.g, c.b, lineAlpha);
                 yield return null;
             }
             line.text = "";
@@ -334,7 +357,7 @@ namespace Wrath.UI
                 t += Time.unscaledDeltaTime;
                 float k = Mathf.Clamp01(t / 1.15f);
                 promptGroup.alpha = 1f - Mathf.Clamp01(k * 4f);
-                hint.color = new Color(UIKit.Faint.r, UIKit.Faint.g, UIKit.Faint.b, UIKit.Faint.a * (1f - k));
+                hintGroup.alpha = 1f - k;
                 musicTarget = 1f - k;
                 float f = Mathf.Clamp01((k - 0.55f) / 0.45f);
                 flash.color = new Color(1f, 0.92f, 0.8f, f * f);
@@ -354,7 +377,7 @@ namespace Wrath.UI
                 t += Time.unscaledDeltaTime;
                 float k = Mathf.Clamp01(t / 0.7f);
                 promptGroup.alpha = 1f - k;
-                hint.color = new Color(UIKit.Faint.r, UIKit.Faint.g, UIKit.Faint.b, UIKit.Faint.a * (1f - k));
+                hintGroup.alpha = 1f - k;
                 musicTarget = 0f;
                 soul.color = new Color(1f, 1f, 1f, soul.color.a * (1f - k));
                 yield return null;
@@ -604,19 +627,17 @@ namespace Wrath.UI
                 return;
             }
 
-            // visual: a opção escolhida acende e a brasinha marca a linha
-            float t = Time.unscaledTime;
+            // visual: a opção escolhida fica branca, anda um pouco e ganha o quadradinho
             for (int i = 0; i < options.Length; i++)
             {
                 bool on = i == selected;
-                options[i].color = on ? Color.Lerp(UIKit.Bone, Color.white, 0.6f + 0.4f * Mathf.Sin(t * 4f)) : UIKit.Ash;
-                var a = options[i].GetComponent<AnimatedText>();
-                a.tracking = Mathf.MoveTowards(a.tracking, on ? 6f : 0f, dt * 30f);
+                optionSlide[i] = Mathf.MoveTowards(optionSlide[i], on ? 1f : 0f, dt * 8f);
+                float e = 1f - (1f - optionSlide[i]) * (1f - optionSlide[i]);
+                options[i].color = Color.Lerp(UIKit.Grey, Color.white, e);
+                options[i].rectTransform.anchoredPosition = new Vector2(40f + 10f * e, -i * 70f);
             }
             var opt = options[selected];
-            float half = opt.preferredWidth * 0.5f + options[selected].GetComponent<AnimatedText>().tracking * 4.5f;
-            cursorRt.anchoredPosition = new Vector2(-half - 44f + Mathf.Sin(t * 5f) * 4f, opt.rectTransform.anchoredPosition.y - 30f);
-            cursor.color = new Color(1f, 1f, 1f, 0.75f + 0.25f * Mathf.PerlinNoise(t * 8f, 1f));
+            cursorRt.anchoredPosition = new Vector2(18f + 10f * optionSlide[selected], opt.rectTransform.anchoredPosition.y - 31f);
         }
 
         void Select(int i)
@@ -664,89 +685,76 @@ namespace Wrath.UI
         }
 
         // =====================================================================
-        // Pixel art da alma (gerada por código)
+        // Desenho da alma (texturas geradas por código, bordas suaves)
         // =====================================================================
 
-        /// <summary>Brasa em forma de chama: losango embaixo, ponta de fogo em cima, faixas do vermelho ao branco.</summary>
-        static bool EmberInside(int x, int y)
+        /// <summary>Brasa em forma de chama (u 0..15, v 0..19): losango embaixo, ponta de fogo em cima, puxando para a direita.</summary>
+        static float EmberEdge(float x, float y)
         {
-            float cx = 7f;
-            float dx = Mathf.Abs(x - cx);
-            if (y < 0 || y > 18) return false;
-            if (y <= 8) return dx / 6.5f + Mathf.Abs(y - 8f) / 8.5f <= 1f;      // corpo (losango)
-            float k = (y - 8f) / 10.5f;                                         // ponta de fogo, puxando para a direita
-            float w = 6.5f * Mathf.Pow(1f - k, 1.25f);
+            const float cx = 7f;
+            if (y < 0f || y > 18.6f) return -1f;
+            if (y <= 8f) return 1f - (Mathf.Abs(x - cx) / 6.5f + Mathf.Abs(y - 8f) / 8.5f);
+            float k = (y - 8f) / 10.6f;
+            float w = 6.5f * Mathf.Pow(Mathf.Max(0f, 1f - k), 1.25f);
             float lean = k * k * 1.8f;
-            return Mathf.Abs(x - cx - lean) <= w;
+            return w <= 0f ? -1f : 1f - Mathf.Abs(x - cx - lean) / Mathf.Max(0.001f, w) - k * 0.02f;
         }
 
-        static Sprite BuildEmber(bool cracked, bool small)
+        static Sprite BuildEmber(bool cracked)
         {
-            const int W = 15, H = 19;
-            var c = new PixelCanvas(W, H);
-            var depth = new int[W * H];
-            for (int y = 0; y < H; y++)
-                for (int x = 0; x < W; x++)
+            const int S = 8, W = 15 * S, H = 19 * S;
+            var tex = new Texture2D(W, H, TextureFormat.RGBA32, false) { name = cracked ? "WRATH_SoulCracked" : "WRATH_Soul", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color32[W * H];
+            // rachadura: zigue-zague de cima a baixo, com dois galhos (em unidades da forma)
+            Vector2[] path = { new Vector2(8.2f, 18f), new Vector2(7f, 14.5f), new Vector2(8.4f, 12f), new Vector2(6.2f, 9.2f), new Vector2(8.3f, 6.2f), new Vector2(6.1f, 3.2f), new Vector2(7.2f, 0.6f) };
+            Vector2[][] branches = { new[] { new Vector2(6.2f, 9.2f), new Vector2(3.8f, 11.4f) }, new[] { new Vector2(8.3f, 6.2f), new Vector2(10.6f, 5f) } };
+            for (int py = 0; py < H; py++)
+                for (int px0 = 0; px0 < W; px0++)
                 {
-                    if (!EmberInside(x, y)) continue;
-                    int d = 1;
-                    for (int r = 1; r <= 4; r++)
+                    // 3x3 amostras por pixel: borda lisa
+                    float cover = 0f, inner = 0f;
+                    for (int sy = 0; sy < 3; sy++)
+                        for (int sx = 0; sx < 3; sx++)
+                        {
+                            float u = (px0 + (sx + 0.5f) / 3f) / S, v = (py + (sy + 0.5f) / 3f) / S;
+                            float e = EmberEdge(u, v);
+                            if (e > 0f) { cover += 1f; inner += e; }
+                        }
+                    if (cover <= 0f) continue;
+                    float a = cover / 9f, d = inner / cover;   // d: 0 na borda, 1 no miolo
+                    Color c = d < 0.18f ? Color.Lerp(new Color(0.42f, 0.03f, 0.03f), new Color(0.86f, 0.12f, 0.08f), d / 0.18f)
+                        : d < 0.45f ? Color.Lerp(new Color(0.86f, 0.12f, 0.08f), new Color(1f, 0.45f, 0.14f), (d - 0.18f) / 0.27f)
+                        : d < 0.75f ? Color.Lerp(new Color(1f, 0.45f, 0.14f), new Color(1f, 0.8f, 0.42f), (d - 0.45f) / 0.3f)
+                        : Color.Lerp(new Color(1f, 0.8f, 0.42f), new Color(1f, 0.97f, 0.86f), (d - 0.75f) / 0.25f);
+                    if (cracked)
                     {
-                        bool all = true;
-                        for (int oy = -r; oy <= r && all; oy++)
-                            for (int ox = -r; ox <= r && all; ox++)
-                                if (Mathf.Abs(ox) + Mathf.Abs(oy) <= r && !EmberInside(x + ox, y + oy)) all = false;
-                        if (all) d = r + 1; else break;
+                        Vector2 p = new Vector2((px0 + 0.5f) / S, (py + 0.5f) / S);
+                        float dist = 99f, side = 0f;
+                        for (int i = 0; i + 1 < path.Length; i++) dist = Mathf.Min(dist, SegDist(p, path[i], path[i + 1], out side));
+                        foreach (var br in branches) dist = Mathf.Min(dist, SegDist(p, br[0], br[1], out _) + 0.05f);
+                        if (dist < 0.22f) c = new Color(0.06f, 0.01f, 0.01f);
+                        else if (dist < 0.42f) c = Color.Lerp(new Color(1f, 0.95f, 0.75f), c, (dist - 0.22f) / 0.2f);
                     }
-                    depth[y * W + x] = d;
-                    Color col = d <= 1 ? new Color(0.5f, 0.04f, 0.03f) : d == 2 ? new Color(0.86f, 0.13f, 0.06f) : d == 3 ? new Color(1f, 0.45f, 0.14f) : new Color(1f, 0.82f, 0.45f);
-                    c.Set(x, y, col);
+                    px[py * W + px0] = new Color(c.r, c.g, c.b, a);
                 }
-            // reflexo no alto do corpo e núcleo quase branco
-            c.Set(4, 9, new Color(1f, 0.75f, 0.55f));
-            c.Set(5, 10, new Color(1f, 0.75f, 0.55f));
-            c.Set(7, 6, new Color(1f, 0.96f, 0.82f));
-            c.Set(7, 7, new Color(1f, 0.96f, 0.82f));
-            if (cracked)
-            {
-                // rachadura em zigue-zague de cima a baixo (com dois galhos); a borda à direita brilha
-                var crack = new HashSet<int>();
-                int[,] path = { { 8, 17 }, { 7, 14 }, { 8, 12 }, { 6, 9 }, { 8, 6 }, { 6, 3 }, { 7, 1 } };
-                for (int i = 0; i + 1 < path.GetLength(0); i++) CrackLine(crack, path[i, 0], path[i, 1], path[i + 1, 0], path[i + 1, 1]);
-                CrackLine(crack, 6, 9, 4, 11);
-                CrackLine(crack, 8, 6, 10, 5);
-                foreach (int p in crack)
-                {
-                    int x = p % W, y = p / W;
-                    if (!EmberInside(x, y)) continue;
-                    c.Set(x, y, new Color(0.08f, 0.01f, 0.01f));
-                    if (EmberInside(x + 1, y) && !crack.Contains(y * W + x + 1)) c.Set(x + 1, y, new Color(1f, 0.93f, 0.72f));
-                }
-            }
-            c.Outline(new Color(0.07f, 0.01f, 0.01f));
-            var tex = c.ToTexture(cracked ? "WRATH_SoulCracked" : small ? "WRATH_SoulCursor" : "WRATH_Soul");
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
             return Sprite.Create(tex, new Rect(0, 0, W, H), new Vector2(0.5f, 0.5f), 100f);
         }
 
-        /// <summary>Linha de pixels (Bresenham) guardada como índice y * 15 + x.</summary>
-        static void CrackLine(HashSet<int> set, int x0, int y0, int x1, int y1)
+        static float SegDist(Vector2 p, Vector2 a, Vector2 b, out float side)
         {
-            int dx = Mathf.Abs(x1 - x0), dy = -Mathf.Abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, err = dx + dy;
-            while (true)
-            {
-                set.Add(y0 * 15 + x0);
-                if (x0 == x1 && y0 == y1) break;
-                int e2 = 2 * err;
-                if (e2 >= dy) { err += dy; x0 += sx; }
-                if (e2 <= dx) { err += dx; y0 += sy; }
-            }
+            Vector2 ab = b - a;
+            float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / Mathf.Max(0.0001f, ab.sqrMagnitude));
+            Vector2 q = a + ab * t;
+            side = Mathf.Sign(ab.x * (p.y - a.y) - ab.y * (p.x - a.x));
+            return Vector2.Distance(p, q);
         }
 
-        static Sprite EmberSprite => emberSprite != null ? emberSprite : (emberSprite = BuildEmber(false, false));
-        static Sprite CrackedSprite => crackedSprite != null ? crackedSprite : (crackedSprite = BuildEmber(true, false));
-        static Sprite CursorSprite => cursorSprite != null ? cursorSprite : (cursorSprite = BuildEmber(false, true));
+        static Sprite EmberSprite => emberSprite != null ? emberSprite : (emberSprite = BuildEmber(false));
+        static Sprite CrackedSprite => crackedSprite != null ? crackedSprite : (crackedSprite = BuildEmber(true));
 
-        /// <summary>Lascas da brasa: triângulos e losangos pequenos com borda escura.</summary>
+        /// <summary>Lascas da brasa: triângulos irregulares com degradê do vermelho ao dourado e borda suave.</summary>
         static Sprite[] ShardSprites
         {
             get
@@ -754,28 +762,39 @@ namespace Wrath.UI
                 if (shardSprites != null) return shardSprites;
                 var rng = new System.Random(31);
                 shardSprites = new Sprite[5];
+                const int N = 48;
                 for (int s = 0; s < shardSprites.Length; s++)
                 {
-                    int w = 4 + rng.Next(3), h = 4 + rng.Next(3);
-                    var c = new PixelCanvas(w + 2, h + 2);
-                    int kind = s % 3;
-                    for (int y = 0; y < h; y++)
-                        for (int x = 0; x < w; x++)
+                    var tex = new Texture2D(N, N, TextureFormat.RGBA32, false) { name = "WRATH_SoulShard" + s, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+                    var px = new Color32[N * N];
+                    Vector2 a = new Vector2(4f + rng.Next(10), 4f + rng.Next(10));
+                    Vector2 b = new Vector2(N - 4f - rng.Next(10), 6f + rng.Next(16));
+                    Vector2 c = new Vector2(8f + rng.Next(N - 16), N - 4f - rng.Next(8));
+                    Color hot = rng.NextDouble() < 0.5 ? new Color(1f, 0.8f, 0.42f) : new Color(1f, 0.5f, 0.16f);
+                    if ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) < 0f) { var tmp = b; b = c; c = tmp; }   // sentido anti-horário
+                    for (int y = 0; y < N; y++)
+                        for (int x = 0; x < N; x++)
                         {
-                            bool inside = kind == 0 ? x <= y * w / (float)h          // triângulo
-                                : kind == 1 ? Mathf.Abs(x - w * 0.5f) / (w * 0.5f) + Mathf.Abs(y - h * 0.5f) / (h * 0.5f) <= 1.1f   // losango
-                                : x + y < w;                                          // canto
-                            if (!inside) continue;
-                            float v = (float)rng.NextDouble();
-                            Color col = v < 0.35f ? new Color(0.86f, 0.13f, 0.06f) : v < 0.8f ? new Color(1f, 0.45f, 0.14f) : new Color(1f, 0.82f, 0.45f);
-                            c.Set(x + 1, y + 1, col);
+                            Vector2 p = new Vector2(x + 0.5f, y + 0.5f);
+                            float e = Mathf.Min(Edge(a, b, p), Mathf.Min(Edge(b, c, p), Edge(c, a, p)));
+                            if (e <= -1f) continue;
+                            float alpha = Mathf.Clamp01(e + 0.5f);
+                            Color col = Color.Lerp(new Color(0.7f, 0.08f, 0.05f), hot, Mathf.Clamp01(e / 9f));
+                            px[y * N + x] = new Color(col.r, col.g, col.b, alpha);
                         }
-                    c.Outline(new Color(0.07f, 0.01f, 0.01f));
-                    var tex = c.ToTexture("WRATH_SoulShard" + s);
-                    shardSprites[s] = Sprite.Create(tex, new Rect(0, 0, w + 2, h + 2), new Vector2(0.5f, 0.5f), 100f);
+                    tex.SetPixels32(px);
+                    tex.Apply(false, true);
+                    shardSprites[s] = Sprite.Create(tex, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f), 100f);
                 }
                 return shardSprites;
             }
+        }
+
+        /// <summary>Distância (px, com sinal) de p até a reta a→b; positiva do lado de dentro de um triângulo anti-horário.</summary>
+        static float Edge(Vector2 a, Vector2 b, Vector2 p)
+        {
+            Vector2 ab = b - a;
+            return (ab.x * (p.y - a.y) - ab.y * (p.x - a.x)) / Mathf.Max(0.001f, ab.magnitude);
         }
     }
 }

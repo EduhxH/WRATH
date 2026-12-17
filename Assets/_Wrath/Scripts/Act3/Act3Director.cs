@@ -306,7 +306,7 @@ namespace Wrath.Act3
             GameEvents.RaiseBigMessage("ACT III", "RUN FOR YOUR LIFE");
             VoiceLines.Say("angel_run_pilgrim");   // calmo, depois o titã: "RUN... PILGRIM!"
             yield return new WaitForSeconds(3f);
-            if (!dead) hud.Hint("HOLD  Q  TO LOOK BACK", 3.5f);
+            if (!dead) hud.Hint("HOLD  [Q|RS]  TO LOOK BACK", 3.5f);
         }
 
         /// <summary>Recomeço no selo: já correndo, o caminho perto já montado, o anjo aparece atrás.</summary>
@@ -374,7 +374,7 @@ namespace Wrath.Act3
 
             int index = Mathf.FloorToInt(p.z / L);
             CheckSeal(index, p.z);
-            if (!hintDash && index >= 12 && runner.Running) { hintDash = true; hud.Hint("SHIFT  —  DASH     ·     CTRL  —  SLIDE", 3f); }
+            if (!hintDash && index >= 12 && runner.Running) { hintDash = true; hud.Hint("[SHIFT|LB]  DASH      [CTRL|B]  SLIDE", 3f); }
 
             // Up is Down: nos últimos 50 m a gravidade falha, a câmera balança e a luz do templo cresce
             float toDoor = spawner.DoorZ - p.z;
@@ -430,12 +430,12 @@ namespace Wrath.Act3
             if (!hintLane && (o.FallsOver || o.kind == ObstacleKind.RisingColumn))
             {
                 hintLane = true;
-                hud.Hint("A / D  —  CHANGE LANE", 3f);
+                hud.Hint("[A D|LS]  CHANGE LANE", 3f);
             }
             else if (!hintJump && (o.IsHole || o.kind == ObstacleKind.RisingSlab))
             {
                 hintJump = true;
-                hud.Hint("SPACE  —  JUMP", 3f);
+                hud.Hint("[SPACE|A]  JUMP", 3f);
             }
         }
 
@@ -526,12 +526,12 @@ namespace Wrath.Act3
             if (!hinted.Add(key)) return;
             switch (key)
             {
-                case HazardKind.Barrier: hud.Hint("SHOOT THE ORB  —  BREAK THE SEAL", 3.5f); break;
-                case HazardKind.StoneBeam: hud.Hint("CTRL  —  SLIDE UNDER", 3f); break;
-                case HazardKind.LaserHigh: hud.Hint("CTRL  —  SLIDE UNDER THE LIGHT", 3f); break;
-                case HazardKind.LaserLow: hud.Hint("SPACE  —  JUMP THE LIGHT", 3f); break;
-                case HazardKind.SweepLaser: hud.Hint("IT SWEEPS TOWARD YOU  —  JUMP", 3f); break;
-                case HazardKind.LowGravity: hud.Hint("THE GROUND FAILS  —  JUMP AND FLOAT  ·  A / D IN THE AIR", 3.5f); break;
+                case HazardKind.Barrier: hud.Hint("[M1|RT]  SHOOT THE ORB  ·  BREAK THE SEAL", 3.5f); break;
+                case HazardKind.StoneBeam: hud.Hint("[CTRL|B]  SLIDE UNDER", 3f); break;
+                case HazardKind.LaserHigh: hud.Hint("[CTRL|B]  SLIDE UNDER THE LIGHT", 3f); break;
+                case HazardKind.LaserLow: hud.Hint("[SPACE|A]  JUMP THE LIGHT", 3f); break;
+                case HazardKind.SweepLaser: hud.Hint("IT SWEEPS TOWARD YOU  ·  [SPACE|A]  JUMP", 3f); break;
+                case HazardKind.LowGravity: hud.Hint("THE GROUND FAILS  ·  [SPACE|A]  JUMP AND FLOAT  ·  [A D|LS]  STEER", 3.5f); break;
             }
         }
 
