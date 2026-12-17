@@ -299,7 +299,11 @@ namespace Wrath.Act4
                 scale = held ? 0.62f : 1f;
                 shake = held ? 6f : 16f;
             }
-            else if (boss != null && boss.SweepEta >= 0f && boss.SweepEta <= 0.55f)
+            // a 0,47 s da mão: o pulo (13,5 m/s, gravidade 42) fica acima da faixa que derruba de 0,07 s a 0,57 s
+            // depois de apertar, e a mão leva 0,2 s para passar; vale pular de 0,37 s a 0,07 s antes dela chegar.
+            // Com o aviso aqui, quem pula na hora (0,1 s) ou até 0,4 s depois passa; a 0,55 s, pular rápido demais
+            // fazia o jogador já estar caindo quando a mão passava.
+            else if (boss != null && boss.SweepEta >= 0f && boss.SweepEta <= 0.47f)
             {
                 text = "JUMP!";
                 scale = 1.05f;

@@ -357,6 +357,10 @@ namespace Wrath.UI
             UIKit.Image(v.band, "Img", new Color(0f, 0f, 0f, 0.7f), null, UIKit.FadeBand);
             v.speaker = UIKit.Label(UIKit.Rect("Speaker", sub, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 28f)),
                 "", 21, TextAnchor.MiddleCenter, VoiceColor, Face.Bold, 4f, true);
+            // contorno escuro: o nome (vermelho ou dourado) lê até na borda clara da faixa, sobre o branco do Ato 4
+            var edge = v.speaker.gameObject.AddComponent<Outline>();
+            edge.effectColor = new Color(0f, 0f, 0f, 0.6f);
+            edge.effectDistance = new Vector2(1.2f, -1.2f);
             v.line = UIKit.Label(UIKit.Rect("Line", sub, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -32f), new Vector2(0f, 84f)),
                 "", 31, TextAnchor.UpperCenter, Color.white, Face.Body, 0f, true);
             v.line.horizontalOverflow = HorizontalWrapMode.Wrap;   // falas longas quebram em 2 linhas

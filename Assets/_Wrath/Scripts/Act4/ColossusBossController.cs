@@ -49,7 +49,7 @@ namespace Wrath.Act4
         public AttackKind Attack => attack;
         /// <summary>0..1 do aviso do golpe atual (o HUD desenha o "!!").</summary>
         public float Telegraph { get; private set; }
-        /// <summary>Segundos até a borda da mão do varrimento chegar no jogador (−1 sem varrimento ou já passou): "JUMP!".</summary>
+        /// <summary>Segundos até a borda da mão do varrimento chegar no jogador (−1 sem varrimento ou já passou): "JUMP!" a 0,47 s.</summary>
         public float SweepEta { get; private set; } = -1f;
         /// <summary>O golpe travou e o jogador está dentro da sombra: "MOVE!".</summary>
         public bool SlamDanger { get; private set; }
@@ -87,6 +87,8 @@ namespace Wrath.Act4
         int attackSide;
         bool lastWasSweep, hitDone;
         float sweepS0, sweepS1, sweepLimit;
+        // onde o jogador está no caminho e o chão de onde ele está (ou de onde pulou): perto dele a mão raspa nesse chão
+        float sweepPlayerS, sweepGroundY;
         Vector3 slamPoint;
         float slamFloor;
         Matrix4x4 prevHand;
@@ -523,6 +525,8 @@ namespace Wrath.Act4
             prevHandValid = false;
             float sp = world.ThetaToS(theta);
             BuildProfile(sp - 28f, sp + 34f);
+            sweepPlayerS = sp;
+            sweepGroundY = player.Motor.IsGrounded ? player.transform.position.y : world.HeightAtTheta(theta);
             // a mão não começa dentro do corredor, do muro de pelo ou do topo à frente
             sweepLimit = world.PathLength;
             foreach (var pc in world.Pieces)
@@ -583,6 +587,11 @@ namespace Wrath.Act4
         {
             float th = world.SToTheta(s);
             float floor = FloorUnderHand(s, 3.6f);
+            // perto do jogador a mão desce até o chão dele: é por cima dela que o pulo tem de passar. Só com o topo
+            // mais alto embaixo da mão, numa escada ou rampa subindo ela chegava na altura do peito e o pulo entrava
+            // nela (pular no "JUMP!" não salvava). Longe dele continua por cima dos degraus.
+            float near = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(4.5f, 14f, Mathf.Abs(s - sweepPlayerS)));
+            floor = Mathf.Lerp(floor, sweepGroundY, near);
             Vector3 palm = OnCircle(th, SweepPalmRadius, floor + tuning.sweepHeight + lift);
             rot = Quaternion.LookRotation(ManifoldProceduralWorld.Radial(th), Vector3.up);
             wrist = ColossusBody.WristForPalm(palm, rot);
@@ -593,6 +602,8 @@ namespace Wrath.Act4
             Vector3 p = player.transform.position;
             world.Locate(p, out float th, out _);
             float sp = world.ThetaToS(th);
+            sweepPlayerS = sp;
+            if (player.Motor.IsGrounded) sweepGroundY = p.y;
             // velocidade do jogador ao longo do caminho (correndo para a mão, ela chega antes)
             float ds = Vector3.Dot(player.Motor.Velocity, ManifoldProceduralWorld.PathTangent(th));
             switch (attackPhase)

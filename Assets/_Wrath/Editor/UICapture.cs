@@ -24,10 +24,13 @@ namespace Wrath.EditorTools
     /// por um instante para uma câmera só de UI, renderizada duas vezes (fundo preto e fundo branco). Com as duas
     /// imagens dá para compor a UI por cima da cena exatamente como o Overlay faz (Final = Preto + (Branco - Preto) × Cena).
     /// O Play mexe no save (partidas jogadas): faça backup de &lt;persistentDataPath&gt; antes, se quiser preservar.
+    /// Roteiros simulados do Ato 4 (caça de bugs, com o log [Act4Sim]): act4atk (o Colosso ataca o jogador parado),
+    /// act4dodge (o "jogador" desvia: pula a varrida com vários tempos de reação, sai da sombra do tapa), act4hold
+    /// (o corredor virando com Shift segurado) e act4arm (o braço: agarrar, virar, erguer).
     /// </summary>
     public static class UICapture
     {
-        /// <summary>Cena de cada roteiro (-captureSet main | act3 | act4 | act4b | act4end | epilogue).</summary>
+        /// <summary>Cena de cada roteiro (-captureSet main | act3 | act4 | act4b | act4end | act4atk | act4dodge | act4hold | act4arm | epilogue).</summary>
         static string ScenePathFor(string set)
         {
             switch (set)
@@ -37,6 +40,7 @@ namespace Wrath.EditorTools
                 case "act4b":
                 case "act4end":
                 case "act4atk":
+                case "act4dodge":
                 case "act4hold":
                 case "act4arm": return "Assets/_Wrath/Scenes/WRATH_Act4_UpIsDown.unity";
                 case "epilogue": return "Assets/_Wrath/Scenes/WRATH_Epilogue_Valley.unity";
@@ -226,11 +230,12 @@ namespace Wrath.EditorTools
                     if (e4 != null) e4.debugStart = Wrath.Act4.Act4Director.DebugStart.C5_RaisedArm;
                     break;
                 case "act4atk":
+                case "act4dodge":
                 case "act4hold":
                 case "act4arm":
                     var s4 = Find<Wrath.Act4.Act4Director>();
                     if (s4 != null)
-                        s4.debugStart = set == "act4atk" ? Wrath.Act4.Act4Director.DebugStart.C1
+                        s4.debugStart = set == "act4atk" || set == "act4dodge" ? Wrath.Act4.Act4Director.DebugStart.C1
                             : set == "act4hold" ? Wrath.Act4.Act4Director.DebugStart.C2_BeforeCorridor
                             : Wrath.Act4.Act4Director.DebugStart.C4_Top;
                     break;
@@ -302,6 +307,181 @@ namespace Wrath.EditorTools
             };
         }
 
+        /// <summary>
+        /// Põe o jogador no primeiro trecho da espiral onde o Colosso pode atacar e a varrida cabe: fora do setor de
+        /// trás, acima da altura mínima, numa laje comum (sem corredor, topo, muro de pelo, arco baixo ou muro).
+        /// </summary>
+        /// <summary>
+        /// Varre a espiral inteira, peça por peça, atrás de buracos no chão: raios para baixo no meio do caminho e a
+        /// 1 m de cada lado, do começo ao fim de cada peça (os vãos entre as peças são pulos e ficam de fora).
+        /// </summary>
+        static void ScanPathFloor()
+        {
+            var world = Wrath.Act4.ManifoldProceduralWorld.Instance;
+            const float R = Wrath.Act4.ManifoldProceduralWorld.Radius;
+            float[] lanes = { 0f, -1f, 1f };
+            int badPieces = 0;
+            foreach (var p in world.Pieces)
+            {
+                float lenM = (p.thS - p.thE) * Mathf.Deg2Rad * R;
+                int n = Mathf.Max(2, Mathf.CeilToInt(lenM / 0.5f));
+                int misses = 0, samples = 0;
+                string first = null;
+                for (int i = 0; i <= n; i++)
+                {
+                    float m = Mathf.Lerp(0.3f, Mathf.Max(0.3f, lenM - 0.3f), i / (float)n);
+                    float th = p.thS - m / R * Mathf.Rad2Deg;
+                    float floor = world.HeightAtTheta(th);
+                    float rad = th * Mathf.Deg2Rad;
+                    foreach (float lane in lanes)
+                    {
+                        samples++;
+                        Vector3 top = new Vector3(Mathf.Cos(rad) * (R + lane), floor + 1.2f, Mathf.Sin(rad) * (R + lane));
+                        bool ok = Physics.Raycast(top, Vector3.down, out RaycastHit hit, 4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                                  && world.IsWorldCollider(hit.collider) && hit.normal.y > 0.5f && Mathf.Abs(hit.point.y - floor) < 1.2f;
+                        if (ok) continue;
+                        misses++;
+                        if (first == null)
+                            first = "at " + m.ToString("0.0") + " m, lane " + lane.ToString("+0;-0;0") + ", expected y=" + floor.ToString("0.00") +
+                                    (hit.collider != null ? ", hit " + hit.collider.name + " y=" + hit.point.y.ToString("0.00") : ", hit nothing");
+                    }
+                }
+                if (misses > 0)
+                {
+                    badPieces++;
+                    SimLog("FLOOR GAP in piece " + p.index + " (" + p.kind + ", " + lenM.ToString("0.0") + " m): " + misses + "/" + samples + " rays, first " + first);
+                }
+            }
+            SimLog("floor scan done: " + world.Pieces.Count + " pieces, " + badPieces + " with gaps");
+        }
+
+        static readonly FieldInfo JumpBuffer = typeof(Wrath.Player.PlayerMotor).GetField("jumpBufferTimer", BindingFlags.Instance | BindingFlags.NonPublic);
+        // segundos antes da mão chegar em que o "jogador" aperta o pulo (o "JUMP!" aparece a 0,47 s):
+        // reações de 0,22 s, 0,11 s (quase instantânea), 0,38 s (lenta) e 0,14 s
+        const float JumpCueEta = 0.47f;
+        static readonly float[] DodgeJumpEta = { 0.25f, 0.36f, 0.09f, 0.33f };
+        static int dodgeDone, dodgeHits, dodgeSweeps;
+        static bool dodgeActed, dodgeNeedSpot;
+        static Wrath.Act4.ColossusBossController.AttackKind dodgeLast;
+
+        static void StartDodging()
+        {
+            dodgeDone = dodgeHits = dodgeSweeps = 0;
+            spotFlat = false;
+            dodgeActed = dodgeNeedSpot = false;
+            dodgeLast = Wrath.Act4.ColossusBossController.AttackKind.None;
+            var kill = Wrath.Act4.AbyssKillZone.Instance;
+            if (kill != null) kill.Respawned += i => dodgeNeedSpot = true;
+            var boss = Wrath.Act4.ColossusBossController.Instance;
+            if (boss != null) boss.PlayerHit += k => dodgeHits++;
+            var watch = probe;
+            probe = () => { watch?.Invoke(); Dodge(); };
+        }
+
+        static void Dodge()
+        {
+            var b = Wrath.Act4.ColossusBossController.Instance;
+            var pl = WrathPlayer.Instance;
+            var kill = Wrath.Act4.AbyssKillZone.Instance;
+            if (b == null || pl == null || pl.Motor == null) return;
+            var k = b.Attack;
+            if (k != dodgeLast)
+            {
+                if (k == Wrath.Act4.ColossusBossController.AttackKind.None)
+                {
+                    dodgeDone++;
+                    SimLog("attack over: " + dodgeLast + ", hits so far " + dodgeHits);
+                    // cada golpe no mesmo trecho (fugir do tapa leva o jogador para trás, até o muro de pelo);
+                    // os seis primeiros na escada, os outros numa laje plana
+                    dodgeNeedSpot = true;
+                    if (dodgeDone == 6) spotFlat = true;
+                }
+                else if (k == Wrath.Act4.ColossusBossController.AttackKind.Sweep) dodgeSweeps++;
+                dodgeActed = false;
+                dodgeLast = k;
+            }
+            if (kill != null && kill.Respawning) return;
+            if (dodgeNeedSpot)
+            {
+                dodgeNeedSpot = false;
+                TeleportToAttackSpot();
+                return;
+            }
+            if (dodgeActed) return;
+            if (k == Wrath.Act4.ColossusBossController.AttackKind.Sweep)
+            {
+                float eta = DodgeJumpEta[(dodgeSweeps - 1) % DodgeJumpEta.Length];
+                if (b.SweepEta > 0f && b.SweepEta <= eta && pl.Motor.IsGrounded)
+                {
+                    JumpBuffer.SetValue(pl.Motor, 0.12f);
+                    dodgeActed = true;
+                    SimLog("dodge: jump with the hand " + b.SweepEta.ToString("0.00") + " s away (reaction " + (JumpCueEta - b.SweepEta).ToString("0.00") + " s)");
+                }
+            }
+            else if (k == Wrath.Act4.ColossusBossController.AttackKind.Slam && b.SlamDanger)
+            {
+                // corre para fora da sombra: 7,5 m pelo caminho (para trás; para a frente se atrás não tem chão)
+                var world = Wrath.Act4.ManifoldProceduralWorld.Instance;
+                world.Locate(pl.transform.position, out float th, out _);
+                float sp = world.ThetaToS(th);
+                foreach (float d in new[] { -7.5f, 7.5f })
+                {
+                    float th2 = world.SToTheta(Mathf.Clamp(sp + d, 0f, world.PathLength));
+                    float floor = world.HeightAtTheta(th2);
+                    float rad = th2 * Mathf.Deg2Rad;
+                    Vector3 top = new Vector3(Mathf.Cos(rad) * Wrath.Act4.ManifoldProceduralWorld.Radius, floor + 1.2f, Mathf.Sin(rad) * Wrath.Act4.ManifoldProceduralWorld.Radius);
+                    if (!Physics.Raycast(top, Vector3.down, out RaycastHit hit, 4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) || !world.IsWorldCollider(hit.collider)) continue;
+                    pl.Motor.Teleport(hit.point + Vector3.up * 0.05f, pl.transform.rotation);
+                    dodgeActed = true;
+                    SimLog("dodge: ran " + Mathf.Abs(d).ToString("0.0") + " m out of the shadow");
+                    return;
+                }
+            }
+        }
+
+        static bool spotFlat;   // só laje plana (sem escada nem rampa)
+
+        static void TeleportToAttackSpot()
+        {
+            var world = Wrath.Act4.ManifoldProceduralWorld.Instance;
+            var boss = Wrath.Act4.ColossusBossController.Instance;
+            var fits = typeof(Wrath.Act4.ColossusBossController).GetMethod("SweepFits", BindingFlags.Instance | BindingFlags.NonPublic);
+            float minY = boss.tuning.attackMinHeight + 1f;
+            // a partir de onde o jogador está (checkpoint atual), para a frente
+            world.Locate(WrathPlayer.Instance.transform.position, out float th0, out _);
+            float s0 = spotFlat ? 0f : Mathf.Max(0f, world.ThetaToS(th0));
+            int holes = 0;
+            for (float sp = s0; sp < world.PathLength; sp += 1f)
+            {
+                float th = world.SToTheta(sp);
+                float a = Mathf.Repeat(th, 360f);
+                if (a > 225f && a < 315f) continue;
+                float floor = world.HeightAtTheta(th);
+                if (floor < minY) continue;
+                float rad = th * Mathf.Deg2Rad;
+                Vector3 feet = new Vector3(Mathf.Cos(rad) * Wrath.Act4.ManifoldProceduralWorld.Radius, floor + 0.05f, Mathf.Sin(rad) * Wrath.Act4.ManifoldProceduralWorld.Radius);
+                if (!world.Locate(feet, out _, out var piece) || piece == null) continue;
+                var k = piece.kind;
+                if (k == Wrath.Act4.ManifoldProceduralWorld.PieceKind.Corridor || k == Wrath.Act4.ManifoldProceduralWorld.PieceKind.Top ||
+                    k == Wrath.Act4.ManifoldProceduralWorld.PieceKind.FurWall || k == Wrath.Act4.ManifoldProceduralWorld.PieceKind.Slide ||
+                    k == Wrath.Act4.ManifoldProceduralWorld.PieceKind.Vault) continue;
+                if (spotFlat && (k == Wrath.Act4.ManifoldProceduralWorld.PieceKind.Stairs || k == Wrath.Act4.ManifoldProceduralWorld.PieceKind.Ramp)) continue;
+                // chão de verdade embaixo (o caminho pode ter vãos entre as lajes)
+                if (!Physics.Raycast(feet + Vector3.up * 3f, Vector3.down, out RaycastHit hit, 6f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                    || !world.IsWorldCollider(hit.collider) || hit.normal.y < 0.7f || Mathf.Abs(hit.point.y - floor) > 1.2f)
+                {
+                    if (holes++ < 6) SimLog("no floor at s=" + sp.ToString("0") + " theta=" + a.ToString("0") + " piece=" + k + " expected y=" + floor.ToString("0.0"));
+                    continue;
+                }
+                if (fits != null && !(bool)fits.Invoke(boss, new object[] { th })) continue;
+                Vector3 tangent = Vector3.Cross(Vector3.up, Wrath.Act4.ManifoldProceduralWorld.Radial(th));
+                WrathPlayer.Instance.Motor.Teleport(hit.point + Vector3.up * 0.05f, Quaternion.LookRotation(tangent, Vector3.up));
+                SimLog("teleported to the spiral: s=" + sp.ToString("0") + " theta=" + a.ToString("0") + " piece=" + k + " floor=" + hit.point.y.ToString("0.0"));
+                return;
+            }
+            SimLog("NO ATTACK SPOT FOUND");
+        }
+
         static void BuildAct4Sim(Action<string, float, Action> Add)
         {
             Wrath.Act4.ColossusBossController Boss() => Wrath.Act4.ColossusBossController.Instance;
@@ -314,13 +494,27 @@ namespace Wrath.EditorTools
 
             if (set == "act4atk")
             {
-                // parado na espiral: o Colosso ataca (varrida e tapa alternados); quem é atingido cai e volta ao C1
+                // parado num trecho da espiral que os braços alcançam (o C1 fica no setor de trás, sem ataques):
+                // o Colosso ataca (varrida, depois tapa); quem é atingido cai, volta ao checkpoint e é posto lá de novo
+                Add(null, 0.2f, ScanPathFloor);
+                Add(null, 0.5f, TeleportToAttackSpot);
                 Until("50_atk_telegraph", 20f, () => Boss().Attack != Wrath.Act4.ColossusBossController.AttackKind.None && Boss().Telegraph > 0.7f,
                       () => SimLog("waiting for the first attack"));
                 Until("51_atk_after", 10f, () => Boss().Attack == Wrath.Act4.ColossusBossController.AttackKind.None);
-                Until("52_atk_second", 20f, () => Boss().Attack != Wrath.Act4.ColossusBossController.AttackKind.None && Boss().Telegraph > 0.7f);
-                Until("53_atk_second_after", 12f, () => Boss().Attack == Wrath.Act4.ColossusBossController.AttackKind.None && !Kill().Respawning);
+                Until(null, 14f, () => !Kill().Respawning && Boss().Attack == Wrath.Act4.ColossusBossController.AttackKind.None);
+                Add(null, 0.5f, TeleportToAttackSpot);
+                Until("52_atk_second", 25f, () => Boss().Attack != Wrath.Act4.ColossusBossController.AttackKind.None && Boss().Telegraph > 0.7f);
+                Until("53_atk_second_after", 14f, () => Boss().Attack == Wrath.Act4.ColossusBossController.AttackKind.None && !Kill().Respawning);
                 Add(null, 0.2f, () => SimLog("sim end: deaths=" + Kill().Deaths + " checkpoint=C" + Kill().Checkpoint));
+            }
+            else if (set == "act4dodge")
+            {
+                // o mesmo trecho, agora desviando como um jogador: pula na varrida depois do "JUMP!" (cada vez com um
+                // tempo de reação diferente) e sai da sombra do tapa quando o "MOVE!" aparece
+                Add(null, 0.5f, TeleportToAttackSpot);
+                Add(null, 0.1f, StartDodging);
+                Until(null, 170f, () => dodgeDone >= 10 || Kill().Deaths >= 6);
+                Add(null, 0.2f, () => SimLog("sim end: attacks=" + dodgeDone + " hits=" + dodgeHits + " deaths=" + Kill().Deaths + " checkpoint=C" + Kill().Checkpoint));
             }
             else if (set == "act4hold")
             {
@@ -414,7 +608,7 @@ namespace Wrath.EditorTools
                 Add("29b_epilogue_wake", 9f, null);
                 return;
             }
-            if (set == "act4atk" || set == "act4hold" || set == "act4arm")
+            if (set == "act4atk" || set == "act4dodge" || set == "act4hold" || set == "act4arm")
             {
                 BuildAct4Sim(Add);
                 return;
