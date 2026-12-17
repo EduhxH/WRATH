@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WRATH — Adapt or Die</title>
+  <meta name="description" content="WRATH: a fast, gory first-person shooter. A devout man carries the Sword of Eden down the nine circles of hell to slay the nine fallen angels.">
+  <meta property="og:title" content="WRATH — Adapt or Die">
+  <meta property="og:description" content="Carry the Sword of Eden down the nine circles of hell. Slay the nine fallen angels.">
+  <meta property="og:image" content="img/angel.webp">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M13 2h6v9h9v6h-9v13h-6V17H4v-6h9z' fill='%23c00000'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=IM+Fell+English:ital@0;1&family=Silkscreen&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="nav">
+  <a href="#top" class="nav-logo" aria-label="WRATH, back to top"><img src="img/logo.webp" alt="WRATH"></a>
+  <nav>
+    <a href="#descent">The Descent</a>
+    <a href="#sword">The Sword</a>
+    <a href="#fallen">The First Fallen</a>
+    <a href="#combat">Combat</a>
+    <a href="#soundtrack">Soundtrack</a>
+  </nav>
+  <a class="nav-gh" href="https://github.com/EduhxH/WRATH" target="_blank" rel="noopener">GitHub</a>
+</header>
+
+<main>
+
+  <!-- ============ HERO ============ -->
+  <section class="hero" id="top">
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <div class="hero-inner">
+      <p class="kicker">Circle I &middot; Limbo</p>
+      <h1><img src="img/logo.webp" alt="WRATH" class="hero-logo"></h1>
+      <p class="tagline">Adapt or die</p>
+      <p class="hero-text">A fast, gory first-person shooter. A devout man carries the Sword of Eden down the nine circles of hell to slay the nine fallen angels.</p>
+      <div class="hero-actions">
+        <span class="btn btn-blood is-disabled" aria-disabled="true">Download <small>coming soon</small></span>
+        <a class="btn btn-ghost" href="https://github.com/EduhxH/WRATH" target="_blank" rel="noopener">View the source</a>
+      </div>
+      <p class="hero-meta">Made in 3 days for a game jam &middot; Unity 6 &middot; PS1 style</p>
+    </div>
+    <a href="#descent" class="scroll-cue" aria-label="Scroll down"><span></span></a>
+  </section>
+
+  <!-- ============ STORY ============ -->
+  <section class="section descent" id="descent">
+    <div class="divider" aria-hidden="true"><span>&#10016;</span></div>
+    <h2>The Descent</h2>
+    <article class="scripture reveal">
+      <p><span class="dropcap">T</span>hey told him the angels had fallen. That nine of them had broken their oaths, and now each one guards a circle of hell.</p>
+      <p>They gave him a sword forged in Eden and a promise: <em>kill them all, and heaven opens.</em></p>
+      <p>He believed. He always believed.</p>
+      <p>Now he descends, circle by circle. Every angel he cuts down leaves a relic burning in the blade. The sword grows stronger. So does the voice that guides him.</p>
+      <p class="whisper">No one told him who pushed them.</p>
+    </article>
+  </section>
+
+  <!-- ============ SWORD ============ -->
+  <section class="section sword" id="sword">
+    <div class="divider" aria-hidden="true"><span>&#10016;</span></div>
+    <h2>The Sword of Eden</h2>
+    <div class="sword-grid">
+      <div class="sword-art reveal">
+        <img src="img/sword.webp" alt="The Sword of Eden: a long blade with nine relic sockets and a red cross on the guard" loading="lazy">
+      </div>
+      <div class="sword-text reveal">
+        <p class="lead">Nine sockets run down the blade. Each slain angel lights one, and each relic changes how the sword fights.</p>
+        <ol class="relics" id="relics">
+          <li class="claimed"><b>I</b> Limbo <span>Halo Fragment: the third strike of the combo fires a radiant wave</span></li>
+          <li><b>II</b> Lust <span>Sealed</span></li>
+          <li><b>III</b> Gluttony <span>Sealed</span></li>
+          <li><b>IV</b> Greed <span>Sealed</span></li>
+          <li><b>V</b> Wrath <span>Sealed</span></li>
+          <li><b>VI</b> Heresy <span>Sealed</span></li>
+          <li><b>VII</b> Violence <span>Sealed</span></li>
+          <li><b>VIII</b> Fraud <span>Sealed</span></li>
+          <li><b>IX</b> Treachery <span>Sealed</span></li>
+        </ol>
+        <p class="note">Relics stay with your save: a claimed relic is back on the blade at the start of every run.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BOSS ============ -->
+  <section class="section fallen" id="fallen">
+    <div class="divider" aria-hidden="true"><span>&#10016;</span></div>
+    <h2>The First Fallen</h2>
+    <p class="sub">Guardian of Limbo &middot; 3500 HP &middot; two phases &middot; speaks a tongue no man can read</p>
+    <div class="boss" data-phase="1">
+      <div class="boss-art reveal">
+        <div class="boss-glow"></div>
+        <img src="img/angel.webp" alt="The First Fallen: a winged angel in white and gold armour with a halo and a faceless black visor" loading="lazy" class="p1">
+        <img src="img/angel_phase2.webp" alt="" aria-hidden="true" loading="lazy" class="p2">
+      </div>
+      <div class="boss-info reveal">
+        <div class="phase-tabs" role="tablist">
+          <button role="tab" aria-selected="true" data-phase="1">Phase I <small>Grace</small></button>
+          <button role="tab" aria-selected="false" data-phase="2">Phase II <small>The halo cracks</small></button>
+        </div>
+        <ul class="attacks" data-for="1">
+          <li><h3>Golden Feather Rain</h3><p>Glowing feather-blades fired in a fan or a spiral. Parry them back.</p></li>
+          <li><h3>Pillars of Light</h3><p>Circles fill on the floor, then a beam falls from the sky. They chase, scatter and close in rings.</p></li>
+          <li><h3>Celestial Dash</h3><p>It aims its sword and charges in a line of fire. Parry the charge to stun it: <span class="pix">GRACE REVOKED</span></p></li>
+        </ul>
+        <ul class="attacks" data-for="2" hidden>
+          <li><h3>Flaming Blade Combo</h3><p>Two cuts and an overhead strike that sends a shockwave along the floor. Jump it, or parry each wind-up.</p></li>
+          <li><h3>Halo Nova</h3><p>It folds its wings, rises and releases rings of energy. Jump over them or dash through.</p></li>
+          <li><h3>Divine Judgement</h3><p>It turns invulnerable and charges an orb of light. Hide in the shadows of the pillars, or shatter the four crystals: <span class="pix">JUDGEMENT DENIED</span></p></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ COMBAT ============ -->
+  <section class="section combat" id="combat">
+    <div class="divider" aria-hidden="true"><span>&#10016;</span></div>
+    <h2>Adapt or Die</h2>
+    <div class="cards">
+      <article class="card reveal"><span class="card-num">I</span><h3>Momentum</h3><p>Dash through attacks, slide, slam the ground into a shockwave, chain wall jumps and rocket jumps. Standing still is a sin.</p></article>
+      <article class="card reveal"><span class="card-num">II</span><h3>Blood Is Life</h3><p>Enemy blood heals you, but only up close. Some wounds block healing for a while. Run from the fight and you rot.</p></article>
+      <article class="card reveal"><span class="card-num">III</span><h3>Parry</h3><p>Strike a projectile back at its owner or break a melee blow mid-swing. Every parry heals.</p></article>
+      <article class="card reveal"><span class="card-num">IV</span><h3>The Arsenal</h3><p>The Sword of Eden: a three-hit combo, a charged thrust, a blade that cuts bullets. Plus shotgun, nailgun and rocket launcher.</p></article>
+    </div>
+    <div class="ranks reveal" aria-label="Style ranks">
+      <p class="ranks-title">Style ranks</p>
+      <ol>
+        <li><b>D</b>Damned</li>
+        <li><b>C</b>Cruel</li>
+        <li><b>B</b>Blasphemous</li>
+        <li><b>A</b>Apostate</li>
+        <li><b>S</b>Sacrilegious</li>
+        <li class="top"><b>W</b>Wrath</li>
+      </ol>
+      <p class="note">Switch weapons between kills for the <span class="pix">ADAPTED</span> bonus.</p>
+    </div>
+  </section>
+
+  <!-- ============ SOUNDTRACK ============ -->
+  <section class="section soundtrack" id="soundtrack">
+    <div class="divider" aria-hidden="true"><span>&#10016;</span></div>
+    <h2>Soundtrack</h2>
+    <p class="sub">Original music, all in A minor, written for the game</p>
+    <ul class="tracks">
+      <li class="track" data-src="audio/music_sad.ogg">
+        <button class="play" aria-label="Play Limbo"><i></i></button>
+        <div class="track-body"><h3>Limbo</h3><p>Main menu &middot; drone, organ, bells</p><div class="bar"><span></span></div></div>
+        <time>0:43</time>
+      </li>
+      <li class="track" data-src="audio/music_industrial.ogg">
+        <button class="play" aria-label="Play Iron Liturgy"><i></i></button>
+        <div class="track-body"><h3>Iron Liturgy</h3><p>Phase I &middot; dark industrial, 128 BPM</p><div class="bar"><span></span></div></div>
+        <time>0:30</time>
+      </li>
+      <li class="track" data-src="audio/music_epic.ogg">
+        <button class="play" aria-label="Play The Halo Breaks"><i></i></button>
+        <div class="track-body"><h3>The Halo Breaks</h3><p>Phase II &middot; strings, taiko, brass</p><div class="bar"><span></span></div></div>
+        <time>0:32</time>
+      </li>
+    </ul>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <img src="img/logo.webp" alt="WRATH" class="footer-logo">
+  <p>Made in three days for a game jam. Code, models and music by the WRATH team.</p>
+  <p><a href="https://github.com/EduhxH/WRATH" target="_blank" rel="noopener">github.com/EduhxH/WRATH</a></p>
+</footer>
+
+<script src="main.js"></script>
+</body>
+</html>
